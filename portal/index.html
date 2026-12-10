@@ -1041,7 +1041,12 @@ function renderStudio() {
 const MSG = { balance_due: "Balance due (portal link)", balance_failed: "Balance charge failed", payment_failed: "Payment failed",
   payment_refunded: "Refund", payment_disputed: "Dispute opened" };
 const NEXT = { edit_complete: "Charged to your saved payment method when your edit is complete", before_download: "Due before you download your videos",
+  before_shoot: "Due the day before your shoot", before_shoot_auto: "Charged to your saved payment method the day before your shoot",
   now: "Due now", processing: "Bank payment processing" };
+function nextLabel(n) {
+  const k = n.when === "before_shoot" && n.auto ? "before_shoot_auto" : n.when;
+  return (NEXT[k] || "") + (n.on ? ` (${fmtDay(n.on, { weekday: "short", month: "short", day: "numeric" })})` : "");
+}
 let forceDetails = false, payChoice = null;
 function money(c) { return `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
 const DETAILS = [["owner_name", "Your name", 80], ["shoot_address", "Shoot address", 300], ["instagram", "Instagram", 80],
@@ -1088,20 +1093,52 @@ function drawDetails(card, J) {
   card.append(save);
 }
 
+/** Agreement text: "# " / "## " headings, "- " bullets, **bold**, paragraphs. Built with textContent only. */
+function renderMd(box, text) {
+  box.replaceChildren(); box.style.whiteSpace = "normal";
+  let list = null, para = null;
+  const inline = (parent, line) => {
+    line.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
+      if (!part) return;
+      if (/^\*\*[^*]+\*\*$/.test(part)) parent.append(el("strong", "", part.slice(2, -2)));
+      else parent.append(document.createTextNode(part));
+    });
+  };
+  for (const raw of String(text || "").split("\n")) {
+    const line = raw.trimEnd();
+    if (!line.trim()) { list = null; para = null; continue; }
+    if (/^#{1,2} /.test(line)) { list = null; para = null; box.append(el(line.startsWith("## ") ? "h3" : "h2", "", line.replace(/^#+ /, ""))); continue; }
+    if (/^[-*] /.test(line)) {
+      para = null;
+      if (!list) { list = el("ul"); list.style.margin = "0 0 10px"; list.style.paddingLeft = "20px"; box.append(list); }
+      const li = el("li"); inline(li, line.slice(2)); list.append(li); continue;
+    }
+    list = null;
+    if (!para) { para = el("p"); box.append(para); } else para.append(el("br"));
+    inline(para, line);
+  }
+}
+
 function drawSign(card, J) {
   const a = J.agreement;
   if (!a) { card.append(el("h3", "", "Your agreement"), el("div", "small sec", "Genosis is finishing your agreement. We'll let you know when it's ready.")); return; }
   card.append(el("h3", "", a.title), el("div", "small muted", `Version ${a.version}`));
-  const doc = el("div", "doc"); doc.style.whiteSpace = "pre-wrap"; doc.textContent = a.body; card.append(doc);
+  const doc = el("div", "doc"); renderMd(doc, a.body); card.append(doc);
+  if (J.policy) {
+    card.append(el("h3", "", J.policy.title)); card.lastChild.style.marginTop = "14px";
+    const pol = el("div", "doc"); renderMd(pol, J.policy.body); card.append(pol);
+  }
   const l = el("label", "", "Type your full name"); l.htmlFor = "sigName"; const n = el("input"); n.id = "sigName"; n.maxLength = 80; n.autocomplete = "name";
-  const chk = el("label", "check"); const cb = el("input"); cb.type = "checkbox"; cb.id = "sigOk"; chk.append(cb, document.createTextNode("I have read and agree to this agreement."));
-  const go = el("button", "primary", "Sign"); go.style.marginTop = "10px";
+  const chk = el("label", "check"); const cb = el("input"); cb.type = "checkbox"; cb.id = "sigOk"; chk.append(cb, document.createTextNode(J.policy ? "I have read and agree to the Genosis Content Agreement and the Booking Policy above."
+    : "I have read and agree to the agreement above."));
+  const note = el("div", "small muted", "Typing your name and tapping the button below is your electronic signature. A copy stays under Account › Agreements.");
+  const go = el("button", "primary block", "Sign and continue to payment"); go.style.marginTop = "10px";
   go.onclick = async () => {
     go.disabled = true;
-    try { H.journey = await call({ action: "sign", booking_id: J.booking.id, template_id: a.id, typed_name: n.value.trim(), agreed: cb.checked }); renderJourney(); toast("Signed"); }
+    try { H.journey = await call({ action: "sign", booking_id: J.booking.id, template_id: a.id, typed_name: n.value.trim(), agreed: cb.checked }); renderJourney(); toast("Signed. Next: payment"); window.scrollTo(0, 0); }
     catch (e) { toast(e.message); } finally { go.disabled = false; }
   };
-  card.append(l, n, chk, go);
+  card.append(l, n, chk, note, go);
 }
 
 function drawPay(card, J) {
@@ -1137,7 +1174,7 @@ function drawPay(card, J) {
   }
   card.append(autoBox);
   // Cancellation and refund terms: the same text for both options, right above the button.
-  const terms = el("div", "doc"); terms.style.whiteSpace = "pre-wrap"; terms.style.marginTop = "12px"; terms.textContent = P.terms.body;
+  const terms = el("div", "doc"); terms.style.marginTop = "12px"; renderMd(terms, P.terms.body);
   card.append(el("div", "small muted", P.terms.title), terms);
   const opt = P.options.find((o) => o.key === payChoice);
   const go = el("button", "primary block", `Pay ${money(opt.today)}`); go.style.marginTop = "12px";
@@ -1157,7 +1194,7 @@ function drawBalance(card, J) {
   const B = J.balance;
   if (!B || B.cents <= 0) { $("jWrap").hidden = true; return; }
   card.append(el("h3", "", `Balance ${money(B.cents)}`));
-  if (B.next) card.append(el("div", "small sec", NEXT[B.next.when] || ""));
+  if (B.next) card.append(el("div", "small sec", nextLabel(B.next)));
   if (B.lock) card.append(el("div", "small muted", "Your videos stay open for review and notes. Downloads open once the balance is paid."));
   if (B.can_pay) {
     const go = el("button", "primary", `Pay ${money(B.cents)}`); go.style.marginTop = "12px";
@@ -1192,7 +1229,7 @@ async function loadBilling() {
       const it = el("div", "item stack"); const left = el("div", "grow");
       left.append(el("div", "", `${bk.package} · ${bk.option === "full" ? "Paid in full" : bk.option === "split" ? "Deposit + balance" : "Not chosen yet"}`),
         el("div", "small sec", `Paid ${money(bk.paid_cents)} · Remaining ${money(bk.cents)}`),
-        el("div", "small muted", bk.next ? `${money(bk.next.amount_cents)} · ${NEXT[bk.next.when] || ""}` : "Nothing more to pay"));
+        el("div", "small muted", bk.next ? `${money(bk.next.amount_cents)} · ${nextLabel(bk.next)}` : "Nothing more to pay"));
       it.append(left); list.append(it);
     }
     for (const p of r.payments) {
@@ -1214,7 +1251,7 @@ async function loadAgreements() {
     for (const sg of r.signatures) {
       const it = el("div", "item"); it.style.cursor = "pointer";
       it.append(el("div", "grow", `Signed ${fmtDay(sg.signed_at.slice(0, 10))} · version ${sg.template_version}`), el("span", "muted", "›"));
-      it.onclick = () => { $("agrView").hidden = false; $("agrMeta").textContent = `${sg.typed_name} · ${sg.signed_at}`; $("agrDoc").style.whiteSpace = "pre-wrap"; $("agrDoc").textContent = sg.body_snapshot; };
+      it.onclick = () => { $("agrView").hidden = false; $("agrMeta").textContent = `${sg.typed_name} · ${sg.signed_at}`; renderMd($("agrDoc"), sg.body_snapshot); };
       list.append(it);
     }
   } catch (e) { list.replaceChildren(el("div", "small error", e.message)); }
