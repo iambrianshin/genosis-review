@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F7F5F1">
+<title>Genosis · Clinic portal</title>
+<!--
+  Clinic owner portal (2026-12-10). Static page. Sign-in is Supabase Auth (email + password); the
+  account is made by the studio (invite only). All data comes from the Edge Function "portal",
+  which checks the signed-in user and only answers for their own clinic. The public (anon) key is
+  filled in at publish time (portal/publish.sh); it opens nothing by itself.
+  Every text from the server is set with textContent (never innerHTML).
+-->
+<style>
+  :root {
+    --page:#F7F5F1; --card:#FFFFFF; --raised:#F1EEE8; --line:#E7E3DB; --line2:#D8D3C9;
+    --ink:#1B1A17; --sec:#57534B; --muted:#6B665D; --accent:#2E6A5C; --accentSoft:#E6EFEB;
+    --amber:#B7791F; --amberSoft:#FBF1DC; --neg:#B42318; --negSoft:#FBEAE8;
+    --r:20px; --rs:12px;
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--page); color:var(--ink);
+    font:16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif; }
+  [hidden] { display:none !important; }
+  main { max-width:640px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 20px calc(110px + env(safe-area-inset-bottom)); }
+  h1 { font-size:28px; line-height:1.15; font-weight:750; letter-spacing:-.02em; margin:6px 0 4px; }
+  h2 { font-size:19px; font-weight:700; letter-spacing:-.01em; margin:28px 0 10px; }
+  h3 { font-size:16px; font-weight:650; margin:0 0 4px; }
+  .muted { color:var(--muted); } .sec { color:var(--sec); } .small { font-size:13px; } .center { text-align:center; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .between { justify-content:space-between; }
+  .grow { flex:1; min-width:0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:18px; margin-bottom:12px; }
+  .card.soft { background:var(--accentSoft); border-color:transparent; }
+  .card.tap { cursor:pointer; } .card.tap:active { background:var(--raised); }
+  button, .btn { appearance:none; border:1px solid var(--line2); background:var(--card); color:var(--ink); border-radius:999px;
+    padding:11px 18px; font:inherit; font-size:15px; font-weight:600; text-decoration:none; cursor:pointer; display:inline-flex;
+    align-items:center; justify-content:center; gap:6px; min-height:44px; }
+  button.primary, .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.ghost { border-color:transparent; background:transparent; color:var(--accent); padding-left:8px; padding-right:8px; }
+  button.danger { color:var(--neg); }
+  button.block { width:100%; }
+  button:disabled { opacity:.45; cursor:default; }
+  input, textarea, select { width:100%; background:var(--card); color:var(--ink); border:1px solid var(--line2); border-radius:var(--rs);
+    padding:12px; font:inherit; font-size:16px; }
+  textarea { min-height:90px; resize:vertical; }
+  label { display:block; font-size:13px; font-weight:600; color:var(--sec); margin:14px 0 6px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:650;
+    background:var(--raised); color:var(--sec); white-space:nowrap; }
+  .chip.accent { background:var(--accentSoft); color:var(--accent); }
+  .chip.amber { background:var(--amberSoft); color:var(--amber); }
+  .chip.neg { background:var(--negSoft); color:var(--neg); }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button { min-height:36px; padding:7px 14px; font-size:14px; }
+  .seg button.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .stat { font-size:30px; font-weight:750; letter-spacing:-.02em; line-height:1.1; }
+  .stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+  .stats .card { padding:14px; margin:0; }
+  .stats .stat { font-size:24px; }
+  .bar { height:10px; border-radius:99px; background:var(--raised); overflow:hidden; margin:12px 0 6px; }
+  .bar > i { display:block; height:100%; background:var(--accent); border-radius:99px; }
+  .bar.over > i { background:var(--amber); }
+  .list > .item { display:flex; gap:12px; align-items:center; padding:14px 0; border-top:1px solid var(--line); }
+  .list > .item:first-child { border-top:0; padding-top:4px; }
+  .error { color:var(--neg); }
+  .list > .item.stack { flex-wrap:wrap; }
+  .list > .item.stack > .grow { flex-basis:100%; }
+  nav.tabs.five button { padding:8px 9px; font-size:13px; }
+  .bookbar { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(82px + env(safe-area-inset-bottom)); z-index:4;
+    width:min(600px, calc(100vw - 24px)); display:flex; align-items:center; gap:10px; padding:10px 10px 10px 16px; border-radius:999px;
+    background:var(--ink); color:#fff; box-shadow:0 8px 28px rgba(27,26,23,.18); font-size:14px; }
+  .bookbar button { min-height:38px; padding:8px 14px; background:#fff; color:var(--ink); border-color:#fff; }
+
+  /* tab bar */
+  nav.tabs { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom)); z-index:5;
+    display:flex; gap:4px; padding:6px; border-radius:999px; background:rgba(255,255,255,.86);
+    -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); border:1px solid rgba(231,227,219,.9);
+    box-shadow:0 8px 28px rgba(27,26,23,.10); }
+  nav.tabs button { border:0; background:transparent; min-height:44px; padding:8px 14px; font-size:14px; color:var(--sec); position:relative; }
+  nav.tabs button.on { background:var(--accent); color:#fff; }
+  nav.tabs .dot { position:absolute; top:6px; right:8px; width:8px; height:8px; border-radius:99px; background:var(--amber); }
+
+  /* header */
+  header.top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .brand { font-size:13px; font-weight:750; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+
+  /* player */
+  .player { position:relative; margin:14px auto 10px; width:100%; max-width:340px; aspect-ratio:9/16; background:#000; border-radius:var(--r); overflow:hidden; }
+  video { width:100%; height:100%; object-fit:contain; background:#000; display:block; }
+  .novideo { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; color:#ddd; }
+  .note { border-top:1px solid var(--line); padding:12px 0; }
+  .note:first-child { border-top:0; }
+  .note .t { font:700 13px ui-monospace, Menlo, monospace; color:var(--accent); background:var(--accentSoft); border:0; border-radius:8px;
+    padding:3px 8px; min-height:0; }
+  .note.done { opacity:.55; }
+  .caption { white-space:pre-wrap; background:var(--raised); border-radius:var(--rs); padding:12px; font-size:15px; }
+
+  /* calendar */
+  .cal { margin-bottom:18px; }
+  .cal .mname { font-weight:700; margin:6px 0 8px; }
+  .cal .grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
+  .cal .dow { font-size:11px; font-weight:650; color:var(--muted); text-align:center; padding:4px 0; }
+  .cal .d { aspect-ratio:1; min-height:40px; border-radius:12px; border:1px solid transparent; background:var(--card); padding:0;
+    font-size:15px; font-weight:600; color:var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .cal .d.blank { background:transparent; border:0; }
+  .cal .d.off { background:transparent; color:#B9B3A8; font-weight:500; cursor:default; }
+  .cal .d.taken { background:var(--raised); color:#A49E93; text-decoration:line-through; cursor:default; }
+  .cal .d.mine { background:var(--accent); color:#fff; }
+  .cal .d.asked { border-color:var(--accent); color:var(--accent); }
+  .cal .d.pick1 { background:var(--ink); color:#fff; }
+  .cal .d.pick2 { background:var(--card); border:2px dashed var(--ink); }
+  .cal .d small { font-size:9px; font-weight:700; line-height:1; margin-top:2px; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:4px 0 14px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:4px; vertical-align:-2px; margin-right:5px; }
+
+  /* sign-in */
+  .auth { max-width:400px; margin:12vh auto 0; }
+  .toast { position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translateX(-50%); background:var(--ink); color:#fff;
+    padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:10; max-width:90vw; }
+  .toast.on { opacity:1; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition:none; } }
+  @media (max-width:380px) { nav.tabs button { padding:8px 10px; font-size:13px; } .stats .stat { font-size:20px; } }
+</style>
+</head>
+<body>
+
+<!-- Sign in -->
+<main id="vSignin" hidden>
+  <div class="auth">
+    <div class="brand">Genosis</div>
+    <h1>Clinic portal</h1>
+    <p class="sec">Review your videos, book shoot days and see how your posts are doing.</p>
+    <form id="signinForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <div style="margin-top:18px"><button class="primary block" id="signinBtn" type="submit">Sign in</button></div>
+      <p class="small error" id="signinErr" role="alert"></p>
+    </form>
+    <p class="small muted">Forgot your password or need an account? Text or email Genosis and we'll send you a new link.</p>
+  </div>
+</main>
+
+<!-- Set password (invite or reset link) -->
+<main id="vSetpw" hidden>
+  <div class="auth">
+    <div class="brand">Genosis</div>
+    <h1 id="setpwTitle">Welcome</h1>
+    <p class="sec" id="setpwSub">Choose a password for your clinic portal.</p>
+    <form id="setpwForm">
+      <label for="pw1">New password (at least 10 characters)</label>
+      <input id="pw1" type="password" autocomplete="new-password" minlength="10" required>
+      <label for="pw2">Type it again</label>
+      <input id="pw2" type="password" autocomplete="new-password" minlength="10" required>
+      <div style="margin-top:18px"><button class="primary block" id="setpwBtn" type="submit">Save and continue</button></div>
+      <p class="small error" id="setpwErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+
+<!-- Signed in -->
+<main id="vApp" hidden>
+  <header class="top">
+    <div class="grow">
+      <div class="brand">Genosis</div>
+      <select id="clinicPick" hidden aria-label="Clinic" style="margin-top:6px"></select>
+    </div>
+    <button class="ghost small" id="signout">Sign out</button>
+  </header>
+
+  <!-- Home -->
+  <section id="tHome">
+    <h1 id="hName">…</h1>
+    <div class="muted" id="hSub"></div>
+
+    <div class="card soft tap" id="hNext" hidden style="margin-top:18px">
+      <div class="small sec" style="font-weight:650">Next step</div>
+      <h3 id="hNextTitle" style="margin-top:4px"></h3>
+      <div class="small sec" id="hNextSub"></div>
+    </div>
+
+    <h2>This month</h2>
+    <div class="card tap" id="hPackage">
+      <div class="row between"><h3 id="hPkgName">Package</h3><span class="chip" id="hPkgChip"></span></div>
+      <div class="bar" id="hPkgBarWrap"><i id="hPkgBar" style="width:0"></i></div>
+      <div class="small sec" id="hPkgLine"></div>
+    </div>
+
+    <div class="stats">
+      <div class="card"><div class="stat" id="sDelivered">0</div><div class="small muted">delivered</div></div>
+      <div class="card"><div class="stat" id="sPosted">0</div><div class="small muted">posted</div></div>
+      <div class="card"><div class="stat" id="sViews">—</div><div class="small muted">views</div></div>
+    </div>
+
+    <h2>Top posts</h2>
+    <div class="card"><div class="list" id="hTop"></div></div>
+    <p class="small muted">Views are read from the public post a few times a week. Watch time and reach need your account's own insights.</p>
+  </section>
+
+  <!-- Videos -->
+  <section id="tVideos" hidden>
+    <h1>Videos</h1>
+    <div class="seg" id="vFilter" style="margin:12px 0 14px"></div>
+    <div class="card"><div class="list" id="vList"></div></div>
+  </section>
+
+  <!-- One video -->
+  <section id="tVideo" hidden>
+    <button class="ghost" id="vBack">‹ Videos</button>
+    <h1 id="vTitle"></h1>
+    <div class="row"><span class="chip" id="vStage"></span><span class="small muted" id="vSub"></span></div>
+
+    <div class="player">
+      <video id="video" playsinline controls preload="metadata"></video>
+      <div class="novideo" id="novideo" hidden></div>
+    </div>
+    <div class="row between">
+      <div class="seg" id="versions"></div>
+      <button id="noteBtn" disabled>Note at 0:00</button>
+    </div>
+
+    <div class="card" id="noteForm" hidden style="margin-top:12px">
+      <label for="noteBody" id="noteLabel" style="margin-top:0">Note at 0:00</label>
+      <textarea id="noteBody" maxlength="1000" placeholder="What should change at this moment?"></textarea>
+      <div class="row" style="margin-top:10px"><button class="primary" id="noteSave">Add note</button><button id="noteCancel">Cancel</button></div>
+    </div>
+
+    <div class="card" id="decide" style="margin-top:14px">
+      <div id="decideText" class="sec"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="approve" hidden>Approve</button>
+        <button id="askChanges" hidden>Request changes</button>
+        <a class="btn" id="download" hidden>Download</a>
+      </div>
+      <div id="revForm" hidden>
+        <label for="revBody">What should we change?</label>
+        <textarea id="revBody" maxlength="1000" placeholder="E.g. shorter intro, use the second smile shot, fix the price on screen."></textarea>
+        <p class="small muted">Tip: notes at the exact second (button above the card) help us find the spot fast.</p>
+        <div class="row"><button class="primary" id="revSend">Send request</button><button id="revCancel">Cancel</button></div>
+      </div>
+    </div>
+
+    <div id="revSec" hidden>
+      <h2>Change requests</h2>
+      <div class="card"><div id="revList"></div></div>
+    </div>
+
+    <h2>Notes</h2>
+    <div class="card"><div id="notes"></div></div>
+
+    <div id="captionSec" hidden>
+      <h2>Caption</h2>
+      <div class="caption" id="caption"></div>
+      <div class="row" style="margin-top:10px"><button id="copy">Copy caption</button></div>
+    </div>
+
+    <div id="postSec" hidden>
+      <h2>Where did it go live?</h2>
+      <div class="card">
+        <div class="small muted">Paste the links. We use them to track views for you.</div>
+        <label for="u_instagram">Instagram</label><input id="u_instagram" inputmode="url" placeholder="https://www.instagram.com/reel/…">
+        <label for="u_tiktok">TikTok</label><input id="u_tiktok" inputmode="url" placeholder="https://www.tiktok.com/@…">
+        <label for="u_youtube">YouTube</label><input id="u_youtube" inputmode="url" placeholder="https://youtube.com/shorts/…">
+        <label for="u_facebook">Facebook</label><input id="u_facebook" inputmode="url" placeholder="https://www.facebook.com/reel/…">
+        <div class="row" style="margin-top:12px"><button class="primary" id="posted">Save links</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shoots -->
+  <section id="tShoots" hidden>
+    <h1>Shoot days</h1>
+    <p class="sec" style="margin-top:0">Tap a day you'd like us to come in. Tap a second day as a backup if you can.</p>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>Booked for you</span>
+      <span><i style="border:1.5px solid var(--accent)"></i>You asked</span>
+      <span><i style="background:var(--raised)"></i>Not available</span>
+    </div>
+    <div id="calendar"></div>
+
+    <div class="bookbar" id="bookBar" hidden><span class="grow" id="bookBarText"></span><button type="button" id="bookBarGo">Next</button></div>
+    <div class="card" id="bookCard" hidden>
+      <h3>Request a shoot</h3>
+      <div class="sec small" id="bookDates"></div>
+      <label>Time of day</label>
+      <div class="seg" id="slotSeg"></div>
+      <label for="bookNote">Anything we should know? (optional)</label>
+      <textarea id="bookNote" maxlength="500" placeholder="Treatments to film, staff on camera, parking…"></textarea>
+      <div class="row" style="margin-top:12px"><button class="primary" id="bookSend">Send request</button><button id="bookClear">Clear</button></div>
+    </div>
+
+    <h2>Your requests</h2>
+    <div class="card"><div class="list" id="reqList"></div></div>
+  </section>
+
+  <!-- Package -->
+  <section id="tPackage" hidden>
+    <h1>Package</h1>
+    <div class="card" style="margin-top:16px">
+      <div class="row between"><h3 id="pName">Package</h3><span class="chip" id="pChip"></span></div>
+      <div class="bar" id="pBarWrap"><i id="pBar" style="width:0"></i></div>
+      <div class="small sec" id="pLine"></div>
+      <div class="small muted" id="pMonth" style="margin-top:4px"></div>
+    </div>
+
+    <h2>Need more?</h2>
+    <div class="card">
+      <div class="seg" id="kindSeg"></div>
+      <div id="kindHelp" class="small muted" style="margin-top:10px"></div>
+      <label for="pkgVideos" id="pkgVideosLabel">Videos per month</label>
+      <input id="pkgVideos" type="number" inputmode="numeric" min="1" max="200">
+      <label for="pkgNote">Note (optional)</label>
+      <textarea id="pkgNote" maxlength="500" placeholder="E.g. two extra videos for a February promo."></textarea>
+      <div class="row" style="margin-top:12px"><button class="primary" id="pkgSend">Send to Genosis</button></div>
+      <p class="small muted">Nothing changes until we confirm with you. No charge from this form.</p>
+    </div>
+
+    <h2>Requests</h2>
+    <div class="card"><div class="list" id="pkgList"></div></div>
+  </section>
+
+  <!-- Studio (Genosis only) -->
+  <section id="tStudio" hidden>
+    <h1>Requests</h1>
+    <p class="sec" style="margin-top:0">Everything clinics asked for, all clinics.</p>
+    <h2>Shoot days</h2><div class="card"><div class="list" id="stShoots"></div></div>
+    <h2>Change requests</h2><div class="card"><div class="list" id="stRevs"></div></div>
+    <h2>Package</h2><div class="card"><div class="list" id="stPkgs"></div></div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs" hidden>
+  <button data-tab="Home" class="on">Home</button>
+  <button data-tab="Videos">Videos</button>
+  <button data-tab="Shoots">Shoots</button>
+  <button data-tab="Package">Package</button>
+  <button data-tab="Studio" hidden>Requests</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"
+        integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
+<script>
+"use strict";
+const SUPABASE_URL = "https://czgcgvnuwmnpbmyloiyu.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN6Z2Nndm51d21ucGJteWxvaXl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNjE3MDUsImV4cCI6MjExMTczNzcwNX0.eNJzjzNmULkLWvh8kNdH20Y4IQaEbcdrKFZahgmT09Y";
+const FUNCTION_URL = (window.GENOSIS_FUNCTION_URL || `${SUPABASE_URL}/functions/v1/portal`);
+const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook"];
+const STAGES = {
+  editing: ["Editing", ""], needs_review: ["Needs your review", "amber"], changes_requested: ["Changes requested", ""],
+  approved: ["Approved", "accent"], delivered: ["Delivered", "accent"], posted: ["Posted", "accent"],
+};
+const SLOTS = [["any", "Any time"], ["morning", "Morning"], ["midday", "Midday"], ["afternoon", "Afternoon"]];
+const KINDS = {
+  upgrade: ["More videos every month", "Tell us how many videos a month you'd like."],
+  extra: ["Extra videos this month", "A one-time add-on for a launch or promo."],
+  downgrade: ["Fewer videos", "Tell us how many videos a month suit you."],
+};
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "genosis-portal" },
+});
+
+let H = null;            // home data
+let V = null;            // open video
+let STUDIO = null;       // studio data (Genosis only)
+let clinicId = null;     // chosen clinic (studio)
+let tab = "Home", vFilter = "all", showing = "current", lastSrcKey = "";
+let pick1 = null, pick2 = null, slot = "any", kind = "upgrade", reloadTimer = null;
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600); }
+function clock(s) { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = Math.floor(s % 60); return `${m}:${String(r).padStart(2, "0")}`; }
+function fmtDay(d, opts = { weekday: "short", month: "short", day: "numeric" }) {
+  return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
+}
+function num(n) { return n === null || n === undefined ? "—" : n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}K` : n.toLocaleString("en-US"); }
+function show(id) { for (const m of ["vSignin", "vSetpw", "vApp"]) $(m).hidden = m !== id; $("tabs").hidden = id !== "vApp"; }
+
+async function call(body) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { show("vSignin"); throw new Error("Please sign in."); }
+  const r = await fetch(FUNCTION_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify(clinicId && !["me", "studio_home", "confirm_booking", "decline_booking", "resolve_package", "resolve_revision"].includes(body.action)
+      ? { client_id: clinicId, ...body } : body),
+  });
+  let j = {};
+  try { j = await r.json(); } catch (_) {}
+  if (r.status === 401) { await sb.auth.signOut(); show("vSignin"); }
+  if (!r.ok) throw new Error(j.error || `Something went wrong (${r.status})`);
+  return j;
+}
+
+// ---------- auth ----------
+async function boot() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const invite = hash.get("invite"), reset = hash.get("reset");
+  if (invite || reset) {
+    history.replaceState(null, "", location.pathname);   // the one-time code leaves the address bar
+    const { error } = await sb.auth.verifyOtp({ token_hash: invite || reset, type: invite ? "invite" : "recovery" });
+    if (error) {
+      show("vSignin");
+      $("signinErr").textContent = "That link has expired or was already used. Ask Genosis for a new one.";
+      return;
+    }
+    $("setpwTitle").textContent = invite ? "Welcome to Genosis" : "Set a new password";
+    show("vSetpw");
+    return;
+  }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return show("vSignin");
+  await start();
+}
+
+$("signinForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("signinErr").textContent = ""; $("signinBtn").disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+  $("signinBtn").disabled = false;
+  if (error) { $("signinErr").textContent = /invalid/i.test(error.message) ? "Email or password is wrong." : error.message; return; }
+  $("password").value = "";
+  await start();
+};
+$("setpwForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const a = $("pw1").value, b = $("pw2").value;
+  $("setpwErr").textContent = "";
+  if (a.length < 10) return ($("setpwErr").textContent = "Use at least 10 characters.");
+  if (a !== b) return ($("setpwErr").textContent = "The two passwords don't match.");
+  $("setpwBtn").disabled = true;
+  const { error } = await sb.auth.updateUser({ password: a });
+  $("setpwBtn").disabled = false;
+  if (error) return ($("setpwErr").textContent = error.message);
+  $("pw1").value = $("pw2").value = "";
+  toast("Password saved");
+  await start();
+};
+$("signout").onclick = async () => { await sb.auth.signOut(); H = V = STUDIO = null; clinicId = null; show("vSignin"); };
+
+async function start() {
+  show("vApp");
+  try {
+    const me = await call({ action: "me" });
+    if (!me.studio && !me.clinics) throw new Error("This account is not linked to a clinic yet. Ask Genosis.");
+    STUDIO = me.studio ? await call({ action: "studio_home" }) : null;
+    if (STUDIO) {
+      const pickEl = $("clinicPick"); pickEl.replaceChildren(); pickEl.hidden = false;
+      for (const c of STUDIO.clients) { const o = el("option", "", c.name); o.value = c.id; pickEl.append(o); }
+      clinicId = clinicId || localStorage.getItem("genosis_portal_clinic") || STUDIO.clients[0]?.id || null;
+      if (clinicId && !STUDIO.clients.some((c) => c.id === clinicId)) clinicId = STUDIO.clients[0]?.id || null;
+      pickEl.value = clinicId || "";
+      document.querySelector('[data-tab="Studio"]').hidden = false;
+      $("tabs").classList.add("five");
+      renderStudio();
+    }
+    H = await call({ action: "home" });
+    renderAll();
+  } catch (e) {
+    $("hName").textContent = "Can't open the portal";
+    $("hSub").textContent = e.message;
+  }
+}
+$("clinicPick").onchange = async () => {
+  clinicId = $("clinicPick").value; localStorage.setItem("genosis_portal_clinic", clinicId);
+  pick1 = pick2 = null; V = null;
+  try { H = await call({ action: "home" }); renderAll(); setTab(tab === "Video" ? "Videos" : tab); } catch (e) { toast(e.message); }
+};
+
+// ---------- tabs ----------
+function setTab(t) {
+  tab = t;
+  for (const s of ["Home", "Videos", "Video", "Shoots", "Package", "Studio"]) $(`t${s}`).hidden = s !== t;
+  for (const b of document.querySelectorAll("nav.tabs button")) b.classList.toggle("on", b.dataset.tab === (t === "Video" ? "Videos" : t));
+  if (t !== "Video") { const v = $("video"); if (!v.paused) v.pause(); }
+  $("bookBar").hidden = !(t === "Shoots" && pick1);
+  window.scrollTo(0, 0);
+}
+for (const b of document.querySelectorAll("nav.tabs button")) b.onclick = () => setTab(b.dataset.tab);
+
+function renderAll() { renderHome(); renderVideos(); renderShoots(); renderPackage(); setTab(tab); }
+
+// ---------- home ----------
+function pkgParts(p) {
+  if (p.included === null) return { chip: "No monthly plan", cls: "", pct: 0, line: `${p.delivered} delivered this month` };
+  const over = p.left < 0;
+  return {
+    chip: over ? `${-p.left} over` : `${p.left} left`, cls: over ? "amber" : "accent",
+    pct: Math.min(100, Math.round((p.delivered / Math.max(1, p.included)) * 100)), over,
+    line: `${p.delivered} of ${p.included} videos delivered this month`,
+  };
+}
+function renderHome() {
+  const h = H;
+  $("hName").textContent = h.clinic.name;
+  $("hSub").textContent = [h.clinic.city, h.me.studio ? "Genosis view" : ""].filter(Boolean).join(" · ");
+  const p = pkgParts(h.package);
+  $("hPkgName").textContent = h.package.name || "Your package";
+  $("hPkgChip").textContent = p.chip; $("hPkgChip").className = `chip ${p.cls}`;
+  $("hPkgBar").style.width = `${p.pct}%`; $("hPkgBarWrap").classList.toggle("over", !!p.over);
+  $("hPkgLine").textContent = `${p.line} · resets ${fmtDay(nextDay(h.package.month_end), { month: "short", day: "numeric" })}`;
+  $("hPackage").onclick = () => setTab("Package");
+
+  const d = h.dashboard;
+  $("sDelivered").textContent = d.delivered_total;
+  $("sPosted").textContent = d.posted_total;
+  $("sViews").textContent = d.measured ? num(d.views_total) : "—";
+
+  // Next step: a video to review first, then the next shoot, then booking.
+  const review = h.videos.filter((v) => v.stage === "needs_review");
+  const next = h.shoots.upcoming[0];
+  const nb = $("hNext"); nb.hidden = false;
+  if (review.length) {
+    $("hNextTitle").textContent = review.length === 1 ? `Review “${review[0].title}”` : `${review.length} videos need your review`;
+    $("hNextSub").textContent = "Watch, leave notes, then approve or ask for changes.";
+    nb.onclick = () => review.length === 1 ? openVideo(review[0].id) : (vFilter = "needs_review", renderVideos(), setTab("Videos"));
+  } else if (next) {
+    $("hNextTitle").textContent = `Next shoot: ${fmtDay(next, { weekday: "long", month: "long", day: "numeric" })}`;
+    $("hNextSub").textContent = "See or change your shoot days.";
+    nb.onclick = () => setTab("Shoots");
+  } else {
+    $("hNextTitle").textContent = "Book your next shoot day";
+    $("hNextSub").textContent = "Pick a day on the calendar. We'll confirm it with you.";
+    nb.onclick = () => setTab("Shoots");
+  }
+  document.querySelector('[data-tab="Videos"]').querySelector(".dot")?.remove();
+  if (review.length) document.querySelector('[data-tab="Videos"]').append(el("span", "dot"));
+
+  const top = $("hTop"); top.replaceChildren();
+  if (!d.top.length) top.append(el("div", "small muted", "Once a video is posted and you've added its link, its views show here."));
+  for (const t of d.top.slice(0, 5)) {
+    const it = el("div", "item");
+    const left = el("div", "grow"); left.append(el("div", "", t.title), el("div", "small muted", [fmtDay(t.shoot_date), t.links.map((l) => l.platform).join(", ")].filter(Boolean).join(" · ")));
+    const right = el("div", "", ""); right.append(el("div", "stat", num(t.views)), el("div", "small muted center", "views"));
+    right.querySelector(".stat").style.fontSize = "20px";
+    it.append(left, right); it.style.cursor = "pointer"; it.onclick = () => openVideo(t.job_id);
+    top.append(it);
+  }
+}
+function nextDay(d) { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); }
+
+// ---------- videos ----------
+function renderVideos() {
+  const seg = $("vFilter"); seg.replaceChildren();
+  const counts = { all: H.videos.length, needs_review: H.videos.filter((v) => v.stage === "needs_review").length };
+  for (const [k, label] of [["all", "All"], ["needs_review", "To review"], ["done", "Approved & posted"]]) {
+    const b = el("button", vFilter === k ? "on" : "", label + (k === "needs_review" && counts.needs_review ? ` (${counts.needs_review})` : ""));
+    b.onclick = () => { vFilter = k; renderVideos(); }; seg.append(b);
+  }
+  const list = $("vList"); list.replaceChildren();
+  const rows = H.videos.filter((v) => vFilter === "all" || (vFilter === "needs_review" ? v.stage === "needs_review" : ["approved", "delivered", "posted"].includes(v.stage)));
+  if (!rows.length) list.append(el("div", "small muted", vFilter === "all" ? "No videos yet. After your shoot, edits show up here." : "Nothing here right now."));
+  for (const v of rows) {
+    const it = el("div", "item"); it.style.cursor = "pointer";
+    const left = el("div", "grow");
+    left.append(el("div", "", v.title), el("div", "small muted", [fmtDay(v.shoot_date), v.version ? `v${v.version}` : "", v.open_notes ? `${v.open_notes} open note${v.open_notes > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ")));
+    const [label, cls] = STAGES[v.stage] || [v.stage, ""];
+    it.append(left, el("span", `chip ${cls}`, label), el("span", "muted", "›"));
+    it.onclick = () => openVideo(v.id);
+    list.append(it);
+  }
+}
+
+async function openVideo(id) {
+  try {
+    V = await call({ action: "video", job_id: id });
+    showing = "current"; lastSrcKey = "";
+    $("revForm").hidden = true; $("noteForm").hidden = true;
+    for (const p of PLATFORMS) $(`u_${p}`).value = "";
+    renderVideo(); setTab("Video");
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(refreshVideo, Math.max(60, (V.expires_in_s || 3600) - 300) * 1000);
+  } catch (e) { toast(e.message); }
+}
+async function refreshVideo() {
+  if (!V || tab !== "Video") return;
+  const vid = $("video"), at = vid.currentTime, paused = vid.paused;
+  try { V = await call({ action: "video", job_id: V.id }); lastSrcKey = ""; renderVideo(); vid.currentTime = at; if (!paused) vid.play(); } catch (_) {}
+  reloadTimer = setTimeout(refreshVideo, Math.max(60, (V.expires_in_s || 3600) - 300) * 1000);
+}
+async function refreshHome() { try { H = await call({ action: "home" }); renderHome(); renderVideos(); renderShoots(); renderPackage(); } catch (_) {} }
+
+function renderVideo() {
+  const d = V;
+  $("vTitle").textContent = d.title;
+  const [label, cls] = STAGES[d.stage] || [d.stage, ""];
+  $("vStage").textContent = label; $("vStage").className = `chip ${cls}`;
+  $("vSub").textContent = [fmtDay(d.shoot_date), d.video ? `v${d.video.render_no}` : "", d.duration_s ? `${Math.round(d.duration_s)}s` : ""].filter(Boolean).join(" · ");
+
+  const seg = $("versions"); seg.replaceChildren();
+  if (d.video && d.previous) {
+    for (const [key, item] of [["current", d.video], ["previous", d.previous]]) {
+      const b = el("button", showing === key ? "on" : "", `v${item.render_no}${key === "current" ? " · new" : ""}`);
+      b.onclick = () => { showing = key; lastSrcKey = ""; renderVideo(); };
+      seg.append(b);
+    }
+  }
+  setVideoOnce();
+
+  const draft = d.review_state === "draft", hasVideo = !!(d.video && d.video.url);
+  const openRev = d.revisions.some((r) => r.open);
+  const lines = {
+    editing: "We're still editing this one. You'll see it here when it's ready.",
+    needs_review: "Watch it through. Approve it, or tell us what to change.",
+    changes_requested: "Thanks, we have your changes. The new version will show up here.",
+    approved: d.approved_by === "owner" ? `You approved v${d.approved_render_no}. Download it and post when ready.` : `Approved (v${d.approved_render_no}). Download it and post when ready.`,
+    delivered: `Delivered (v${d.approved_render_no}). Download it and post when ready.`,
+    posted: "Posted. Views show on Home a few times a week.",
+  };
+  $("decideText").textContent = lines[d.stage] || "";
+  const onCurrent = showing === "current";
+  $("approve").hidden = !(draft && hasVideo && onCurrent && !openRev);
+  $("approve").textContent = d.video ? `Approve v${d.video.render_no}` : "Approve";
+  $("askChanges").hidden = !(draft && hasVideo && onCurrent && !openRev) || !$("revForm").hidden;
+  const dl = $("download"); dl.hidden = !(d.video && d.video.download && !draft);
+  if (!dl.hidden) dl.href = d.video.download;
+
+  const rl = $("revList"); rl.replaceChildren();
+  $("revSec").hidden = !d.revisions.length;
+  for (const r of d.revisions) {
+    const n = el("div", "note" + (r.open ? "" : " done"));
+    n.append(el("div", "small muted", [`v${r.render_no}`, fmtDay(r.created_at.slice(0, 10)), r.open ? "open" : "done"].join(" · ")), el("div", "", r.body));
+    rl.append(n);
+  }
+
+  const box = $("notes"); box.replaceChildren();
+  const notes = d.comments.filter((c) => !/^Change request: /.test(c.body) || c.at_s !== 0);
+  if (!notes.length) box.append(el("div", "small muted", "Pause where something should change and tap Note."));
+  for (const c of notes) {
+    const n = el("div", "note" + (c.resolved_at ? " done" : ""));
+    const head = el("div", "row");
+    const t = el("button", "t", clock(c.at_s)); t.setAttribute("aria-label", `Go to ${clock(c.at_s)}`);
+    t.onclick = () => { if (showing !== "current") { showing = "current"; lastSrcKey = ""; renderVideo(); } const vid = $("video"); vid.currentTime = c.at_s; vid.pause(); };
+    head.append(t, el("span", "small muted", [c.source === "studio" ? "Genosis" : (c.author || "You"), `v${c.render_no}`, c.resolved_at ? "fixed" : ""].filter(Boolean).join(" · ")));
+    n.append(head, el("div", "", c.body)); box.append(n);
+  }
+
+  $("captionSec").hidden = !d.caption; $("caption").textContent = d.caption || "";
+  $("postSec").hidden = !["approved", "delivered", "posted"].includes(d.review_state);
+  for (const p of PLATFORMS) { const i = $(`u_${p}`); if (!i.value && d.posted_urls[p]) i.value = d.posted_urls[p]; }
+}
+function setVideoOnce() {
+  const d = V, vid = $("video"), item = showing === "previous" && d.previous ? d.previous : d.video;
+  const key = item ? `${d.id}:${showing}:${item.render_no}` : `${d.id}:none`;
+  if (key === lastSrcKey) return;
+  lastSrcKey = key;
+  if (!item || !item.url) {
+    vid.removeAttribute("src"); vid.load(); vid.hidden = true; $("novideo").hidden = false;
+    $("novideo").textContent = d.stage === "editing" ? "Still editing." : "The video isn't available right now.";
+    $("noteBtn").disabled = true; return;
+  }
+  vid.hidden = false; $("novideo").hidden = true; vid.src = item.url; vid.load();
+  $("noteBtn").disabled = showing !== "current";
+}
+$("vBack").onclick = () => { setTab("Videos"); refreshHome(); };
+$("video").addEventListener("timeupdate", () => { $("noteBtn").textContent = `Note at ${clock($("video").currentTime)}`; });
+$("noteBtn").onclick = () => {
+  const vid = $("video"); vid.pause();
+  $("noteForm").hidden = false; $("noteForm").dataset.at = String(vid.currentTime);
+  $("noteLabel").textContent = `Note at ${clock(vid.currentTime)}`; $("noteBody").focus();
+};
+$("noteCancel").onclick = () => { $("noteForm").hidden = true; $("noteBody").value = ""; };
+$("noteSave").onclick = async () => {
+  const body = $("noteBody").value.trim(); if (!body) return toast("Write the note first");
+  $("noteSave").disabled = true;
+  try { V = await call({ action: "comment", job_id: V.id, at_s: Number($("noteForm").dataset.at || 0), body }); $("noteForm").hidden = true; $("noteBody").value = ""; renderVideo(); toast("Note added"); }
+  catch (e) { toast(e.message); } finally { $("noteSave").disabled = false; }
+};
+$("approve").onclick = async () => {
+  if (!V.video) return;
+  if (!confirm(`Approve v${V.video.render_no}? We'll treat this version as final.`)) return;
+  $("approve").disabled = true;
+  try { V = await call({ action: "approve", job_id: V.id, render_no: V.video.render_no }); renderVideo(); toast("Approved. Thank you!"); refreshHome(); }
+  catch (e) { toast(e.message); if (/newer version/.test(e.message)) openVideo(V.id); }
+  finally { $("approve").disabled = false; }
+};
+$("askChanges").onclick = () => { $("revForm").hidden = false; $("askChanges").hidden = true; $("revBody").focus(); };
+$("revCancel").onclick = () => { $("revForm").hidden = true; $("revBody").value = ""; renderVideo(); };
+$("revSend").onclick = async () => {
+  const body = $("revBody").value.trim(); if (!body) return toast("Tell us what to change");
+  $("revSend").disabled = true;
+  try { V = await call({ action: "revision", job_id: V.id, render_no: V.video.render_no, body }); $("revForm").hidden = true; $("revBody").value = ""; renderVideo(); toast("Sent. We'll get on it."); refreshHome(); }
+  catch (e) { toast(e.message); } finally { $("revSend").disabled = false; }
+};
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(V.caption || ""); toast("Caption copied"); } catch (_) { toast("Select the caption and copy it"); } };
+$("posted").onclick = async () => {
+  const urls = {};
+  for (const p of PLATFORMS) { const v = $(`u_${p}`).value.trim(); if (v) urls[p] = v; }
+  for (const v of Object.values(urls)) if (!v.startsWith("https://")) return toast("Links start with https://");
+  $("posted").disabled = true;
+  try { V = await call({ action: "posted", job_id: V.id, urls }); renderVideo(); toast("Saved"); refreshHome(); }
+  catch (e) { toast(e.message); } finally { $("posted").disabled = false; }
+};
+
+// ---------- shoots ----------
+function renderShoots() {
+  const s = H.shoots;
+  const taken = new Set(s.taken), mine = new Set(s.upcoming);
+  const asked = new Set();
+  for (const r of s.requests) if (r.status === "requested") { asked.add(r.preferred_date); if (r.alt_date) asked.add(r.alt_date); }
+  const first = s.window.first, last = s.window.last;
+  const today = new Date().toISOString().slice(0, 10);
+  const cal = $("calendar"); cal.replaceChildren();
+  let [y, m] = today.split("-").map(Number);
+  const [ly, lm] = last.split("-").map(Number);
+  while (y < ly || (y === ly && m <= lm)) {
+    const box = el("div", "cal");
+    box.append(el("div", "mname", new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })));
+    const grid = el("div", "grid");
+    for (const w of ["S", "M", "T", "W", "T", "F", "S"]) grid.append(el("div", "dow", w));
+    const lead = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+    for (let i = 0; i < lead; i++) grid.append(el("div", "d blank"));
+    const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    for (let d = 1; d <= days; d++) {
+      const day = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const b = el("button", "d", String(d));
+      b.type = "button";
+      let can = day >= first && day <= last && !taken.has(day) && !mine.has(day);
+      if (mine.has(day)) { b.classList.add("mine"); b.append(el("small", "", "BOOKED")); }
+      else if (taken.has(day)) b.classList.add("taken");
+      else if (day < first || day > last) b.classList.add("off");
+      if (asked.has(day)) { b.classList.add("asked"); can = false; }
+      if (day === pick1) { b.classList.add("pick1"); b.append(el("small", "", "1ST")); }
+      if (day === pick2) { b.classList.add("pick2"); b.append(el("small", "", "BACKUP")); }
+      b.setAttribute("aria-label", fmtDay(day, { weekday: "long", month: "long", day: "numeric" }) +
+        (mine.has(day) ? ", booked for you" : taken.has(day) ? ", not available" : asked.has(day) ? ", you asked" : ""));
+      if (!can) b.disabled = !(mine.has(day));
+      if (can) b.onclick = () => {
+        if (day === pick1) { pick1 = pick2; pick2 = null; }
+        else if (day === pick2) pick2 = null;
+        else if (!pick1) pick1 = day;
+        else pick2 = day;
+        renderShoots();
+      };
+      grid.append(b);
+    }
+    box.append(grid); cal.append(box);
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  // booking card
+  $("bookCard").hidden = !pick1;
+  $("bookBar").hidden = !pick1 || tab !== "Shoots";
+  $("bookBarText").textContent = pick1 ? `${fmtDay(pick1, { month: "short", day: "numeric" })}${pick2 ? ` + backup ${fmtDay(pick2, { month: "short", day: "numeric" })}` : ""}` : "";
+  $("bookDates").textContent = pick1 ? `First choice ${fmtDay(pick1)}${pick2 ? ` · backup ${fmtDay(pick2)}` : " · tap another day for a backup"}` : "";
+  const ss = $("slotSeg"); ss.replaceChildren();
+  for (const [k, label] of SLOTS) { const b = el("button", slot === k ? "on" : "", label); b.type = "button"; b.onclick = () => { slot = k; renderShoots(); }; ss.append(b); }
+
+  const list = $("reqList"); list.replaceChildren();
+  const reqs = s.requests.filter((r) => r.status !== "cancelled");
+  if (!reqs.length) list.append(el("div", "small muted", "No requests yet."));
+  const chip = { requested: ["Waiting for Genosis", "amber"], confirmed: ["Confirmed", "accent"], declined: ["Not possible", "neg"] };
+  for (const r of reqs) {
+    const it = el("div", "item");
+    const left = el("div", "grow");
+    const when = r.status === "confirmed" ? fmtDay(r.confirmed_date, { weekday: "long", month: "long", day: "numeric" })
+      : `${fmtDay(r.preferred_date)}${r.alt_date ? ` or ${fmtDay(r.alt_date)}` : ""}`;
+    left.append(el("div", "", when), el("div", "small muted", [SLOTS.find((x) => x[0] === r.time_slot)?.[1], r.note, r.studio_note ? `Genosis: ${r.studio_note}` : ""].filter(Boolean).join(" · ")));
+    const [label, cls] = chip[r.status] || [r.status, ""];
+    it.append(left, el("span", `chip ${cls}`, label));
+    if ((r.status === "requested" || r.status === "confirmed") && (r.confirmed_date || r.preferred_date) >= today) {
+      const c = el("button", "ghost danger small", "Cancel");
+      c.onclick = async () => {
+        if (!confirm("Cancel this shoot request?")) return;
+        try { H = await call({ action: "cancel_booking", id: r.id }); renderShoots(); renderHome(); toast("Cancelled"); } catch (e) { toast(e.message); }
+      };
+      it.append(c);
+    }
+    list.append(it);
+  }
+}
+$("bookBarGo").onclick = () => $("bookCard").scrollIntoView({ behavior: "smooth", block: "center" });
+$("bookClear").onclick = () => { pick1 = pick2 = null; renderShoots(); };
+$("bookSend").onclick = async () => {
+  if (!pick1) return;
+  $("bookSend").disabled = true;
+  try {
+    H = await call({ action: "book", preferred_date: pick1, alt_date: pick2, time_slot: slot, note: $("bookNote").value.trim() });
+    pick1 = pick2 = null; $("bookNote").value = ""; renderShoots(); renderHome(); toast("Request sent. We'll confirm soon.");
+  } catch (e) { toast(e.message); } finally { $("bookSend").disabled = false; }
+};
+
+// ---------- package ----------
+function renderPackage() {
+  const p = H.package, parts = pkgParts(p);
+  $("pName").textContent = p.name || "Your package";
+  $("pChip").textContent = parts.chip; $("pChip").className = `chip ${parts.cls}`;
+  $("pBar").style.width = `${parts.pct}%`; $("pBarWrap").classList.toggle("over", !!parts.over);
+  $("pLine").textContent = parts.line;
+  $("pMonth").textContent = `This package month: ${fmtDay(p.month_start, { month: "short", day: "numeric" })} – ${fmtDay(p.month_end, { month: "short", day: "numeric" })}`;
+  const ks = $("kindSeg"); ks.replaceChildren();
+  for (const [k, [label]] of Object.entries(KINDS)) { const b = el("button", kind === k ? "on" : "", label); b.type = "button"; b.onclick = () => { kind = k; renderPackage(); }; ks.append(b); }
+  $("kindHelp").textContent = KINDS[kind][1];
+  $("pkgVideosLabel").textContent = kind === "extra" ? "How many extra videos" : "Videos per month";
+  const list = $("pkgList"); list.replaceChildren();
+  if (!H.package_requests.length) list.append(el("div", "small muted", "No requests yet."));
+  const chip = { open: ["Waiting for Genosis", "amber"], done: ["Done", "accent"], declined: ["Not now", ""] };
+  for (const r of H.package_requests) {
+    const it = el("div", "item"); const left = el("div", "grow");
+    left.append(el("div", "", `${KINDS[r.kind]?.[0] || r.kind}${r.monthly_videos ? ` · ${r.monthly_videos}` : ""}`), el("div", "small muted", [fmtDay(r.created_at.slice(0, 10)), r.note].filter(Boolean).join(" · ")));
+    const [label, cls] = chip[r.status] || [r.status, ""];
+    it.append(left, el("span", `chip ${cls}`, label)); list.append(it);
+  }
+}
+$("pkgSend").onclick = async () => {
+  const n = $("pkgVideos").value.trim(), note = $("pkgNote").value.trim();
+  if (!n && !note) return toast("Add a number or a note");
+  $("pkgSend").disabled = true;
+  try { H = await call({ action: "package_request", kind, monthly_videos: n ? Number(n) : null, note }); $("pkgVideos").value = ""; $("pkgNote").value = ""; renderPackage(); toast("Sent. We'll be in touch."); }
+  catch (e) { toast(e.message); } finally { $("pkgSend").disabled = false; }
+};
+
+// ---------- studio ----------
+function renderStudio() {
+  const S = STUDIO, name = (id) => S.clients.find((c) => c.id === id)?.name || "Clinic";
+  const add = (box, items, empty, draw) => { box.replaceChildren(); if (!items.length) box.append(el("div", "small muted", empty)); for (const x of items) box.append(draw(x)); };
+  const act = async (body, msg) => { try { STUDIO = await call(body); renderStudio(); toast(msg); refreshHome(); } catch (e) { toast(e.message); } };
+  add($("stShoots"), S.shoot_requests, "No open shoot requests.", (r) => {
+    const it = el("div", "item stack"); const left = el("div", "grow");
+    left.append(el("div", "", `${name(r.client_id)} · ${r.status === "confirmed" ? `confirmed ${fmtDay(r.confirmed_date)}` : `${fmtDay(r.preferred_date)}${r.alt_date ? ` or ${fmtDay(r.alt_date)}` : ""}`}`),
+      el("div", "small muted", [SLOTS.find((x) => x[0] === r.time_slot)?.[1], r.note].filter(Boolean).join(" · ")));
+    it.append(left);
+    if (r.status === "requested") {
+      const b1 = el("button", "primary small", `Confirm ${fmtDay(r.preferred_date, { month: "short", day: "numeric" })}`);
+      b1.onclick = () => act({ action: "confirm_booking", id: r.id, date: r.preferred_date, studio_note: "" }, "Confirmed");
+      it.append(b1);
+      if (r.alt_date) { const b2 = el("button", "small", `Backup ${fmtDay(r.alt_date, { month: "short", day: "numeric" })}`); b2.onclick = () => act({ action: "confirm_booking", id: r.id, date: r.alt_date, studio_note: "" }, "Confirmed"); it.append(b2); }
+      const b3 = el("button", "ghost danger small", "Decline");
+      b3.onclick = () => { const why = prompt("Short note for the clinic (optional)") ?? null; if (why !== null) act({ action: "decline_booking", id: r.id, studio_note: why }, "Declined"); };
+      it.append(b3);
+    }
+    return it;
+  });
+  add($("stRevs"), S.revisions, "No open change requests.", (r) => {
+    const it = el("div", "item stack"); const left = el("div", "grow");
+    left.append(el("div", "", `${name(r.client_id)} · ${r.title} v${r.render_no}`), el("div", "small sec", r.body));
+    const b = el("button", "small", "Done"); b.onclick = () => act({ action: "resolve_revision", id: r.id }, "Marked done");
+    it.append(left, b); return it;
+  });
+  add($("stPkgs"), S.package_requests, "No open package requests.", (r) => {
+    const it = el("div", "item stack"); const left = el("div", "grow");
+    left.append(el("div", "", `${name(r.client_id)} · ${KINDS[r.kind]?.[0] || r.kind}${r.monthly_videos ? ` · ${r.monthly_videos}` : ""}`), el("div", "small sec", r.note || ""));
+    const b1 = el("button", "small", "Done"); b1.onclick = () => act({ action: "resolve_package", id: r.id, status: "done" }, "Marked done");
+    const b2 = el("button", "ghost small", "Decline"); b2.onclick = () => act({ action: "resolve_package", id: r.id, status: "declined" }, "Declined");
+    it.append(left, b1, b2); return it;
+  });
+  const open = S.shoot_requests.filter((r) => r.status === "requested").length + S.revisions.length + S.package_requests.length;
+  const tb = document.querySelector('[data-tab="Studio"]'); tb.querySelector(".dot")?.remove(); if (open) tb.append(el("span", "dot"));
+}
+
+window.addEventListener("hashchange", () => { if (/(^|[#&])(invite|reset)=/.test(location.hash)) location.reload(); });
+sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") show("vSignin"); });
+boot();
+</script>
+</body>
+</html>
