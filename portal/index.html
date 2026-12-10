@@ -234,7 +234,8 @@
       <div class="row" style="margin-top:12px">
         <button class="primary" id="approve" hidden>Approve</button>
         <button id="askChanges" hidden>Request changes</button>
-        <a class="btn" id="download" hidden>Download</a>
+        <button id="download" hidden>Download</button>
+        <button class="primary" id="share" hidden>Share with clinic</button>
       </div>
       <div id="revForm" hidden>
         <label for="revBody">What should we change?</label>
@@ -613,13 +614,20 @@ function renderVideo() {
     delivered: `Delivered (v${d.approved_render_no}). Download it and post when ready.`,
     posted: "Posted. Views show on Home a few times a week.",
   };
-  $("decideText").textContent = lines[d.stage] || "";
+  $("decideText").textContent = (lines[d.stage] || "") + (hasVideo && !d.consent_ok && d.stage !== "editing" ? ` ${d.consent_note}` : "");
   const onCurrent = showing === "current";
   $("approve").hidden = !(draft && hasVideo && onCurrent && !openRev);
   $("approve").textContent = d.video ? `Approve v${d.video.render_no}` : "Approve";
   $("askChanges").hidden = !(draft && hasVideo && onCurrent && !openRev) || !$("revForm").hidden;
-  const dl = $("download"); dl.hidden = !(d.video && d.video.download && !draft);
-  if (!dl.hidden) dl.href = d.video.download;
+  $("approve").disabled = !d.consent_ok;
+  $("download").hidden = !d.can_download;
+  // Genosis view: the clinic sees nothing of an edit until Brian shares a version.
+  const studio = !!(H && H.me && H.me.studio), unshared = !!d.video && d.shared_render_no !== d.video.render_no;
+  $("share").hidden = !(studio && unshared && onCurrent);
+  if (studio && d.video) $("share").textContent = `Share v${d.video.render_no} with clinic`;
+  if (studio && d.video && unshared) {
+    $("decideText").textContent = d.shared_render_no ? `The clinic still sees v${d.shared_render_no}.` : "Not shared with the clinic yet.";
+  }
 
   const rl = $("revList"); rl.replaceChildren();
   $("revSec").hidden = !d.revisions.length;
@@ -672,6 +680,12 @@ $("noteSave").onclick = async () => {
   try { V = await call({ action: "comment", job_id: V.id, at_s: Number($("noteForm").dataset.at || 0), body }); $("noteForm").hidden = true; $("noteBody").value = ""; renderVideo(); toast("Note added"); }
   catch (e) { toast(e.message); } finally { $("noteSave").disabled = false; }
 };
+$("share").onclick = async () => {
+  if (!V.video || !confirm(`Show v${V.video.render_no} to the clinic now?`)) return;
+  $("share").disabled = true;
+  try { V = await call({ action: "share", job_id: V.id, render_no: V.video.render_no }); renderVideo(); toast("Shared"); refreshHome(); }
+  catch (e) { toast(e.message); } finally { $("share").disabled = false; }
+};
 $("approve").onclick = async () => {
   if (!V.video) return;
   if (!confirm(`Approve v${V.video.render_no}? We'll treat this version as final.`)) return;
@@ -679,6 +693,11 @@ $("approve").onclick = async () => {
   try { V = await call({ action: "approve", job_id: V.id, render_no: V.video.render_no }); renderVideo(); toast("Approved. Thank you!"); refreshHome(); }
   catch (e) { toast(e.message); if (/newer version/.test(e.message)) openVideo(V.id); }
   finally { $("approve").disabled = false; }
+};
+$("download").onclick = async () => {
+  $("download").disabled = true;
+  try { const r = await call({ action: "download", job_id: V.id }); location.href = r.url; }
+  catch (e) { toast(e.message); } finally { $("download").disabled = false; }
 };
 $("askChanges").onclick = () => { $("revForm").hidden = false; $("askChanges").hidden = true; $("revBody").focus(); };
 $("revCancel").onclick = () => { $("revForm").hidden = true; $("revBody").value = ""; renderVideo(); };
@@ -822,7 +841,7 @@ function renderStudio() {
   const act = async (body, msg) => { try { STUDIO = await call(body); renderStudio(); toast(msg); refreshHome(); } catch (e) { toast(e.message); } };
   add($("stShoots"), S.shoot_requests, "No open shoot requests.", (r) => {
     const it = el("div", "item stack"); const left = el("div", "grow");
-    left.append(el("div", "", `${name(r.client_id)} · ${r.status === "confirmed" ? `confirmed ${fmtDay(r.confirmed_date)}` : `${fmtDay(r.preferred_date)}${r.alt_date ? ` or ${fmtDay(r.alt_date)}` : ""}`}`),
+    left.append(el("div", "", `${name(r.client_id)} · ${r.status === "confirmed" ? `confirmed ${fmtDay(r.confirmed_date)}` : r.status === "cancelled" ? `CANCELLED by the clinic · ${fmtDay(r.preferred_date)}` : `${fmtDay(r.preferred_date)}${r.alt_date ? ` or ${fmtDay(r.alt_date)}` : ""}`}`),
       el("div", "small muted", [SLOTS.find((x) => x[0] === r.time_slot)?.[1], r.note].filter(Boolean).join(" · ")));
     it.append(left);
     if (r.status === "requested") {
