@@ -625,6 +625,9 @@ function renderHome() {
   $("hPkgBar").style.width = `${p.pct}%`; $("hPkgBarWrap").classList.toggle("over", !!p.over);
   $("hPkgLine").textContent = `${p.line} · resets ${fmtDay(nextDay(h.package.month_end), { month: "short", day: "numeric" })}`;
   $("hPackage").onclick = () => setTab("Package");
+  // The monthly package card is for Content Partner; a per-shoot booking hides it.
+  const perShoot = !!(h.journey && h.journey.booking);
+  $("hMonthH").hidden = perShoot; $("hPackage").hidden = perShoot;
 
   const d = h.dashboard;
   $("sDelivered").textContent = d.delivered_total;
@@ -1250,7 +1253,7 @@ function drawPay(card, J) {
     const r = el("input"); r.type = "radio"; r.name = "payopt"; r.checked = payChoice === o.key;
     r.onchange = () => { payChoice = o.key; card.replaceChildren(); drawPay(card, J); };
     const txt = el("div", "grow");
-    if (o.key === "split") txt.append(el("b", "", "Reserve with a deposit"), el("span", "small sec", `${money(o.today)} today · ${money(o.later)} before delivery`));
+    if (o.key === "split") txt.append(el("b", "", "Reserve with a deposit"), el("span", "small sec", `${money(o.today)} today · ${money(o.later)} ${(J.booking.package || {}).balance_due === "before_shoot" ? "the day before your shoot" : "before delivery"}`));
     else {
       txt.append(el("b", "", "Pay in full"), el("span", "small sec", `${money(o.today)} today`));
       if (P.full_benefit) txt.append(el("div", "small", P.full_benefit));
@@ -1261,7 +1264,10 @@ function drawPay(card, J) {
   let saveCb = null;
   if (payChoice === "split" && P.autopay) {
     const chk = el("label", "check"); saveCb = el("input"); saveCb.type = "checkbox"; saveCb.id = "saveCard";
-    const t = el("span"); t.style.whiteSpace = "pre-wrap"; t.textContent = P.autopay.body;
+    const t = el("span"); t.style.whiteSpace = "pre-wrap";
+    // The text's own "# Title" line becomes the bold label; the rest is the consent sentence.
+    const lines = String(P.autopay.body || "").split("\n"), head = lines[0].startsWith("# ") ? lines.shift().slice(2) : P.autopay.title;
+    t.append(el("b", "", head || ""), document.createTextNode("\n" + lines.join("\n").trim()));
     chk.append(saveCb, t); autoBox.append(chk);
   }
   card.append(autoBox);
@@ -1343,7 +1349,7 @@ async function loadAgreements() {
     for (const sg of r.signatures) {
       const it = el("div", "item"); it.style.cursor = "pointer";
       it.append(el("div", "grow", `Signed ${fmtDay(sg.signed_at.slice(0, 10))} · version ${sg.template_version}`), el("span", "muted", "›"));
-      it.onclick = () => { $("agrView").hidden = false; $("agrMeta").textContent = `${sg.typed_name} · ${sg.signed_at}`; renderMd($("agrDoc"), sg.body_snapshot); };
+      it.onclick = () => { $("agrView").hidden = false; $("agrMeta").textContent = `Signed by ${sg.typed_name} · ${new Date(sg.signed_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · version ${sg.template_version}`; renderMd($("agrDoc"), sg.body_snapshot); };
       list.append(it);
     }
   } catch (e) { list.replaceChildren(el("div", "small error", e.message)); }
