@@ -740,7 +740,9 @@ function renderVideo() {
   const onCurrent = showing === "current";
   $("approve").hidden = !(draft && hasVideo && onCurrent && !openRev);
   $("approve").textContent = d.video ? `Approve v${d.video.render_no}` : "Approve";
-  $("askChanges").hidden = !(draft && hasVideo && onCurrent && !openRev) || !$("revForm").hidden;
+  const ownerRound = !(H && H.me && H.me.studio) && draft && hasVideo && onCurrent && Array.isArray(d.drafts);
+  $("askChanges").hidden = ownerRound || !(draft && hasVideo && onCurrent && !openRev) || !$("revForm").hidden;
+  renderRound(d, ownerRound && !openRev);
   $("approve").disabled = !d.consent_ok;
   const dls = d.downloads || { ig: true, original: false };
   $("download").hidden = !(d.can_download && dls.ig);
@@ -802,10 +804,36 @@ $("noteBtn").onclick = () => {
   $("noteLabel").textContent = `Note at ${clock(vid.currentTime)}`; $("noteBody").focus();
 };
 $("noteCancel").onclick = () => { $("noteForm").hidden = true; $("noteBody").value = ""; };
+function renderRound(d, on) {
+  $("roundBox").hidden = !on;
+  if (!on) return;
+  $("roundLine").textContent = d.rounds_line || "";
+  $("roundHint").textContent = d.rounds_left > 0 ? (d.rounds_hint || "") : "Notes you send now go to Genosis as an extra request.";
+  const list = $("draftList"); list.replaceChildren();
+  if (!d.drafts.length) list.append(el("div", "small muted", "Pause the video where something should change and tap Note. Your notes wait here until you send them."));
+  for (const n of d.drafts) {
+    const row = el("div", "note"); const head = el("div", "row");
+    const t = el("button", "t", clock(n.at_s)); t.onclick = () => { const v = $("video"); v.currentTime = n.at_s; v.pause(); };
+    const del = el("button", "ghost danger small", "Remove");
+    del.onclick = async () => { try { V = await call({ action: "draft_delete", job_id: d.id, id: n.id }); renderVideo(); } catch (e) { toast(e.message); } };
+    head.append(t, el("span", "grow"), del); row.append(head, el("div", "", n.body)); list.append(row);
+  }
+  const sub = $("submitRound");
+  sub.textContent = d.rounds_left > 0 ? `Submit revision request${d.drafts.length ? ` (${d.drafts.length})` : ""}` : "Send extra change request";
+  sub.disabled = !d.drafts.length;
+}
+$("submitRound").onclick = async () => {
+  if (!V || !V.drafts.length) return toast("Add your notes first");
+  if (!confirm(V.rounds_left > 0 ? "Send all your notes as your revision request?" : "Send these notes to Genosis as an extra request?")) return;
+  $("submitRound").disabled = true;
+  try { V = await call({ action: "submit_revision", job_id: V.id, render_no: V.video.render_no }); renderVideo(); toast("Sent. We'll get on it."); refreshHome(); }
+  catch (e) { toast(e.message); } finally { $("submitRound").disabled = false; }
+};
 $("noteSave").onclick = async () => {
   const body = $("noteBody").value.trim(); if (!body) return toast("Write the note first");
   $("noteSave").disabled = true;
-  try { V = await call({ action: "comment", job_id: V.id, at_s: Number($("noteForm").dataset.at || 0), body }); $("noteForm").hidden = true; $("noteBody").value = ""; renderVideo(); toast("Note added"); }
+  const owner = !(H && H.me && H.me.studio) && V.review_state === "draft" && Array.isArray(V.drafts);
+  try { V = await call({ action: owner ? "draft_add" : "comment", job_id: V.id, at_s: Number($("noteForm").dataset.at || 0), body }); $("noteForm").hidden = true; $("noteBody").value = ""; renderVideo(); toast(owner ? "Note saved. Send them all when you're done." : "Note added"); }
   catch (e) { toast(e.message); } finally { $("noteSave").disabled = false; }
 };
 $("share").onclick = async () => {
@@ -864,6 +892,25 @@ $("posted").onclick = async () => {
 // ---------- shoots ----------
 function renderShoots() {
   const s = H.shoots;
+  const J = H.journey && H.journey.booking ? H.journey : null;
+  const preview = !!J && !J.calendar.can_request && !rescheduleId;
+  $("calBanner").hidden = !preview && !rescheduleId;
+  $("calBanner").textContent = rescheduleId ? "Pick a new day (and a backup if you can). Your current day stays booked until Genosis confirms the new one."
+    : "These are the open days. Once your payment is in, tap a day to request it.";
+  const sc = $("shootCard"); sc.replaceChildren(); sc.hidden = !(J && J.shoot);
+  if (J && J.shoot) {
+    sc.append(el("div", "small sec", "YOUR SHOOT"), el("h3", "", fmtDay(J.shoot.date, { weekday: "long", month: "long", day: "numeric" })),
+      el("div", "sec", J.shoot.start ? `${hm(J.shoot.start)} – ${hm(J.shoot.end)}` : ""));
+    if (!rescheduleId) {
+      const ch = el("button", "small", "Change date"); ch.style.marginTop = "10px";
+      ch.onclick = () => { rescheduleId = J.shoot.request_id; pick1 = pick2 = null; renderShoots(); window.scrollTo(0, 0); };
+      sc.append(ch);
+    } else {
+      const x = el("button", "ghost small", "Keep my date"); x.onclick = () => { rescheduleId = null; pick1 = pick2 = null; renderShoots(); }; sc.append(x);
+    }
+  }
+  $("policySec").hidden = !(J && J.policy);
+  if (J && J.policy) { $("policyTitle").textContent = J.policy.title; renderMd($("policyDoc"), J.policy.body); }
   const taken = new Set(s.taken), mine = new Set(s.upcoming);
   const asked = new Set();
   for (const r of s.requests) if (r.status === "requested") { asked.add(r.preferred_date); if (r.alt_date) asked.add(r.alt_date); }
@@ -893,6 +940,7 @@ function renderShoots() {
       if (day === pick2) { b.classList.add("pick2"); b.append(el("small", "", "BACKUP")); }
       b.setAttribute("aria-label", fmtDay(day, { weekday: "long", month: "long", day: "numeric" }) +
         (mine.has(day) ? ", booked for you" : taken.has(day) ? ", not available" : asked.has(day) ? ", you asked" : ""));
+      if (preview) can = false;
       if (!can) b.disabled = !(mine.has(day));
       if (can) b.onclick = () => {
         if (day === pick1) { pick1 = pick2; pick2 = null; }
@@ -943,8 +991,15 @@ $("bookSend").onclick = async () => {
   if (!pick1) return;
   $("bookSend").disabled = true;
   try {
-    H = await call({ action: "book", preferred_date: pick1, alt_date: pick2, time_slot: slot, note: $("bookNote").value.trim() });
-    pick1 = pick2 = null; $("bookNote").value = ""; renderShoots(); renderHome(); toast("Request sent. We'll confirm soon.");
+    const J = H.journey && H.journey.booking ? H.journey : null;
+    const body = { preferred_date: pick1, alt_date: pick2, time_slot: slot, note: $("bookNote").value.trim() };
+    if (J) {
+      await call(rescheduleId ? { action: "reschedule", booking_id: J.booking.id, request_id: rescheduleId, ...body }
+        : { action: "request_shoot", booking_id: J.booking.id, ...body });
+      rescheduleId = null;
+      H = await call({ action: "home" });
+    } else H = await call({ action: "book", ...body });
+    pick1 = pick2 = null; $("bookNote").value = ""; renderAll(); setTab("Shoots"); toast("Request sent. We'll confirm soon.");
   } catch (e) { toast(e.message); } finally { $("bookSend").disabled = false; }
 };
 
@@ -1048,6 +1103,7 @@ function nextLabel(n) {
   return (NEXT[k] || "") + (n.on ? ` (${fmtDay(n.on, { weekday: "short", month: "short", day: "numeric" })})` : "");
 }
 let forceDetails = false, payChoice = null;
+function hm(t) { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
 function money(c) { return `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
 const DETAILS = [["owner_name", "Your name", 80], ["shoot_address", "Shoot address", 300], ["instagram", "Instagram", 80],
   ["treatments", "Main treatments", 500], ["services_to_film", "Services you'd like filmed", 500], ["brand_colors", "Brand colors", 120],
@@ -1072,7 +1128,43 @@ function renderJourney() {
     return;
   }
   steps.hidden = true;
+  if (J.shoot && b.stage === "shot_plan") drawShoot(card, J);
   drawBalance(card, J);
+  if (!card.childElementCount) $("jWrap").hidden = true;
+}
+
+function drawShoot(card, J) {
+  card.append(el("div", "small sec", "YOUR NEXT SHOOT"), el("h3", "", fmtDay(J.shoot.date, { weekday: "long", month: "long", day: "numeric" })),
+    el("div", "sec", J.shoot.start ? `${hm(J.shoot.start)} – ${hm(J.shoot.end)}` : "Time to be confirmed"));
+  const row = el("div", "row"); row.style.marginTop = "10px";
+  const details = el("button", "small", "Change date"); details.onclick = () => { rescheduleId = J.shoot.request_id; setTab("Shoots"); renderShoots(); };
+  row.append(details); card.append(row);
+  for (const p of J.shot_plans || []) {
+    const box = el("div", "card"); box.style.marginTop = "14px"; box.style.background = "var(--raised)";
+    box.append(el("div", "small sec", "SHOT PLAN"), el("h3", "", p.title || (p.script && p.script.title) || "Your shot plan"));
+    const sc = p.script;
+    if (sc && Array.isArray(sc.lines) && sc.lines.length) {
+      const ul = el("ul"); ul.style.paddingLeft = "20px"; ul.style.margin = "6px 0";
+      for (const ln of sc.lines.slice(0, 12)) ul.append(el("li", "", typeof ln === "string" ? ln : (ln.text || "")));
+      box.append(ul);
+    }
+    if (sc && sc.caption) box.append(el("div", "small muted", `Caption: ${sc.caption}`));
+    if (p.owner_status === "approved") box.append(el("div", "chip accent", "You approved this plan"));
+    else if (p.owner_status === "changes") box.append(el("div", "chip amber", "Changes sent"), el("div", "small sec", p.owner_comment || ""));
+    else {
+      box.append(el("div", "small muted", "Please approve it or tell us what to change at least 72 hours before the shoot."));
+      const r2 = el("div", "row"); r2.style.marginTop = "8px";
+      const ok = el("button", "primary small", "Approve plan");
+      ok.onclick = async () => { try { H.journey = await call({ action: "shot_plan_answer", plan_id: p.id, status: "approved" }); renderJourney(); toast("Approved. See you at the shoot!"); } catch (e) { toast(e.message); } };
+      const no = el("button", "small", "Ask for changes");
+      no.onclick = async () => {
+        const c = prompt("What would you like changed?"); if (!c || !c.trim()) return;
+        try { H.journey = await call({ action: "shot_plan_answer", plan_id: p.id, status: "changes", comment: c.trim() }); renderJourney(); toast("Sent to Genosis"); } catch (e) { toast(e.message); }
+      };
+      r2.append(ok, no); box.append(r2);
+    }
+    card.append(box);
+  }
 }
 
 function drawDetails(card, J) {
@@ -1192,7 +1284,7 @@ function drawPay(card, J) {
 
 function drawBalance(card, J) {
   const B = J.balance;
-  if (!B || B.cents <= 0) { $("jWrap").hidden = true; return; }
+  if (!B || B.cents <= 0) return;
   card.append(el("h3", "", `Balance ${money(B.cents)}`));
   if (B.next) card.append(el("div", "small sec", nextLabel(B.next)));
   if (B.lock) card.append(el("div", "small muted", "Your videos stay open for review and notes. Downloads open once the balance is paid."));
