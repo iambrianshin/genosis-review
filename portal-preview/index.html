@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F6F1EB">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Outfit:wght@400;500;600&display=swap">
+<title>Genosis · Clinic portal</title>
+<!--
+  Clinic owner portal (2026-12-10). Static page. Sign-in is Supabase Auth (email + password); the
+  account is made by the studio (invite only). All data comes from the Edge Function "portal",
+  which checks the signed-in user and only answers for their own clinic. The public (anon) key is
+  filled in at publish time (portal/publish.sh); it opens nothing by itself.
+  Every text from the server is set with textContent (never innerHTML).
+-->
+<style>
+  /* Genosis brand: Deep Slate ink, Cream page, Amber for accents only (dots, progress, focus).
+     Titles Instrument Serif, everything else Outfit. Spacing on a 4/8 scale (--s1..--s7). */
+  :root {
+    --page:#F6F1EB; --card:#FFFCF7; --raised:#EFE7DB; --line:#E3D9CA; --line2:#A99D8B;
+    --ink:#12141A; --sec:#45464D; --muted:#6B675F; --accent:#12141A; --accentSoft:#EFE7DB;
+    --amber:#C9A84E; --amberInk:#7A5C14; --amberSoft:#F3E7C6; --neg:#A3261B; --negSoft:#F8E6E2;
+    --r:16px; --rs:10px;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+    --nav:64px;
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--page); color:var(--ink);
+    font:400 16px/1.5 "Outfit", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+  [hidden] { display:none !important; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  main { max-width:640px; margin:0 auto; padding:calc(var(--s4) + env(safe-area-inset-top)) var(--s5) calc(104px + env(safe-area-inset-bottom)); }
+  body.picking main { padding-bottom:calc(176px + env(safe-area-inset-bottom)); }
+  h1 { font:400 36px/1.08 "Instrument Serif", Georgia, serif; letter-spacing:-.01em; margin:var(--s3) 0 var(--s1); text-wrap:balance; }
+  h2 { font:400 26px/1.15 "Instrument Serif", Georgia, serif; margin:var(--s6) 0 var(--s3); }
+  h3 { font-size:17px; line-height:1.3; font-weight:600; margin:0 0 var(--s1); }
+  .muted { color:var(--muted); } .sec { color:var(--sec); } .small { font-size:14px; line-height:1.45; } .center { text-align:center; }
+  .eyebrow { font-size:13px; font-weight:500; color:var(--muted); margin-bottom:var(--s1); }
+  .row { display:flex; gap:var(--s2); align-items:center; flex-wrap:wrap; } .between { justify-content:space-between; }
+  .grow { flex:1; min-width:0; }
+  .mt2 { margin-top:var(--s2); } .mt3 { margin-top:var(--s3); } .mt4 { margin-top:var(--s4); } .mt5 { margin-top:var(--s5); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:var(--s5) 20px; margin-bottom:var(--s3); }
+  .card.soft { background:var(--ink); border-color:var(--ink); color:#F6F1EB; }
+  .card.soft .sec, .card.soft .small { color:rgba(246,241,235,.75); }
+  .section { border-top:1px solid var(--line); margin-top:var(--s5); padding-top:var(--s5); }
+  /* tappable cards and rows are real buttons */
+  button.tap { display:block; width:100%; text-align:left; font:inherit; color:inherit; border-radius:var(--r); min-height:0; font-weight:400; }
+  button.card.tap { padding:var(--s5) 20px; }
+  button.card.tap:active { background:var(--raised); }
+  .card.soft.tap:active { background:#22252e; }
+  button, .btn { appearance:none; border:1px solid var(--line2); background:var(--card); color:var(--ink); border-radius:999px;
+    padding:12px 22px; font:inherit; font-size:16px; font-weight:500; text-decoration:none; cursor:pointer; display:inline-flex;
+    align-items:center; justify-content:center; gap:6px; min-height:48px; }
+  button.primary, .btn.primary { background:var(--ink); border-color:var(--ink); color:#F6F1EB; }
+  button.ghost { border-color:transparent; background:transparent; color:var(--sec); padding-left:var(--s2); padding-right:var(--s2); }
+  button.danger { color:var(--neg); }
+  button.block { width:100%; }
+  button.sm { min-height:44px; padding:10px 18px; font-size:15px; }
+  button:disabled { opacity:.4; cursor:default; }
+  :focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
+  a { color:var(--ink); text-underline-offset:3px; }
+  input, textarea, select { width:100%; background:var(--card); color:var(--ink); border:1px solid var(--line2); border-radius:var(--rs);
+    padding:14px; font:inherit; font-size:16px; }
+  input:focus, textarea:focus, select:focus { outline:2px solid var(--amber); outline-offset:0; border-color:var(--ink); }
+  textarea { min-height:72px; resize:vertical; }
+  label { display:block; font-size:14px; font-weight:500; color:var(--ink); margin:var(--s4) 0 var(--s2); }
+  .hint { font-size:13px; color:var(--muted); margin-top:var(--s1); }
+  .prefix { display:flex; align-items:center; border:1px solid var(--line2); border-radius:var(--rs); background:var(--card); }
+  .prefix span { padding:0 0 0 14px; color:var(--muted); }
+  .prefix input { border:0; padding-left:4px; }
+  .prefix:focus-within { outline:2px solid var(--amber); border-color:var(--ink); }
+  .prefix input:focus { outline:0; }
+  .chip { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:4px 10px; font-size:13px; font-weight:500;
+    background:var(--raised); color:var(--sec); white-space:nowrap; }
+  .chip.accent { background:var(--raised); color:var(--ink); }
+  .chip.amber { background:var(--amberSoft); color:var(--amberInk); }
+  .chip.neg { background:var(--negSoft); color:var(--neg); }
+  .seg { display:flex; gap:var(--s2); flex-wrap:wrap; }
+  .seg button { min-height:44px; padding:8px 16px; font-size:15px; }
+  .seg button.on { background:var(--ink); border-color:var(--ink); color:#F6F1EB; }
+  .seg.scroll { flex-wrap:nowrap; overflow-x:auto; margin:0 calc(-1 * var(--s5)); padding:0 var(--s5); scrollbar-width:none; }
+  .seg.scroll::-webkit-scrollbar { display:none; }
+  .seg.scroll button { flex:none; }
+  .stat { font:400 36px/1 "Instrument Serif", Georgia, serif; }
+  .stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--s3); }
+  .stats .card { padding:var(--s4); margin:0; }
+  .stats .stat { font-size:32px; margin-bottom:var(--s1); }
+  .bar { height:6px; border-radius:99px; background:var(--raised); overflow:hidden; margin:var(--s3) 0 var(--s2); }
+  .bar > i { display:block; height:100%; background:var(--amber); border-radius:99px; }
+  .bar.over > i { background:var(--amberInk); }
+  .list > .item { display:flex; gap:var(--s3); align-items:center; padding:var(--s4) 0; border-top:1px solid var(--line); }
+  .list > .item:first-child { border-top:0; padding-top:0; }
+  .list > .item:last-child { padding-bottom:0; }
+  .list > button.item { width:100%; border-radius:0; border-left:0; border-right:0; border-bottom:0; background:transparent; text-align:left; min-height:0; font-weight:400; }
+  .list > button.item:first-child { border-top:0; }
+  .item .meta { display:flex; gap:var(--s2); align-items:center; flex-wrap:wrap; margin-top:var(--s1); }
+  .chev { flex:none; width:8px; height:14px; color:var(--muted); }
+  .error { color:var(--neg); }
+  .list > .item.stack { flex-wrap:wrap; }
+  .list > .item.stack > .grow { flex-basis:100%; }
+  nav.tabs.five button { padding:8px 10px; font-size:14px; }
+  .bookbar { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + var(--nav) + 8px + env(safe-area-inset-bottom)); z-index:4;
+    width:min(600px, calc(100vw - 24px)); display:flex; align-items:center; gap:var(--s3); padding:8px 8px 8px 20px; border-radius:999px;
+    background:var(--card); color:var(--ink); border:1px solid var(--line2); box-shadow:0 10px 30px rgba(18,20,26,.16); font-size:15px; }
+  .bookbar button { min-height:44px; padding:8px 18px; }
+
+  /* tab bar */
+  nav.tabs { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:5;
+    display:flex; gap:2px; padding:6px; border-radius:999px; background:rgba(18,20,26,.94);
+    -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4);
+    box-shadow:0 10px 30px rgba(18,20,26,.24); }
+  nav.tabs button { border:0; background:transparent; min-height:52px; padding:8px 16px; font-size:15px; font-weight:500;
+    color:rgba(246,241,235,.72); position:relative; }
+  nav.tabs button.on { color:var(--amber); }
+  nav.tabs button.on::after { content:""; position:absolute; left:50%; bottom:7px; width:4px; height:4px; margin-left:-2px; border-radius:4px; background:var(--amber); }
+  nav.tabs .dot { position:absolute; top:9px; right:8px; width:7px; height:7px; border-radius:99px; background:var(--amber); }
+  body.typing nav.tabs, body.typing .bookbar { display:none; }
+
+  /* header */
+  header.top { display:flex; align-items:center; justify-content:space-between; gap:var(--s3); min-height:32px; }
+  .brand { font:400 22px/1 "Instrument Serif", Georgia, serif; letter-spacing:.01em; color:var(--ink); }
+  .brand::after { content:""; display:inline-block; width:5px; height:5px; border-radius:9px; background:var(--amber); margin-left:3px; vertical-align:3px; }
+
+  /* player */
+  .player { position:relative; margin:var(--s4) auto var(--s3); height:min(52svh, 480px); aspect-ratio:9/16; max-width:100%; background:#000; border-radius:14px; overflow:hidden; }
+  video { width:100%; height:100%; object-fit:contain; background:#000; display:block; }
+  .novideo { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:var(--s5); text-align:center; color:#ddd; }
+  .actbar { display:flex; gap:var(--s2); align-items:center; }
+  .actbar > * { flex:1; }
+  .note { border-top:1px solid var(--line); padding:var(--s3) 0; }
+  .note:first-child { border-top:0; padding-top:0; }
+  .note .t { font:600 14px/1 "Outfit", sans-serif; font-variant-numeric:tabular-nums; color:var(--ink); background:var(--amberSoft); border:0;
+    border-radius:8px; padding:0 14px; min-height:44px; }
+  .note.done { opacity:.55; }
+  .caption { white-space:pre-wrap; background:var(--raised); border-radius:var(--rs); padding:var(--s4); font-size:15px; }
+
+  /* calendar */
+  .calhead { display:flex; align-items:center; justify-content:space-between; margin:var(--s2) 0 var(--s3); }
+  .calhead .mname { font:400 24px/1 "Instrument Serif", Georgia, serif; }
+  .calhead button { width:44px; height:44px; padding:0; min-height:44px; }
+  .cal .grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; }
+  .cal .dow { font-size:12px; font-weight:500; color:var(--muted); text-align:center; padding:4px 0; }
+  .cal .d { position:relative; aspect-ratio:1; min-height:44px; border-radius:10px; border:1px solid var(--line); background:var(--card); padding:0;
+    font-size:16px; font-weight:500; color:var(--ink); display:flex; align-items:center; justify-content:center; }
+  .cal .d.blank { background:transparent; border:0; }
+  .cal .d.off { background:transparent; border-color:transparent; color:#A79F92; font-weight:400; cursor:default; }
+  .cal .d.taken { background:repeating-linear-gradient(135deg, #E6DDCF 0 4px, #F6F1EB 4px 8px); border-color:transparent; color:#7E776C; cursor:default; }
+  .cal .d.mine { background:var(--ink); border-color:var(--ink); color:#F6F1EB; }
+  .cal .d.asked { border:2px solid var(--amber); }
+  .cal .d.pick1 { background:var(--ink); border-color:var(--ink); color:#F6F1EB; }
+  .cal .d.pick2 { background:var(--card); border:2px dashed var(--ink); }
+  .cal .d .badge { position:absolute; top:-6px; right:-6px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--amber);
+    color:var(--ink); font-size:11px; font-weight:600; line-height:20px; }
+  .legend { display:flex; gap:var(--s4); flex-wrap:wrap; font-size:13px; color:var(--sec); margin:var(--s3) 0 var(--s4); }
+  .legend i { display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:6px; border:1px solid var(--line); background:var(--card); }
+
+  /* sign-in */
+  .auth { max-width:400px; margin:10vh auto 0; }
+  .toast { position:fixed; left:50%; bottom:calc(12px + var(--nav) + 12px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--ink); color:#F6F1EB;
+    padding:12px 18px; border-radius:999px; font-size:15px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:10; max-width:90vw; }
+  .toast.on { opacity:1; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition:none; } }
+  .steps { display:flex; gap:var(--s2); margin:var(--s5) 0 var(--s3); }
+  .steps > div { flex:1; text-align:center; font-size:13px; font-weight:500; color:var(--muted); }
+  .steps > div i { display:block; height:3px; border-radius:99px; background:var(--line); margin-bottom:var(--s2); }
+  .steps > div.done i { background:var(--ink); } .steps > div.on i { background:var(--amber); }
+  .steps > div.on { color:var(--ink); }
+  .price { display:flex; justify-content:space-between; padding:6px 0; }
+  .price.total { border-top:1px solid var(--line); margin-top:6px; padding-top:10px; font-weight:600; }
+  .doc { font-size:15px; }
+  .doc h2 { font:600 17px/1.3 "Outfit", sans-serif; margin:var(--s4) 0 var(--s2); } .doc h3 { font-size:15px; margin:var(--s4) 0 var(--s1); } .doc p { margin:0 0 var(--s3); }
+  .doc ul { margin:0 0 var(--s3); padding-left:20px; } .doc li { margin:0 0 6px; }
+  .doc.boxed { border:1px solid var(--line); border-radius:var(--rs); padding:var(--s4); }
+  details.more { border:1px solid var(--line); border-radius:var(--rs); margin-top:var(--s3); }
+  details.more > summary { list-style:none; cursor:pointer; padding:14px var(--s4); font-weight:500; display:flex; justify-content:space-between; align-items:center; min-height:48px; }
+  details.more > summary::-webkit-details-marker { display:none; }
+  details.more > summary::after { content:"+"; font-size:20px; color:var(--muted); }
+  details.more[open] > summary::after { content:"−"; }
+  details.more > .doc { padding:0 var(--s4) var(--s2); }
+  .check { display:flex; gap:var(--s3); align-items:flex-start; margin:var(--s4) 0 0; font-size:15px; font-weight:400; color:var(--ink); line-height:1.45; }
+  .check input { width:22px; height:22px; flex:none; margin-top:1px; accent-color:var(--ink); }
+  .check .consent { display:block; font-size:14px; color:var(--sec); margin-top:var(--s1); }
+  .banner { background:var(--amberSoft); color:var(--amberInk); border-radius:var(--rs); padding:var(--s3) var(--s4); font-size:15px; margin:var(--s3) 0; }
+  label.opt { display:flex; gap:var(--s3); align-items:flex-start; border:1px solid var(--line2); border-radius:var(--rs); padding:var(--s4); margin:0 0 var(--s2);
+    cursor:pointer; font-size:16px; font-weight:400; color:var(--ink); background:var(--card); }
+  label.opt.on { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+  .opt input { width:22px; height:22px; flex:none; margin-top:1px; accent-color:var(--ink); }
+  .opt b { display:block; font-weight:600; }
+  .opt .small { color:var(--sec); }
+  .lock { background:var(--raised); border-radius:var(--rs); padding:var(--s3) var(--s4); font-weight:500; }
+  .codebox { font:600 34px/1.1 "Outfit", sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.18em; text-align:center; padding:10px 0; }
+  .codein { font-size:28px; letter-spacing:.3em; text-align:center; font-variant-numeric:tabular-nums; padding:14px 8px; }
+  .linkbtn { background:none; border:0; padding:0; min-height:44px; color:var(--sec); text-decoration:underline; text-underline-offset:3px; font-weight:400; font-size:15px; }
+  /* bottom sheet (replaces confirm/prompt) */
+  .sheet { position:fixed; inset:0; z-index:20; display:flex; align-items:flex-end; justify-content:center; background:rgba(18,20,26,.42); }
+  .sheet > div { width:min(640px, 100%); background:var(--card); border-radius:20px 20px 0 0; padding:var(--s5) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); }
+  .sheet h3 { font:400 26px/1.15 "Instrument Serif", Georgia, serif; margin-bottom:var(--s2); }
+  .sheet .row > button { flex:1; }
+  @media (max-width:380px) { main { padding-left:var(--s4); padding-right:var(--s4); } nav.tabs button { padding:8px 11px; font-size:14px; } .stats .stat { font-size:26px; } h1 { font-size:32px; } }
+</style>
+</head>
+<body>
+
+<!-- Sign in: most owners come in by link or 6-digit code, so the code comes first. -->
+<main id="vSignin" hidden>
+  <div class="auth">
+    <div class="brand">Genosis</div>
+    <h1>Your Genosis studio</h1>
+    <p class="sec">Book your shoot, review your edits and download your videos.</p>
+    <form id="codeForm" class="mt5">
+      <label for="codeIn">6-digit code</label>
+      <input id="codeIn" class="codein" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000">
+      <div class="hint">The code is on the Genosis screen. Or just open the link Genosis sent you.</div>
+      <button class="primary block mt4" id="codeBtn" type="submit">Continue</button>
+      <p class="small error" id="codeErr" role="alert"></p>
+    </form>
+    <button type="button" class="linkbtn" id="pwToggle" aria-expanded="false" aria-controls="signinForm">Sign in with email and password</button>
+    <form id="signinForm" hidden>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button class="primary block mt4" id="signinBtn" type="submit">Sign in</button>
+      <p class="small error" id="signinErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+
+<!-- Set password (invite or reset link) -->
+<main id="vSetpw" hidden>
+  <div class="auth">
+    <div class="brand">Genosis</div>
+    <h1 id="setpwTitle">Welcome</h1>
+    <p class="sec" id="setpwSub">Choose a password for your Genosis studio.</p>
+    <form id="setpwForm">
+      <label for="pw1">New password</label>
+      <input id="pw1" type="password" autocomplete="new-password" minlength="10" required>
+      <div class="hint">At least 10 characters.</div>
+      <label for="pw2">Type it again</label>
+      <input id="pw2" type="password" autocomplete="new-password" minlength="10" required>
+      <button class="primary block mt5" id="setpwBtn" type="submit">Save and continue</button>
+      <p class="small error" id="setpwErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+
+<!-- Signed in -->
+<main id="vApp" hidden>
+  <header class="top">
+    <div class="brand">Genosis</div>
+    <select id="clinicPick" hidden aria-label="Clinic" style="width:auto;max-width:60%;padding:8px 12px"></select>
+  </header>
+
+  <!-- Home -->
+  <section id="tHome">
+    <h1 id="hName">…</h1>
+    <div class="muted" id="hSub"></div>
+
+    <div id="jWrap" hidden>
+      <div class="steps" id="jSteps" role="list" aria-label="Your steps"></div>
+      <div class="card" id="jCard"></div>
+    </div>
+
+    <button type="button" class="card soft tap mt5" id="hNext" hidden>
+      <div class="eyebrow" style="color:var(--amber)">Next step</div>
+      <h3 id="hNextTitle" style="margin-top:2px"></h3>
+      <div class="small" id="hNextSub"></div>
+    </button>
+
+    <h2 id="hMonthH">This month</h2>
+    <button type="button" class="card tap" id="hPackage">
+      <div class="row between"><h3 id="hPkgName" style="margin:0">Package</h3><span class="chip" id="hPkgChip"></span></div>
+      <div class="bar" id="hPkgBarWrap"><i id="hPkgBar" style="width:0"></i></div>
+      <div class="small sec" id="hPkgLine"></div>
+    </button>
+
+    <div id="hDash">
+      <div class="stats mt5">
+        <div class="card"><div class="stat" id="sDelivered">0</div><div class="small muted">delivered</div></div>
+        <div class="card"><div class="stat" id="sPosted">0</div><div class="small muted">posted</div></div>
+        <div class="card"><div class="stat" id="sViews">—</div><div class="small muted">views</div></div>
+      </div>
+      <h2>Top posts</h2>
+      <div class="card"><div class="list" id="hTop"></div></div>
+      <p class="small muted">Views update a few times a week.</p>
+    </div>
+  </section>
+
+  <!-- Content -->
+  <section id="tVideos" hidden>
+    <h1>Content</h1>
+    <div class="seg scroll mt3" id="vFilter" style="margin-bottom:var(--s4)"></div>
+    <div class="card"><div class="list" id="vList"></div></div>
+    <div id="dlAllWrap"><button id="dlAll">Download all (1080p)</button></div>
+    <p class="small muted" id="dlAllLock" hidden></p>
+    <div class="card mt3" id="dlAllBox" hidden></div>
+  </section>
+
+  <!-- One video -->
+  <section id="tVideo" hidden>
+    <button class="ghost" id="vBack" style="margin-left:-8px">‹ Content</button>
+    <h1 id="vTitle"></h1>
+    <div class="row"><span class="chip" id="vStage"></span><span class="small muted" id="vSub"></span></div>
+
+    <div class="seg mt3" id="versions" aria-label="Version"></div>
+    <div class="player">
+      <video id="video" playsinline controls preload="metadata"></video>
+      <div class="novideo" id="novideo" hidden></div>
+    </div>
+    <div class="actbar">
+      <button id="noteBtn" disabled>+ Note at 0:00</button>
+      <button class="primary" id="approve" hidden>Approve</button>
+      <button class="primary" id="submitRound" hidden>Send notes</button>
+    </div>
+
+    <div class="card mt3" id="noteForm" hidden>
+      <label for="noteBody" id="noteLabel" style="margin-top:0">Note at 0:00</label>
+      <textarea id="noteBody" maxlength="1000" placeholder="What should change at this moment?"></textarea>
+      <div class="row mt3"><button class="primary" id="noteSave">Add note</button><button id="noteCancel">Cancel</button></div>
+    </div>
+
+    <div class="card mt4" id="decide">
+      <div id="decideText" class="sec"></div>
+      <div class="row mt3" id="decideBtns">
+        <button id="askChanges" hidden>Request changes</button>
+        <button id="download" hidden>Download for Instagram (1080p)</button>
+        <button id="downloadOrig" hidden>Download original</button>
+        <button class="primary" id="share" hidden>Share with clinic</button>
+      </div>
+      <div class="lock mt3" id="dlLock" hidden></div>
+      <div id="roundBox" class="section" hidden>
+        <div class="row between"><b id="roundLine"></b></div>
+        <div class="small muted" id="roundHint"></div>
+        <div id="draftList" class="mt3"></div>
+      </div>
+      <div id="revForm" hidden>
+        <label for="revBody">What should we change?</label>
+        <textarea id="revBody" maxlength="1000" placeholder="E.g. shorter intro, use the second smile shot, fix the price on screen."></textarea>
+        <p class="small muted">Tip: notes at the exact second (button under the video) help us find the spot fast.</p>
+        <div class="row"><button class="primary" id="revSend">Send request</button><button id="revCancel">Cancel</button></div>
+      </div>
+    </div>
+
+    <div id="revSec" hidden>
+      <h2>Change requests</h2>
+      <div class="card"><div id="revList"></div></div>
+    </div>
+
+    <div id="notesSec">
+      <h2>Notes</h2>
+      <div class="card"><div id="notes"></div></div>
+    </div>
+
+    <div id="captionSec" hidden>
+      <h2>Caption</h2>
+      <div class="caption" id="caption"></div>
+      <div class="row mt3"><button id="copy">Copy caption</button></div>
+    </div>
+
+    <div id="postSec" hidden>
+      <h2>Where did it go live?</h2>
+      <div class="card">
+        <div class="small muted">Paste the links and we'll track the views for you.</div>
+        <label for="u_instagram">Instagram</label><input id="u_instagram" inputmode="url" placeholder="https://www.instagram.com/reel/…">
+        <label for="u_tiktok">TikTok</label><input id="u_tiktok" inputmode="url" placeholder="https://www.tiktok.com/@…">
+        <label for="u_youtube">YouTube</label><input id="u_youtube" inputmode="url" placeholder="https://youtube.com/shorts/…">
+        <label for="u_facebook">Facebook</label><input id="u_facebook" inputmode="url" placeholder="https://www.facebook.com/reel/…">
+        <div class="row mt4"><button class="primary" id="posted">Save links</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bookings -->
+  <section id="tShoots" hidden>
+    <h1>Bookings</h1>
+    <p class="sec" style="margin-top:0">Tap a day you'd like us to come in, then a second day as a backup if you can.</p>
+    <div class="banner" id="calBanner" hidden></div>
+    <div class="card" id="shootCard" hidden></div>
+    <div id="calendar"></div>
+    <div class="legend">
+      <span><i style="background:var(--ink);border-color:var(--ink)"></i>Booked</span>
+      <span><i style="border:2px solid var(--amber)"></i>You asked</span>
+      <span><i style="background:repeating-linear-gradient(135deg,#E6DDCF 0 3px,#F6F1EB 3px 6px);border-color:transparent"></i>Not available</span>
+    </div>
+
+    <div class="bookbar" id="bookBar" hidden><span class="grow" id="bookBarText"></span><button type="button" class="primary" id="bookBarGo">Continue</button></div>
+    <div class="card" id="bookCard" hidden>
+      <h3>Request a shoot</h3>
+      <div class="sec small" id="bookDates"></div>
+      <label id="slotLabel">Time of day</label>
+      <div class="seg" id="slotSeg" role="group" aria-labelledby="slotLabel"></div>
+      <label for="bookNote">Anything we should know? (optional)</label>
+      <textarea id="bookNote" maxlength="500" placeholder="Treatments to film, staff on camera, parking…"></textarea>
+      <div class="row mt4"><button class="primary" id="bookSend">Send request</button><button id="bookClear">Clear</button></div>
+    </div>
+
+    <h2>Your requests</h2>
+    <div class="card"><div class="list" id="reqList"></div></div>
+    <details class="more" id="policySec" hidden>
+      <summary id="policyTitle">Booking policy</summary>
+      <div class="doc" id="policyDoc"></div>
+    </details>
+  </section>
+
+  <!-- Account: My Plan, Billing, Agreements, Settings -->
+  <section id="tPackage" hidden>
+    <h1>Account</h1>
+    <div class="seg scroll mt3" id="accSeg" style="margin-bottom:var(--s2)"></div>
+    <div id="accBilling" hidden>
+      <h2>Billing</h2>
+      <div class="card"><div class="list" id="billList"></div></div>
+      <p class="small muted">Receipts and invoices open on Stripe. Genosis never stores your card details.</p>
+    </div>
+    <div id="accAgreements" hidden>
+      <h2>Agreements</h2>
+      <div class="card"><div class="list" id="agrList"></div></div>
+      <div class="card" id="agrView" hidden><div class="small muted" id="agrMeta"></div><div class="doc mt3" id="agrDoc"></div></div>
+    </div>
+    <div id="accSettings" hidden>
+      <h2>Settings</h2>
+      <div class="card" id="detailsCard">
+        <h3>Clinic details</h3>
+        <div class="small muted">Address, Instagram, brand colors and the rest.</div>
+        <div class="row mt3"><button id="editDetails">Edit details</button></div>
+        <div id="detailsBox" hidden></div>
+      </div>
+      <div class="card">
+        <h3>Password (optional)</h3>
+        <div class="small muted">You can always sign in with a new link or code from Genosis. A password lets you sign in on another device yourself.</div>
+        <form id="pwForm">
+          <label for="newPw">New password</label>
+          <input id="newPw" type="password" autocomplete="new-password" minlength="10">
+          <div class="hint">At least 10 characters.</div>
+          <div class="row mt3"><button class="primary" type="submit">Save password</button></div>
+        </form>
+      </div>
+      <button class="block mt5" id="signout">Sign out</button>
+    </div>
+    <div id="accPlan">
+    <h2>My Plan</h2>
+    <div class="card">
+      <div class="row between"><h3 id="pName" style="margin:0">Package</h3><span class="chip" id="pChip"></span></div>
+      <div class="bar" id="pBarWrap"><i id="pBar" style="width:0"></i></div>
+      <div class="small sec" id="pLine"></div>
+      <div class="small muted" id="pMonth" style="margin-top:4px"></div>
+    </div>
+
+    <h2>Need more?</h2>
+    <div class="card">
+      <div class="seg" id="kindSeg"></div>
+      <div id="kindHelp" class="small muted mt3"></div>
+      <label for="pkgVideos" id="pkgVideosLabel">Videos per month</label>
+      <input id="pkgVideos" type="number" inputmode="numeric" min="1" max="200">
+      <label for="pkgNote">Note (optional)</label>
+      <textarea id="pkgNote" maxlength="500" placeholder="E.g. two extra videos for a February promo."></textarea>
+      <div class="row mt4"><button class="primary" id="pkgSend">Send to Genosis</button></div>
+      <p class="small muted">Nothing changes until we confirm with you. No charge from this form.</p>
+    </div>
+
+    <h2>Requests</h2>
+    <div class="card"><div class="list" id="pkgList"></div></div>
+    </div>
+  </section>
+
+  <!-- Studio (Genosis only) -->
+  <section id="tStudio" hidden>
+    <h1>Requests</h1>
+    <p class="sec" style="margin-top:0">Everything clinics asked for, all clinics.</p>
+    <h2>New client invite</h2>
+    <div class="card">
+      <div class="small muted">Plan B when the app isn't handy. Same invite as the app.</div>
+      <label for="invName">Med spa name</label><input id="invName" maxlength="80">
+      <label for="invEmail">Owner email</label><input id="invEmail" type="email" maxlength="200">
+      <label for="invPkg">Package</label>
+      <select id="invPkg"><option value="content_day">Content Day — $997</option><option value="content_day_repeat">Content Day (repeat) — $1,250</option><option value="brand_film">Brand Film — custom</option></select>
+      <div id="invPriceRow" hidden><label for="invPrice">Brand Film price (USD)</label><input id="invPrice" inputmode="decimal" placeholder="3500">
+        <label for="invPct">Up front for the split option (%)</label><input id="invPct" inputmode="numeric" placeholder="50"></div>
+      <div class="row" style="margin-top:12px"><button class="primary" id="invSend">Create invite</button></div>
+      <div id="invOut" hidden style="margin-top:12px">
+        <div class="small muted">Code (10 minutes)</div><div class="codebox" id="invCode"></div>
+        <div class="small muted">Link (one-time)</div><div class="caption" id="invLink" style="word-break:break-all"></div>
+        <div class="row" style="margin-top:10px"><button id="invCopy">Copy link</button><button id="invShare">Share…</button></div>
+      </div>
+    </div>
+    <h2>Payments</h2>
+    <div class="small muted" id="stEmailNote"></div>
+    <div class="card"><div class="list" id="stBookings"></div></div>
+    <h2>Payment problems</h2><div class="card"><div class="list" id="stPayIssues"></div></div>
+    <h2>Messages to clinics</h2><div class="card"><div class="list" id="stMessages"></div></div>
+    <h2>Shoot days</h2><div class="card"><div class="list" id="stShoots"></div></div>
+    <h2>Change requests</h2><div class="card"><div class="list" id="stRevs"></div></div>
+    <h2>Package</h2><div class="card"><div class="list" id="stPkgs"></div></div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs" aria-label="Sections" hidden>
+  <button data-tab="Home" class="on">Home</button>
+  <button data-tab="Videos">Content</button>
+  <button data-tab="Shoots">Bookings</button>
+  <button data-tab="Package">Account</button>
+  <button data-tab="Studio" hidden>Requests</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div><h3 id="sheetTitle"></h3><div class="sec" id="sheetBody"></div><div id="sheetField"></div><div class="row mt5"><button id="sheetCancel">Cancel</button><button class="primary" id="sheetOk">OK</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"
+        integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
+<script>
+"use strict";
+const SUPABASE_URL = "https://czgcgvnuwmnpbmyloiyu.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN6Z2Nndm51d21ucGJteWxvaXl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNjE3MDUsImV4cCI6MjExMTczNzcwNX0.eNJzjzNmULkLWvh8kNdH20Y4IQaEbcdrKFZahgmT09Y";
+const FUNCTION_URL = (window.GENOSIS_FUNCTION_URL || `${SUPABASE_URL}/functions/v1/portal`);
+const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook"];
+const STAGES = {
+  editing: ["Editing", ""], needs_review: ["Needs your review", "amber"], changes_requested: ["Changes requested", ""],
+  approved: ["Approved", "accent"], delivered: ["Delivered", "accent"], posted: ["Posted", "accent"],
+};
+const SLOTS = [["any", "Any time"], ["morning", "Morning"], ["midday", "Midday"], ["afternoon", "Afternoon"]];
+const KINDS = {
+  upgrade: ["More videos every month", "Tell us how many videos a month you'd like."],
+  extra: ["Extra videos this month", "A one-time add-on for a launch or promo."],
+  downgrade: ["Fewer videos", "Tell us how many videos a month suit you."],
+};
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "genosis-portal" },
+});
+
+let H = null;            // home data
+let V = null;            // open video
+let STUDIO = null;       // studio data (Genosis only)
+let clinicId = null;     // chosen clinic (studio)
+let tab = "Home", vFilter = "all", showing = "current", lastSrcKey = "";
+let pick1 = null, pick2 = null, slot = "any", kind = "upgrade", reloadTimer = null;
+let payReturn = null, accView = "plan", rescheduleId = null, AGR = null;
+
+// In-page dialog instead of confirm()/prompt(): resolves true/false, or the typed text (null when cancelled).
+function ask({ title, body = "", ok = "OK", cancel = "Cancel", danger = false, input = null, value = "" }) {
+  return new Promise((resolve) => {
+    const sh = $("sheet"), field = $("sheetField"), prev = document.activeElement;
+    $("sheetTitle").textContent = title; $("sheetBody").textContent = body;
+    $("sheetOk").textContent = ok; $("sheetCancel").textContent = cancel; $("sheetCancel").hidden = cancel === null;
+    $("sheetOk").className = danger ? "danger" : "primary";
+    field.replaceChildren();
+    let ta = null;
+    if (input !== null) { ta = el(input === "line" ? "input" : "textarea"); ta.id = "sheetInput"; ta.value = value; ta.className = "mt4"; ta.maxLength = 1000; ta.setAttribute("aria-label", title); field.append(ta); }
+    sh.hidden = false; (ta || $("sheetOk")).focus();
+    const done = (v) => { sh.hidden = true; $("sheetOk").onclick = $("sheetCancel").onclick = sh.onclick = null; document.removeEventListener("keydown", esc); if (prev && prev.focus) prev.focus(); resolve(v); };
+    const esc = (e) => { if (e.key === "Escape") done(input !== null ? null : false); };
+    document.addEventListener("keydown", esc);
+    $("sheetOk").onclick = () => done(input !== null ? ta.value : true);
+    $("sheetCancel").onclick = () => done(input !== null ? null : false);
+    sh.onclick = (e) => { if (e.target === sh) done(input !== null ? null : false); };
+  });
+}
+// "Today" on the owner's own calendar (toISOString would be UTC: tomorrow after 7 PM in New York).
+function localToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function daysUntil(day) { return Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${localToday()}T12:00:00Z`)) / 86400000); }
+function chev() { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 8 14"); s.setAttribute("class", "chev"); s.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", "M1 1l6 6-6 6"); p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "1.6"); s.append(p); return s; }
+// "2026-12-v1" -> "December 2026 edition"; anything else stays out of sight.
+function edition(v) { const m = /^(\d{4})-(\d{2})/.exec(v || ""); return m ? `${new Date(Date.UTC(+m[1], +m[2] - 1, 15)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })} edition` : ""; }
+// The floating tab bar hides while typing, so it never sits over the field above the keyboard.
+document.addEventListener("focusin", (e) => { if (e.target.matches("input:not([type=checkbox]):not([type=radio]), textarea, select")) document.body.classList.add("typing"); });
+document.addEventListener("focusout", () => setTimeout(() => { const a = document.activeElement; if (!a || !a.matches("input:not([type=checkbox]):not([type=radio]), textarea, select")) document.body.classList.remove("typing"); }, 50));
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2600); }
+function clock(s) { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = Math.floor(s % 60); return `${m}:${String(r).padStart(2, "0")}`; }
+function fmtDay(d, opts = { weekday: "short", month: "short", day: "numeric" }) {
+  return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
+}
+function num(n) { return n === null || n === undefined ? "—" : n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}K` : n.toLocaleString("en-US"); }
+function show(id) { for (const m of ["vSignin", "vSetpw", "vApp"]) $(m).hidden = m !== id; $("tabs").hidden = id !== "vApp"; }
+
+async function call(body) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { show("vSignin"); throw new Error("Please sign in."); }
+  const r = await fetch(FUNCTION_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify(clinicId && !["me", "studio_home", "confirm_booking", "decline_booking", "resolve_package", "resolve_revision",
+      "bookings", "edit_complete", "charge_balance", "message_handled", "invite_create", "invite_refresh", "collect"].includes(body.action)
+      ? { client_id: clinicId, ...body } : body),
+  });
+  let j = {};
+  try { j = await r.json(); } catch (_) {}
+  if (r.status === 401) { await sb.auth.signOut(); show("vSignin"); }
+  if (!r.ok) throw new Error(j.error || `Something went wrong (${r.status})`);
+  return j;
+}
+
+// ---------- auth ----------
+async function boot() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const invite = hash.get("invite"), reset = hash.get("reset");
+  if (invite || reset) {
+    history.replaceState(null, "", location.pathname);   // the one-time code leaves the address bar
+    const { error } = await sb.auth.verifyOtp({ token_hash: invite || reset, type: invite ? "invite" : "recovery" });
+    if (error) {
+      show("vSignin");
+      $("codeErr").textContent = "That link has expired or was already used. Enter the code from Genosis, or ask for a new link.";
+      return;
+    }
+    // Signed in by the link: straight in. A password is optional (Account > Settings).
+    await start();
+    return;
+  }
+  if (hash.get("paid") || hash.get("pay")) {
+    history.replaceState(null, "", location.pathname);
+    payReturn = hash.get("paid") ? "paid" : "cancelled";
+  }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return show("vSignin");
+  await start();
+}
+
+$("pwToggle").onclick = () => { const f = $("signinForm"); f.hidden = !f.hidden; $("pwToggle").setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) $("email").focus(); };
+$("signinForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("signinErr").textContent = ""; $("signinBtn").disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+  $("signinBtn").disabled = false;
+  if (error) { $("signinErr").textContent = /invalid/i.test(error.message) ? "Email or password is wrong." : error.message; return; }
+  $("password").value = "";
+  await start();
+};
+$("setpwForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const a = $("pw1").value, b = $("pw2").value;
+  $("setpwErr").textContent = "";
+  if (a.length < 10) return ($("setpwErr").textContent = "Use at least 10 characters.");
+  if (a !== b) return ($("setpwErr").textContent = "The two passwords don't match.");
+  $("setpwBtn").disabled = true;
+  const { error } = await sb.auth.updateUser({ password: a });
+  $("setpwBtn").disabled = false;
+  if (error) return ($("setpwErr").textContent = error.message);
+  $("pw1").value = $("pw2").value = "";
+  toast("Password saved");
+  await start();
+};
+$("codeForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("codeErr").textContent = ""; $("codeBtn").disabled = true;
+  try {
+    const r = await fetch(FUNCTION_URL, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ action: "redeem_code", code: $("codeIn").value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "That code didn't work.");
+    const { error } = await sb.auth.verifyOtp({ token_hash: j.token_hash, type: j.type });
+    if (error) throw new Error("That code has expired. Ask for a new one.");
+    $("codeIn").value = "";
+    await start();
+  } catch (err) { $("codeErr").textContent = err.message; } finally { $("codeBtn").disabled = false; }
+};
+$("signout").onclick = async () => { await sb.auth.signOut(); H = V = STUDIO = null; clinicId = null; show("vSignin"); };
+
+async function start() {
+  show("vApp");
+  try {
+    const me = await call({ action: "me" });
+    if (!me.studio && !me.clinics) throw new Error("This account is not linked to a clinic yet. Ask Genosis.");
+    STUDIO = me.studio ? await call({ action: "studio_home" }) : null;
+    if (STUDIO) {
+      const pickEl = $("clinicPick"); pickEl.replaceChildren(); pickEl.hidden = false;
+      for (const c of STUDIO.clients) { const o = el("option", "", c.name); o.value = c.id; pickEl.append(o); }
+      clinicId = clinicId || localStorage.getItem("genosis_portal_clinic") || STUDIO.clients[0]?.id || null;
+      if (clinicId && !STUDIO.clients.some((c) => c.id === clinicId)) clinicId = STUDIO.clients[0]?.id || null;
+      pickEl.value = clinicId || "";
+      document.querySelector('[data-tab="Studio"]').hidden = false;
+      $("tabs").classList.add("five");
+      renderStudio();
+    }
+    H = await call({ action: "home" });
+    renderAll();
+  } catch (e) {
+    $("hName").textContent = "Can't open the portal";
+    $("hSub").textContent = e.message;
+  }
+}
+$("clinicPick").onchange = async () => {
+  clinicId = $("clinicPick").value; localStorage.setItem("genosis_portal_clinic", clinicId);
+  pick1 = pick2 = null; V = null;
+  try { H = await call({ action: "home" }); renderAll(); setTab(tab === "Video" ? "Videos" : tab); } catch (e) { toast(e.message); }
+};
+
+// ---------- tabs ----------
+function setTab(t) {
+  tab = t;
+  for (const s of ["Home", "Videos", "Video", "Shoots", "Package", "Studio"]) $(`t${s}`).hidden = s !== t;
+  for (const b of document.querySelectorAll("nav.tabs button")) {
+    const on = b.dataset.tab === (t === "Video" ? "Videos" : t);
+    b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  }
+  if (t !== "Video") { const v = $("video"); if (!v.paused) v.pause(); }
+  $("bookBar").hidden = !(t === "Shoots" && pick1);
+  document.body.classList.toggle("picking", t === "Shoots" && !!pick1);
+  window.scrollTo(0, 0);
+}
+for (const b of document.querySelectorAll("nav.tabs button")) b.onclick = () => setTab(b.dataset.tab);
+
+function renderAll() { renderHome(); renderVideos(); renderShoots(); renderPackage(); renderAccountSeg(); setTab(tab); }
+
+// ---------- home ----------
+function pkgParts(p) {
+  if (p.included === null) return { chip: "No monthly plan", cls: "", pct: 0, line: `${p.delivered} delivered this month` };
+  const over = p.left < 0;
+  return {
+    chip: over ? `${-p.left} over` : `${p.left} left`, cls: over ? "amber" : "accent",
+    pct: Math.min(100, Math.round((p.delivered / Math.max(1, p.included)) * 100)), over,
+    line: `${p.delivered} of ${p.included} videos delivered this month`,
+  };
+}
+function renderHome() {
+  const h = H;
+  renderJourney();
+  $("hName").textContent = h.clinic.name;
+  $("hSub").textContent = [h.clinic.city, h.me.studio ? "Genosis view" : ""].filter(Boolean).join(" · ");
+  const p = pkgParts(h.package);
+  $("hPkgName").textContent = h.package.name || "Your package";
+  $("hPkgChip").textContent = p.chip; $("hPkgChip").className = `chip ${p.cls}`;
+  $("hPkgBar").style.width = `${p.pct}%`; $("hPkgBarWrap").classList.toggle("over", !!p.over);
+  $("hPkgLine").textContent = `${p.line} · resets ${fmtDay(nextDay(h.package.month_end), { month: "short", day: "numeric" })}`;
+  $("hPackage").onclick = () => setTab("Package");
+  // The monthly package card is for Content Partner; a per-shoot booking hides it.
+  const perShoot = !!(h.journey && h.journey.booking);
+  $("hMonthH").hidden = perShoot; $("hPackage").hidden = perShoot;
+
+  const d = h.dashboard;
+  $("sDelivered").textContent = d.delivered_total;
+  $("sPosted").textContent = d.posted_total;
+  $("sViews").textContent = d.measured ? num(d.views_total) : "—";
+  // Before the first delivered video the numbers are all zero: show nothing rather than an empty scoreboard.
+  $("hDash").hidden = !(d.delivered_total > 0 || d.posted_total > 0);
+
+  // Next step: a video to review first, then the next shoot, then booking.
+  const review = h.videos.filter((v) => v.stage === "needs_review");
+  const next = h.shoots.upcoming[0];
+  const nb = $("hNext"); nb.hidden = false;
+  // Until the first payment is in, the journey card is the next step.
+  if (h.journey && h.journey.booking && ["invited", "onboarding", "agreement", "payment", "scheduling"].includes(h.journey.booking.stage)) {
+    nb.hidden = true;
+  }
+  if (review.length) {
+    $("hNextTitle").textContent = review.length === 1 ? `Review “${review[0].title}”` : `${review.length} videos need your review`;
+    $("hNextSub").textContent = "Watch, leave notes, then approve or ask for changes.";
+    nb.onclick = () => review.length === 1 ? openVideo(review[0].id) : (vFilter = "needs_review", renderVideos(), setTab("Videos"));
+  } else if (next) {
+    $("hNextTitle").textContent = `Next shoot: ${fmtDay(next, { weekday: "long", month: "long", day: "numeric" })}`;
+    $("hNextSub").textContent = "See or change your shoot days.";
+    nb.onclick = () => setTab("Shoots");
+  } else {
+    $("hNextTitle").textContent = "Book your next shoot day";
+    $("hNextSub").textContent = "Pick a day on the calendar. We'll confirm it with you.";
+    nb.onclick = () => setTab("Shoots");
+  }
+  const vt = document.querySelector('[data-tab="Videos"]');
+  vt.querySelector(".dot")?.remove(); vt.querySelector(".sr")?.remove();
+  if (review.length) vt.append(el("span", "dot"), el("span", "sr", `, ${review.length} to review`));
+
+  const top = $("hTop"); top.replaceChildren();
+  if (!d.top.length) top.append(el("div", "small muted", "Once a video is posted and you've added its link, its views show here."));
+  for (const t of d.top.slice(0, 5)) {
+    const it = el("button", "item"); it.type = "button";
+    const left = el("div", "grow"); left.append(el("div", "", t.title), el("div", "small muted", [fmtDay(t.shoot_date), t.links.map((l) => l.platform).join(", ")].filter(Boolean).join(" · ")));
+    const right = el("div", "", ""); right.append(el("div", "stat", num(t.views)), el("div", "small muted center", "views"));
+    right.querySelector(".stat").style.fontSize = "24px";
+    it.append(left, right); it.onclick = () => openVideo(t.job_id);
+    top.append(it);
+  }
+}
+function nextDay(d) { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); }
+
+// ---------- videos ----------
+function renderVideos() {
+  const seg = $("vFilter"); seg.replaceChildren();
+  const counts = { all: H.videos.length, needs_review: H.videos.filter((v) => v.stage === "needs_review").length };
+  for (const [k, label] of [["all", "All"], ["needs_review", "To review"], ["done", "Approved & posted"]]) {
+    const b = el("button", vFilter === k ? "on" : "", label + (k === "needs_review" && counts.needs_review ? ` (${counts.needs_review})` : ""));
+    b.onclick = () => { vFilter = k; renderVideos(); }; seg.append(b);
+  }
+  const list = $("vList"); list.replaceChildren();
+  const rows = H.videos.filter((v) => vFilter === "all" || (vFilter === "needs_review" ? v.stage === "needs_review" : ["approved", "delivered", "posted"].includes(v.stage)));
+  if (!rows.length) list.append(el("div", "small muted", vFilter === "all" ? "No videos yet. After your shoot, your edits show up here." : "Nothing here right now."));
+  for (const v of rows) {
+    const it = el("button", "item"); it.type = "button";
+    const left = el("div", "grow");
+    const [label, cls] = STAGES[v.stage] || [v.stage, ""];
+    const meta = el("div", "meta"); meta.append(el("span", `chip ${cls}`, label),
+      el("span", "small muted", [fmtDay(v.shoot_date), v.version ? `v${v.version}` : "", v.open_notes ? `${v.open_notes} open note${v.open_notes > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ")));
+    left.append(el("div", "", v.title), meta);
+    it.append(left, chev());
+    it.onclick = () => openVideo(v.id);
+    list.append(it);
+  }
+  // "Download all" only when something can be downloaded; while the balance is open, say why instead.
+  const done = H.videos.filter((v) => ["approved", "delivered", "posted"].includes(v.stage)).length;
+  const B = H.journey && H.journey.balance, locked = !!(B && B.lock && B.cents > 0);
+  $("dlAllWrap").hidden = !done || locked; $("dlAllLock").hidden = !(done && locked);
+  $("dlAllLock").textContent = locked ? `Downloads open once your balance of ${money(B.cents)} is paid.` : "";
+}
+
+async function openVideo(id) {
+  try {
+    V = await call({ action: "video", job_id: id });
+    showing = "current"; lastSrcKey = "";
+    $("revForm").hidden = true; $("noteForm").hidden = true;
+    for (const p of PLATFORMS) $(`u_${p}`).value = "";
+    renderVideo(); setTab("Video");
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(refreshVideo, Math.max(60, (V.expires_in_s || 3600) - 300) * 1000);
+  } catch (e) { toast(e.message); }
+}
+async function refreshVideo() {
+  if (!V || tab !== "Video") return;
+  const vid = $("video"), at = vid.currentTime, paused = vid.paused;
+  try { V = await call({ action: "video", job_id: V.id }); lastSrcKey = ""; renderVideo(); vid.currentTime = at; if (!paused) vid.play(); } catch (_) {}
+  reloadTimer = setTimeout(refreshVideo, Math.max(60, (V.expires_in_s || 3600) - 300) * 1000);
+}
+async function refreshHome() { try { H = await call({ action: "home" }); renderHome(); renderVideos(); renderShoots(); renderPackage(); } catch (_) {} }
+
+function renderVideo() {
+  const d = V;
+  $("vTitle").textContent = d.title;
+  const [label, cls] = STAGES[d.stage] || [d.stage, ""];
+  $("vStage").textContent = label; $("vStage").className = `chip ${cls}`;
+  $("vSub").textContent = [fmtDay(d.shoot_date), d.video ? `v${d.video.render_no}` : "", d.duration_s ? `${Math.round(d.duration_s)}s` : ""].filter(Boolean).join(" · ");
+
+  const seg = $("versions"); seg.replaceChildren();
+  if (d.video && d.previous) {
+    for (const [key, item] of [["current", d.video], ["previous", d.previous]]) {
+      const b = el("button", showing === key ? "on" : "", `v${item.render_no}${key === "current" ? " · new" : ""}`);
+      b.onclick = () => { showing = key; lastSrcKey = ""; renderVideo(); };
+      seg.append(b);
+    }
+  }
+  setVideoOnce();
+
+  const draft = d.review_state === "draft", hasVideo = !!(d.video && d.video.url);
+  const openRev = d.revisions.some((r) => r.open);
+  const lines = {
+    editing: "We're still editing this one. You'll see it here when it's ready.",
+    needs_review: "Watch it through. Approve it, or tell us what to change.",
+    changes_requested: "Thanks, we have your changes. The new version will show up here.",
+    approved: d.approved_by === "owner" ? `You approved v${d.approved_render_no}. Download it and post when ready.` : `Approved (v${d.approved_render_no}). Download it and post when ready.`,
+    delivered: `Delivered (v${d.approved_render_no}). Download it and post when ready.`,
+    posted: "Posted. Views show on Home a few times a week.",
+  };
+  $("decideText").textContent = (lines[d.stage] || "") + (hasVideo && !d.consent_ok && d.stage !== "editing" ? ` ${d.consent_note}` : "");
+  const onCurrent = showing === "current";
+  const ownerRound = !(H && H.me && H.me.studio) && draft && hasVideo && onCurrent && Array.isArray(d.drafts);
+  // Unsent notes and Approve never stand side by side: approving makes the version final and the notes would never go.
+  const unsent = ownerRound && d.drafts.length > 0;
+  $("approve").hidden = !(draft && hasVideo && onCurrent && !openRev) || unsent;
+  $("approve").textContent = d.video ? `Approve v${d.video.render_no}` : "Approve";
+  $("askChanges").hidden = ownerRound || !(draft && hasVideo && onCurrent && !openRev) || !$("revForm").hidden;
+  renderRound(d, ownerRound && !openRev);
+  if (unsent && !openRev) $("decideText").textContent = "Send your notes when you're done. To approve this version instead, remove them first.";
+  $("approve").disabled = !d.consent_ok;
+  const dls = d.downloads || { ig: true, original: false };
+  $("download").hidden = !(d.can_download && dls.ig);
+  $("downloadOrig").hidden = !(d.can_download && dls.original);
+  // Balance still open: watching and notes work; the download buttons give way to the reason.
+  const lockNote = !draft && hasVideo && d.consent_ok && !d.can_download ? d.balance_note : null;
+  $("dlLock").hidden = !lockNote; $("dlLock").textContent = lockNote || "";
+  if (lockNote) $("decideText").textContent = $("decideText").textContent.replace(" Download it and post when ready.", "");
+  // Genosis view: the clinic sees nothing of an edit until Brian shares a version.
+  const studio = !!(H && H.me && H.me.studio), unshared = !!d.video && d.shared_render_no !== d.video.render_no;
+  $("share").hidden = !(studio && unshared && onCurrent);
+  if (studio && d.video) $("share").textContent = `Share v${d.video.render_no} with clinic`;
+  if (studio && d.video && unshared) {
+    $("decideText").textContent = d.shared_render_no ? `The clinic still sees v${d.shared_render_no}.` : "Not shared with the clinic yet.";
+  }
+
+  const rl = $("revList"); rl.replaceChildren();
+  $("revSec").hidden = !d.revisions.length;
+  for (const r of d.revisions) {
+    const n = el("div", "note" + (r.open ? "" : " done"));
+    n.append(el("div", "small muted", [`v${r.render_no}`, fmtDay(r.created_at.slice(0, 10)), r.open ? "open" : "done"].join(" · ")), el("div", "", r.body));
+    rl.append(n);
+  }
+
+  const box = $("notes"); box.replaceChildren();
+  const notes = d.comments.filter((c) => !/^Change request: /.test(c.body) || c.at_s !== 0);
+  if (!notes.length) box.append(el("div", "small muted", "Pause where something should change and tap + Note."));
+  $("notesSec").hidden = !notes.length && (ownerRound || !hasVideo);
+  for (const c of notes) {
+    const n = el("div", "note" + (c.resolved_at ? " done" : ""));
+    const head = el("div", "row");
+    const t = el("button", "t", clock(c.at_s)); t.type = "button"; t.setAttribute("aria-label", `Go to ${clock(c.at_s)}`);
+    t.onclick = () => { if (showing !== "current") { showing = "current"; lastSrcKey = ""; renderVideo(); } const vid = $("video"); vid.currentTime = c.at_s; vid.pause(); };
+    head.append(t, el("span", "small muted", [c.source === "studio" ? "Genosis" : (c.author || "You"), `v${c.render_no}`, c.resolved_at ? "fixed" : ""].filter(Boolean).join(" · ")));
+    n.append(head, el("div", "", c.body)); box.append(n);
+  }
+
+  $("captionSec").hidden = !d.caption; $("caption").textContent = d.caption || "";
+  $("postSec").hidden = !["approved", "delivered", "posted"].includes(d.review_state);
+  for (const p of PLATFORMS) { const i = $(`u_${p}`); if (!i.value && d.posted_urls[p]) i.value = d.posted_urls[p]; }
+}
+function setVideoOnce() {
+  const d = V, vid = $("video"), item = showing === "previous" && d.previous ? d.previous : d.video;
+  const key = item ? `${d.id}:${showing}:${item.render_no}` : `${d.id}:none`;
+  if (key === lastSrcKey) return;
+  lastSrcKey = key;
+  if (!item || !item.url) {
+    vid.removeAttribute("src"); vid.load(); vid.hidden = true; $("novideo").hidden = false;
+    $("novideo").textContent = d.stage === "editing" ? "Still editing." : "The video isn't available right now.";
+    $("noteBtn").disabled = true; return;
+  }
+  vid.hidden = false; $("novideo").hidden = true; vid.src = item.url; vid.load();
+  $("noteBtn").disabled = showing !== "current";
+}
+$("vBack").onclick = () => { setTab("Videos"); refreshHome(); };
+$("video").addEventListener("timeupdate", () => { $("noteBtn").textContent = `+ Note at ${clock($("video").currentTime)}`; });
+$("noteBtn").onclick = () => {
+  const vid = $("video"); vid.pause();
+  $("noteForm").hidden = false; $("noteForm").dataset.at = String(vid.currentTime);
+  $("noteLabel").textContent = `Note at ${clock(vid.currentTime)}`; $("noteBody").focus();
+};
+$("noteCancel").onclick = () => { $("noteForm").hidden = true; $("noteBody").value = ""; };
+function renderRound(d, on) {
+  $("roundBox").hidden = !on;
+  $("submitRound").hidden = !(on && d.drafts.length);
+  if (!on) return;
+  $("roundLine").textContent = d.rounds_line || "";
+  $("roundHint").textContent = d.rounds_left > 0 ? (d.rounds_hint || "") : "Notes you send now go to Genosis as an extra request.";
+  const list = $("draftList"); list.replaceChildren();
+  if (!d.drafts.length) list.append(el("div", "small muted", "Pause the video where something should change and tap + Note. Your notes wait here until you send them all together."));
+  for (const n of d.drafts) {
+    const row = el("div", "note"); const head = el("div", "row");
+    const t = el("button", "t", clock(n.at_s)); t.type = "button"; t.setAttribute("aria-label", `Go to ${clock(n.at_s)}`); t.onclick = () => { const v = $("video"); v.currentTime = n.at_s; v.pause(); };
+    const del = el("button", "ghost danger sm", "Remove"); del.setAttribute("aria-label", `Remove the note at ${clock(n.at_s)}`);
+    del.onclick = async () => { try { V = await call({ action: "draft_delete", job_id: d.id, id: n.id }); renderVideo(); } catch (e) { toast(e.message); } };
+    head.append(t, el("span", "grow"), del); row.append(head, el("div", "", n.body)); list.append(row);
+  }
+  const sub = $("submitRound");
+  const n = d.drafts.length;
+  sub.textContent = d.rounds_left > 0 ? `Send ${n} note${n === 1 ? "" : "s"}` : `Send as extra request (${n})`;
+  sub.disabled = !n;
+}
+$("submitRound").onclick = async () => {
+  if (!V || !V.drafts.length) return toast("Add your notes first");
+  const n = V.drafts.length;
+  if (!(await ask(V.rounds_left > 0
+    ? { title: `Send ${n} note${n === 1 ? "" : "s"}?`, body: "They go to Genosis together as your revision round for this video. You can't add more to this round after sending.", ok: "Send" }
+    : { title: "Send as an extra request?", body: "Your included revision round is used. Genosis will confirm any cost before working on these.", ok: "Send" }))) return;
+  $("submitRound").disabled = true;
+  try { V = await call({ action: "submit_revision", job_id: V.id, render_no: V.video.render_no }); renderVideo(); toast("Sent. We'll get on it."); refreshHome(); }
+  catch (e) { toast(e.message); } finally { $("submitRound").disabled = false; }
+};
+$("noteSave").onclick = async () => {
+  const body = $("noteBody").value.trim(); if (!body) return toast("Write the note first");
+  $("noteSave").disabled = true;
+  const owner = !(H && H.me && H.me.studio) && V.review_state === "draft" && Array.isArray(V.drafts);
+  try { V = await call({ action: owner ? "draft_add" : "comment", job_id: V.id, at_s: Number($("noteForm").dataset.at || 0), body }); $("noteForm").hidden = true; $("noteBody").value = ""; renderVideo(); toast(owner ? "Note saved. Send them all when you're done." : "Note added"); }
+  catch (e) { toast(e.message); } finally { $("noteSave").disabled = false; }
+};
+$("share").onclick = async () => {
+  if (!V.video || !(await ask({ title: `Share v${V.video.render_no}?`, body: "The clinic sees this version right away.", ok: "Share" }))) return;
+  $("share").disabled = true;
+  try { V = await call({ action: "share", job_id: V.id, render_no: V.video.render_no }); renderVideo(); toast("Shared"); refreshHome(); }
+  catch (e) { toast(e.message); } finally { $("share").disabled = false; }
+};
+$("approve").onclick = async () => {
+  if (!V.video) return;
+  if (!(await ask({ title: `Approve v${V.video.render_no}?`, body: "This version becomes final. Changes after approval aren't included.", ok: "Approve" }))) return;
+  $("approve").disabled = true;
+  try { V = await call({ action: "approve", job_id: V.id, render_no: V.video.render_no }); renderVideo(); toast("Approved. Thank you!"); refreshHome(); }
+  catch (e) { toast(e.message); if (/newer version/.test(e.message)) openVideo(V.id); }
+  finally { $("approve").disabled = false; }
+};
+// The link is made when the button is pressed (15 minutes), never kept in the page or an email.
+for (const [btn, variant] of [["download", "ig"], ["downloadOrig", "original"]]) {
+  $(btn).onclick = async () => {
+    $(btn).disabled = true;
+    try { const r = await call({ action: "download", job_id: V.id, variant }); location.href = r.url; }
+    catch (e) { toast(e.message); } finally { $(btn).disabled = false; }
+  };
+}
+$("dlAll").onclick = async () => {
+  $("dlAll").disabled = true;
+  const box = $("dlAllBox");
+  try {
+    const r = await call({ action: "download_all" });
+    box.replaceChildren(); box.hidden = false;
+    box.append(el("div", "small muted", r.files.length ? "Tap each to save (links work for 15 minutes)." : "Nothing to download yet."));
+    const list = el("div", "list");
+    for (const f of r.files) { const it = el("div", "item"); const a = el("a", "btn", f.title); a.href = f.url; a.setAttribute("download", f.name); it.append(a); list.append(it); }
+    for (const h of r.held) { const it = el("div", "item"); it.append(el("div", "grow", h.title), el("span", "small muted", h.reason)); list.append(it); }
+    box.append(list);
+  } catch (e) { toast(e.message); } finally { $("dlAll").disabled = false; }
+};
+$("askChanges").onclick = () => { $("revForm").hidden = false; $("askChanges").hidden = true; $("revBody").focus(); };
+$("revCancel").onclick = () => { $("revForm").hidden = true; $("revBody").value = ""; renderVideo(); };
+$("revSend").onclick = async () => {
+  const body = $("revBody").value.trim(); if (!body) return toast("Tell us what to change");
+  $("revSend").disabled = true;
+  try { V = await call({ action: "revision", job_id: V.id, render_no: V.video.render_no, body }); $("revForm").hidden = true; $("revBody").value = ""; renderVideo(); toast("Sent. We'll get on it."); refreshHome(); }
+  catch (e) { toast(e.message); } finally { $("revSend").disabled = false; }
+};
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(V.caption || ""); toast("Caption copied"); } catch (_) { toast("Select the caption and copy it"); } };
+$("posted").onclick = async () => {
+  const urls = {};
+  for (const p of PLATFORMS) { const v = $(`u_${p}`).value.trim(); if (v) urls[p] = v; }
+  for (const v of Object.values(urls)) if (!v.startsWith("https://")) return toast("Links start with https://");
+  $("posted").disabled = true;
+  try { V = await call({ action: "posted", job_id: V.id, urls }); renderVideo(); toast("Saved"); refreshHome(); }
+  catch (e) { toast(e.message); } finally { $("posted").disabled = false; }
+};
+
+// ---------- shoots ----------
+let calMonth = null;   // "YYYY-MM" shown in the one-month calendar
+function renderShoots() {
+  const s = H.shoots;
+  const J = H.journey && H.journey.booking ? H.journey : null;
+  const preview = !!J && !J.calendar.can_request && !rescheduleId;
+  $("calBanner").hidden = !preview && !rescheduleId;
+  $("calBanner").textContent = rescheduleId ? "Pick a new day (and a backup if you can). Your current day stays booked until Genosis confirms the new one."
+    : "These are the open days. Once your payment is in, tap a day to request it.";
+  const sc = $("shootCard"); sc.replaceChildren(); sc.hidden = !(J && J.shoot);
+  if (J && J.shoot) {
+    sc.append(el("div", "eyebrow", "Your shoot"), el("h3", "", fmtDay(J.shoot.date, { weekday: "long", month: "long", day: "numeric" })),
+      el("div", "sec", J.shoot.start ? `${hm(J.shoot.start)} – ${hm(J.shoot.end)}` : "Time to be confirmed"));
+    if (!rescheduleId) {
+      const ch = el("button", "sm mt3", "Change date");
+      ch.onclick = () => { rescheduleId = J.shoot.request_id; pick1 = pick2 = null; renderShoots(); window.scrollTo(0, 0); };
+      sc.append(ch);
+    } else {
+      const x = el("button", "ghost sm mt2", "Keep my date"); x.onclick = () => { rescheduleId = null; pick1 = pick2 = null; renderShoots(); }; sc.append(x);
+    }
+  }
+  $("policySec").hidden = !(J && J.policy);
+  if (J && J.policy) { $("policyTitle").textContent = J.policy.title; renderMd($("policyDoc"), stripTitle(J.policy.body)); }
+  const taken = new Set(s.taken), mine = new Set(s.upcoming);
+  const asked = new Set();
+  for (const r of s.requests) if (r.status === "requested") { asked.add(r.preferred_date); if (r.alt_date) asked.add(r.alt_date); }
+  const first = s.window.first, last = s.window.last;
+  const today = localToday();
+  // One month at a time. Start on the month of a picked or booked day, else the first open day.
+  const firstMonth = (first > today ? first : today).slice(0, 7), lastMonth = last.slice(0, 7);
+  if (!calMonth || calMonth < firstMonth || calMonth > lastMonth) calMonth = (pick1 || s.upcoming[0] || first).slice(0, 7);
+  if (calMonth < firstMonth) calMonth = firstMonth;
+  const [y, m] = calMonth.split("-").map(Number);
+  const shift = (k) => { const d = new Date(Date.UTC(y, m - 1 + k, 15)); calMonth = d.toISOString().slice(0, 7); renderShoots(); };
+  const cal = $("calendar"); cal.replaceChildren();
+  const head = el("div", "calhead");
+  const prev = el("button", "", "‹"); prev.type = "button"; prev.setAttribute("aria-label", "Previous month"); prev.disabled = calMonth <= firstMonth; prev.onclick = () => shift(-1);
+  const next = el("button", "", "›"); next.type = "button"; next.setAttribute("aria-label", "Next month"); next.disabled = calMonth >= lastMonth; next.onclick = () => shift(1);
+  const mname = el("div", "mname", new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }));
+  mname.setAttribute("aria-live", "polite");
+  head.append(prev, mname, next);
+  const box = el("div", "cal");
+  const grid = el("div", "grid");
+  for (const w of ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]) grid.append(el("div", "dow", w));
+  // In the first month, start on the week of the first open day: no rows of past days.
+  const open0 = first > today ? first : today;
+  const startD = calMonth === open0.slice(0, 7) ? Math.max(1, +open0.slice(8) - new Date(`${open0}T12:00:00Z`).getUTCDay()) : 1;
+  const lead = new Date(Date.UTC(y, m - 1, startD)).getUTCDay();
+  for (let i = 0; i < lead; i++) grid.append(el("div", "d blank"));
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  for (let d = startD; d <= days; d++) {
+    const day = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const b = el("button", "d", String(d));
+    b.type = "button";
+    let can = day >= first && day <= last && day >= today && !taken.has(day) && !mine.has(day);
+    if (mine.has(day)) b.classList.add("mine");
+    else if (taken.has(day)) b.classList.add("taken");
+    else if (!can) b.classList.add("off");
+    if (asked.has(day)) { b.classList.add("asked"); can = false; }
+    if (day === pick1) { b.classList.add("pick1"); b.append(el("span", "badge", "1")); }
+    if (day === pick2) { b.classList.add("pick2"); b.append(el("span", "badge", "2")); }
+    b.setAttribute("aria-label", fmtDay(day, { weekday: "long", month: "long", day: "numeric" }) +
+      (mine.has(day) ? ", booked for you" : taken.has(day) ? ", not available" : asked.has(day) ? ", you asked" : day === pick1 ? ", first choice" : day === pick2 ? ", backup" : ""));
+    if (preview) can = false;
+    if (!can) b.disabled = !(mine.has(day));
+    if (can) b.onclick = () => {
+      if (day === pick1) { pick1 = pick2; pick2 = null; }
+      else if (day === pick2) pick2 = null;
+      else if (!pick1) pick1 = day;
+      else pick2 = day;
+      renderShoots();
+    };
+    grid.append(b);
+  }
+  box.append(grid); cal.append(head, box);
+  // booking card
+  $("bookCard").hidden = !pick1;
+  $("bookBar").hidden = !pick1 || tab !== "Shoots";
+  document.body.classList.toggle("picking", !!pick1 && tab === "Shoots");
+  $("bookBarText").textContent = pick1 ? `${fmtDay(pick1, { month: "short", day: "numeric" })}${pick2 ? ` + backup ${fmtDay(pick2, { month: "short", day: "numeric" })}` : " · add a backup?"}` : "";
+  $("bookDates").textContent = pick1 ? `First choice ${fmtDay(pick1)}${pick2 ? ` · backup ${fmtDay(pick2)}` : " · tap another day for a backup"}` : "";
+  const ss = $("slotSeg"); ss.replaceChildren();
+  for (const [k, label] of SLOTS) { const b = el("button", slot === k ? "on" : "", label); b.type = "button"; b.setAttribute("aria-pressed", String(slot === k)); b.onclick = () => { slot = k; renderShoots(); }; ss.append(b); }
+
+  const list = $("reqList"); list.replaceChildren();
+  const reqs = s.requests.filter((r) => r.status !== "cancelled");
+  if (!reqs.length) list.append(el("div", "small muted", "No requests yet."));
+  const chip = { requested: ["Waiting for Genosis", "amber"], confirmed: ["Confirmed", "accent"], declined: ["Not possible", "neg"] };
+  for (const r of reqs) {
+    const it = el("div", "item stack");
+    const left = el("div", "grow");
+    const when = r.status === "confirmed" ? fmtDay(r.confirmed_date, { weekday: "long", month: "long", day: "numeric" })
+      : `${fmtDay(r.preferred_date)}${r.alt_date ? ` or ${fmtDay(r.alt_date)}` : ""}`;
+    const [label, cls] = chip[r.status] || [r.status, ""];
+    const meta = el("div", "meta"); meta.append(el("span", `chip ${cls}`, label));
+    const info = [SLOTS.find((x) => x[0] === r.time_slot)?.[1], r.note, r.studio_note ? `Genosis: ${r.studio_note}` : ""].filter(Boolean).join(" · ");
+    if (info) meta.append(el("span", "small muted", info));
+    left.append(el("div", "", when), meta);
+    it.append(left);
+    const day = r.confirmed_date || r.preferred_date;
+    if ((r.status === "requested" || r.status === "confirmed") && day >= today) {
+      const c = el("button", "ghost danger sm", r.status === "confirmed" ? "Cancel shoot" : "Cancel request"); c.style.marginLeft = "-8px";
+      c.onclick = async () => {
+        // Say what cancelling costs before it happens (Booking Policy: 7 days).
+        const n = daysUntil(day);
+        const body = r.status !== "confirmed" ? "Genosis hasn't confirmed this day yet, so nothing changes with your payment."
+          : n >= 7 ? "It's 7 or more days away: your deposit is refunded, or you can keep it as credit for a new date. Moving the date instead is free (Change date)."
+          : n > 0 ? "It's less than 7 days away, so the deposit isn't refunded. You can still move the shoot once instead (Change date)."
+          : "Same-day cancellation: the deposit isn't refunded.";
+        if (!(await ask({ title: r.status === "confirmed" ? `Cancel your ${fmtDay(day, { month: "short", day: "numeric" })} shoot?` : "Cancel this request?", body, ok: "Cancel it", cancel: "Keep it", danger: true }))) return;
+        try { H = await call({ action: "cancel_booking", id: r.id }); renderShoots(); renderHome(); toast("Cancelled"); } catch (e) { toast(e.message); }
+      };
+      it.append(c);
+    }
+    list.append(it);
+  }
+}
+$("bookBarGo").onclick = () => $("bookCard").scrollIntoView({ behavior: "smooth", block: "center" });
+$("bookClear").onclick = () => { pick1 = pick2 = null; renderShoots(); };
+$("bookSend").onclick = async () => {
+  if (!pick1) return;
+  $("bookSend").disabled = true;
+  try {
+    const J = H.journey && H.journey.booking ? H.journey : null;
+    const body = { preferred_date: pick1, alt_date: pick2, time_slot: slot, note: $("bookNote").value.trim() };
+    if (J) {
+      await call(rescheduleId ? { action: "reschedule", booking_id: J.booking.id, request_id: rescheduleId, ...body }
+        : { action: "request_shoot", booking_id: J.booking.id, ...body });
+      rescheduleId = null;
+      H = await call({ action: "home" });
+    } else H = await call({ action: "book", ...body });
+    pick1 = pick2 = null; $("bookNote").value = ""; renderAll(); setTab("Shoots"); toast("Request sent. We'll confirm soon.");
+  } catch (e) { toast(e.message); } finally { $("bookSend").disabled = false; }
+};
+
+// ---------- package ----------
+function renderPackage() {
+  const p = H.package, parts = pkgParts(p);
+  $("pName").textContent = p.name || "Your package";
+  $("pChip").textContent = parts.chip; $("pChip").className = `chip ${parts.cls}`;
+  $("pBar").style.width = `${parts.pct}%`; $("pBarWrap").classList.toggle("over", !!parts.over);
+  $("pLine").textContent = parts.line;
+  $("pMonth").textContent = `This package month: ${fmtDay(p.month_start, { month: "short", day: "numeric" })} – ${fmtDay(p.month_end, { month: "short", day: "numeric" })}`;
+  const ks = $("kindSeg"); ks.replaceChildren();
+  for (const [k, [label]] of Object.entries(KINDS)) { const b = el("button", kind === k ? "on" : "", label); b.type = "button"; b.onclick = () => { kind = k; renderPackage(); }; ks.append(b); }
+  $("kindHelp").textContent = KINDS[kind][1];
+  $("pkgVideosLabel").textContent = kind === "extra" ? "How many extra videos" : "Videos per month";
+  const list = $("pkgList"); list.replaceChildren();
+  if (!H.package_requests.length) list.append(el("div", "small muted", "No requests yet."));
+  const chip = { open: ["Waiting for Genosis", "amber"], done: ["Done", "accent"], declined: ["Not now", ""] };
+  for (const r of H.package_requests) {
+    const it = el("div", "item"); const left = el("div", "grow");
+    left.append(el("div", "", `${KINDS[r.kind]?.[0] || r.kind}${r.monthly_videos ? ` · ${r.monthly_videos}` : ""}`), el("div", "small muted", [fmtDay(r.created_at.slice(0, 10)), r.note].filter(Boolean).join(" · ")));
+    const [label, cls] = chip[r.status] || [r.status, ""];
+    it.append(left, el("span", `chip ${cls}`, label)); list.append(it);
+  }
+}
+$("pkgSend").onclick = async () => {
+  const n = $("pkgVideos").value.trim(), note = $("pkgNote").value.trim();
+  if (!n && !note) return toast("Add a number or a note");
+  $("pkgSend").disabled = true;
+  try { H = await call({ action: "package_request", kind, monthly_videos: n ? Number(n) : null, note }); $("pkgVideos").value = ""; $("pkgNote").value = ""; renderPackage(); toast("Sent. We'll be in touch."); }
+  catch (e) { toast(e.message); } finally { $("pkgSend").disabled = false; }
+};
+
+// ---------- studio ----------
+function renderStudio() {
+  const S = STUDIO, name = (id) => S.clients.find((c) => c.id === id)?.name || "Clinic";
+  const add = (box, items, empty, draw) => { box.replaceChildren(); if (!items.length) box.append(el("div", "small muted", empty)); for (const x of items) box.append(draw(x)); };
+  const act = async (body, msg) => { try { STUDIO = await call(body); renderStudio(); toast(msg); refreshHome(); } catch (e) { toast(e.message); } };
+  add($("stShoots"), S.shoot_requests, "No open shoot requests.", (r) => {
+    const it = el("div", "item stack"); const left = el("div", "grow");
+    left.append(el("div", "", `${name(r.client_id)} · ${r.status === "confirmed" ? `confirmed ${fmtDay(r.confirmed_date)}` : r.status === "cancelled" ? `CANCELLED by the clinic · ${fmtDay(r.preferred_date)}` : `${fmtDay(r.preferred_date)}${r.alt_date ? ` or ${fmtDay(r.alt_date)}` : ""}`}`),
+      el("div", "small muted", [r.replaces_id ? "New date for a booked shoot" : "", SLOTS.find((x) => x[0] === r.time_slot)?.[1],
+        r.status === "confirmed" && r.confirmed_start ? `${hm(r.confirmed_start)}–${hm(r.confirmed_end)}` : "", r.note].filter(Boolean).join(" · ")));
+    it.append(left);
+    if (r.status === "requested") {
+      const b1 = el("button", "primary sm", `Confirm ${fmtDay(r.preferred_date, { month: "short", day: "numeric" })}`);
+      // A booking's request is confirmed with the exact time (the clinic picked only a time of day).
+      const confirmDay = async (date) => {
+        if (!r.booking_id) return act({ action: "confirm_booking", id: r.id, date, studio_note: "" }, "Confirmed");
+        const def = { morning: ["10:00", "12:00"], midday: ["12:00", "14:00"], afternoon: ["14:00", "16:00"] }[r.time_slot] || ["10:00", "12:00"];
+        const start = await ask({ title: `Start time on ${fmtDay(date)}`, body: "24-hour time, HH:MM", ok: "Next", input: "line", value: def[0] }); if (!start) return;
+        const end = await ask({ title: "End time", body: "24-hour time, HH:MM", ok: "Confirm shoot", input: "line", value: def[1] }); if (!end) return;
+        try {
+          await call({ action: "confirm_shoot", request_id: r.id, date, start: start.trim(), end: end.trim(), studio_note: "" });
+          STUDIO = await call({ action: "studio_home" }); renderStudio(); refreshHome(); toast(`Confirmed ${fmtDay(date)} ${start}–${end}`);
+        } catch (e) { toast(e.message); }
+      };
+      b1.onclick = () => confirmDay(r.preferred_date);
+      it.append(b1);
+      if (r.alt_date) { const b2 = el("button", "sm", `Backup ${fmtDay(r.alt_date, { month: "short", day: "numeric" })}`); b2.onclick = () => confirmDay(r.alt_date); it.append(b2); }
+      const b3 = el("button", "ghost danger sm", "Decline");
+      b3.onclick = async () => { const why = await ask({ title: "Decline this request?", body: "Short note for the clinic (optional).", ok: "Decline", danger: true, input: "text" }); if (why !== null) act({ action: "decline_booking", id: r.id, studio_note: why }, "Declined"); };
+      it.append(b3);
+    }
+    return it;
+  });
+  add($("stRevs"), S.revisions, "No open change requests.", (r) => {
+    const it = el("div", "item stack"); const left = el("div", "grow");
+    left.append(el("div", "", `${name(r.client_id)} · ${r.title} v${r.render_no}`), el("div", "small sec", r.body));
+    const b = el("button", "sm", "Done"); b.onclick = () => act({ action: "resolve_revision", id: r.id }, "Marked done");
+    it.append(left, b); return it;
+  });
+  add($("stPkgs"), S.package_requests, "No open package requests.", (r) => {
+    const it = el("div", "item stack"); const left = el("div", "grow");
+    left.append(el("div", "", `${name(r.client_id)} · ${KINDS[r.kind]?.[0] || r.kind}${r.monthly_videos ? ` · ${r.monthly_videos}` : ""}`), el("div", "small sec", r.note || ""));
+    const b1 = el("button", "sm", "Done"); b1.onclick = () => act({ action: "resolve_package", id: r.id, status: "done" }, "Marked done");
+    const b2 = el("button", "ghost sm", "Decline"); b2.onclick = () => act({ action: "resolve_package", id: r.id, status: "declined" }, "Declined");
+    it.append(left, b1, b2); return it;
+  });
+  $("stEmailNote").textContent = S.email_sending ? "" : "No email service yet: messages below are saved, not sent. Send the portal link yourself.";
+  add($("stPayIssues"), S.payment_issues || [], "No failed or disputed payments.", (p) => {
+    const it = el("div", "item stack"); const left = el("div", "grow");
+    left.append(el("div", "", `${name(p.client_id)} · ${money(p.amount_cents)} ${p.kind}${p.off_session ? " (automatic)" : ""}`),
+      el("div", "small sec", [p.status === "disputed" ? "Disputed" : "Failed", p.failure_message].filter(Boolean).join(" · ")));
+    it.append(left);
+    if (p.kind === "balance" && p.status === "failed") {
+      const b = el("button", "sm", "Retry charge"); b.onclick = () => studioAct({ action: "charge_balance", booking_id: p.booking_id });
+      it.append(b);
+    }
+    return it;
+  });
+  add($("stMessages"), S.messages || [], "No messages waiting.", (m) => {
+    const it = el("div", "item stack"); const left = el("div", "grow");
+    left.append(el("div", "", `${name(m.client_id)} · ${MSG[m.kind] || m.kind}`),
+      el("div", "small muted", [m.params && m.params.amount_cents ? money(m.params.amount_cents) : "", fmtDay(m.created_at.slice(0, 10)), m.status === "held" ? "not sent" : m.status].filter(Boolean).join(" · ")));
+    const b = el("button", "sm", "Handled"); b.onclick = () => act({ action: "message_handled", id: m.id }, "Cleared");
+    it.append(left, b); return it;
+  });
+  loadStudioBookings();
+  const open = S.shoot_requests.filter((r) => r.status === "requested").length + S.revisions.length + S.package_requests.length +
+    (S.messages || []).length + (S.payment_issues || []).length;
+  const tb = document.querySelector('[data-tab="Studio"]'); tb.querySelector(".dot")?.remove(); if (open) tb.append(el("span", "dot"));
+}
+
+// ---------- journey: Details -> Sign -> Pay -> Schedule ----------
+const MSG = { balance_due: "Balance due (portal link)", balance_failed: "Balance charge failed", payment_failed: "Payment failed",
+  payment_refunded: "Refund", payment_disputed: "Dispute opened" };
+const NEXT = { edit_complete: "Charged to your saved payment method when your edit is complete", before_download: "Due before you download your videos",
+  before_shoot: "Due the day before your shoot", before_shoot_auto: "Charged to your saved payment method the day before your shoot",
+  now: "Due now", processing: "Bank payment processing" };
+function nextLabel(n) {
+  const k = n.when === "before_shoot" && n.auto ? "before_shoot_auto" : n.when;
+  return (NEXT[k] || "") + (n.on ? ` (${fmtDay(n.on, { weekday: "short", month: "short", day: "numeric" })})` : "");
+}
+let payChoice = null;
+function hm(t) { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
+function money(c) { return `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
+const DETAILS = [["owner_name", "Your name", 80, "", "name"], ["shoot_address", "Shoot address", 300, "Street, city, ZIP", "street-address"],
+  ["instagram", "Instagram", 80, "@yourclinic", ""], ["treatments", "Main treatments", 500, "E.g. Botox, Morpheus8, Hydrafacial", ""],
+  ["services_to_film", "Services you'd like filmed", 500, "The 2 or 3 treatments you most want to grow", ""],
+  ["brand_colors", "Brand colors", 120, "E.g. cream, black and gold, or hex codes", ""],
+  ["video_style", "Video style you like", 500, "Calm and cinematic, or fast and trendy? Links welcome.", ""],
+  ["special_requests", "Anything else", 1000, "Parking, staff on camera, rooms we can use…", ""]];
+const ONE_LINE = new Set(["owner_name", "shoot_address", "instagram", "brand_colors"]);
+
+function renderJourney() {
+  const J = H && H.journey, b = J && J.booking;
+  $("jWrap").hidden = !b;
+  if (!b) return;
+  const steps = $("jSteps"); steps.replaceChildren(); steps.hidden = false;
+  ["Details", "Sign", "Payment", "Schedule"].forEach((t, i) => {
+    const d = el("div", i < b.step ? "done" : i === b.step ? "on" : ""); d.setAttribute("role", "listitem");
+    if (i === b.step) d.setAttribute("aria-current", "step");
+    d.append(el("i")); d.append(document.createTextNode(t)); steps.append(d);
+  });
+  const card = $("jCard"); card.replaceChildren();
+  if (payReturn) { toast(payReturn === "paid" ? "Payment received. It can take a moment to show here." : "Payment cancelled. Nothing was charged."); payReturn = null; }
+  if (b.stage === "invited" || b.stage === "onboarding") return drawDetails(card, J);
+  if (b.stage === "agreement") return drawSign(card, J);
+  if (b.stage === "payment") return drawPay(card, J);
+  if (b.stage === "scheduling") {
+    card.append(el("h3", "", "Choose your shoot day"), el("div", "small sec", "Pick a day and a backup. Genosis confirms the exact time."));
+    const go = el("button", "primary mt4", "Choose a day"); go.onclick = () => setTab("Shoots"); card.append(go);
+    return;
+  }
+  steps.hidden = true;
+  if (J.shoot && b.stage === "shot_plan") drawShoot(card, J);
+  drawBalance(card, J);
+  if (!card.childElementCount) $("jWrap").hidden = true;
+}
+
+function drawShoot(card, J) {
+  card.append(el("div", "eyebrow", "Your next shoot"), el("h3", "", fmtDay(J.shoot.date, { weekday: "long", month: "long", day: "numeric" })),
+    el("div", "sec", J.shoot.start ? `${hm(J.shoot.start)} – ${hm(J.shoot.end)}` : "Time to be confirmed"));
+  const details = el("button", "sm mt3", "Change date"); details.onclick = () => { rescheduleId = J.shoot.request_id; setTab("Shoots"); renderShoots(); };
+  card.append(details);
+  for (const p of J.shot_plans || []) {
+    const box = el("div", "section");
+    box.append(el("div", "eyebrow", "Shot plan"), el("h3", "", p.title || (p.script && p.script.title) || "Your shot plan"));
+    const sc = p.script;
+    if (sc && Array.isArray(sc.lines) && sc.lines.length) {
+      const ul = el("ul"); ul.style.paddingLeft = "20px"; ul.style.margin = "8px 0 12px";
+      for (const ln of sc.lines.slice(0, 12)) { const li = el("li", "", typeof ln === "string" ? ln : (ln.text || "")); li.style.marginBottom = "6px"; ul.append(li); }
+      box.append(ul);
+    }
+    if (sc && sc.caption) box.append(el("div", "small sec", `Caption: ${sc.caption}`));
+    if (p.owner_status === "approved") { const c = el("span", "chip accent mt3", "You approved this plan"); box.append(c); }
+    else if (p.owner_status === "changes") box.append(el("span", "chip amber mt3", "Changes sent"), el("div", "small sec mt2", p.owner_comment || ""));
+    else {
+      box.append(el("div", "small muted mt3", "Please approve it, or tell us what to change, at least 72 hours before the shoot."));
+      const r2 = el("div", "row mt3");
+      const ok = el("button", "primary", "Approve plan");
+      ok.onclick = async () => { try { H.journey = await call({ action: "shot_plan_answer", plan_id: p.id, status: "approved" }); renderJourney(); toast("Approved. See you at the shoot!"); } catch (e) { toast(e.message); } };
+      const no = el("button", "", "Ask for changes");
+      no.onclick = async () => {
+        const c = await ask({ title: "What would you like changed?", body: "Genosis gets this right away and updates the plan.", ok: "Send", input: "text" });
+        if (!c || !c.trim()) return;
+        try { H.journey = await call({ action: "shot_plan_answer", plan_id: p.id, status: "changes", comment: c.trim() }); renderJourney(); toast("Sent to Genosis"); } catch (e) { toast(e.message); }
+      };
+      r2.append(ok, no); box.append(r2);
+    }
+    card.append(box);
+  }
+}
+
+// The Details form, on Home (first step) or in Account › Settings (onDone runs after saving there).
+function drawDetails(card, J, onDone) {
+  const o = J.onboarding || {};
+  card.replaceChildren();
+  if (!onDone) card.append(el("h3", "", "Your details"), el("div", "small sec", "A few details so we plan the right shoot. You can edit them anytime."));
+  for (const [k, label, max, ph, ac] of DETAILS) {
+    const l = el("label", "", label + (J.onboarding_required.includes(k) ? "" : " (optional)")); l.htmlFor = `ob_${k}`;
+    const i = ONE_LINE.has(k) || max <= 120 ? el("input") : el("textarea"); i.id = `ob_${k}`; i.maxLength = max; i.value = o[k] || "";
+    if (ph) i.placeholder = ph; if (ac) i.autocomplete = ac;
+    if (k === "instagram") { i.autocapitalize = "none"; i.spellcheck = false; }
+    card.append(l, i);
+  }
+  const row = el("div", "row mt5");
+  const save = el("button", "primary", onDone ? "Save details" : "Save and continue");
+  save.onclick = async () => {
+    const body = { action: "onboarding_save", complete: true };
+    for (const [k] of DETAILS) body[k] = $(`ob_${k}`).value.trim();
+    save.disabled = true;
+    try { H.journey = await call(body); toast("Saved"); if (onDone) onDone(); else renderJourney(); } catch (e) { toast(e.message); } finally { save.disabled = false; }
+  };
+  row.append(save);
+  if (onDone) { const x = el("button", "", "Cancel"); x.onclick = onDone; row.append(x); }
+  card.append(row);
+}
+
+// The page shows a text's title itself; drop the text's own "# Title" line so it isn't said twice.
+function stripTitle(text) { const t = String(text || "").replace(/^\s+/, ""); return t.startsWith("# ") ? t.slice(t.indexOf("\n") + 1 || t.length) : t; }
+// One "## Heading" section of a text (heading included), or "" when there is none.
+function mdSection(text, re) {
+  const lines = String(text || "").split("\n"); const i = lines.findIndex((l) => /^## /.test(l) && re.test(l));
+  if (i < 0) return ""; let j = i + 1; while (j < lines.length && !/^#{1,2} /.test(lines[j])) j++;
+  return lines.slice(i, j).join("\n");
+}
+function renderMd(box, text) {
+  box.replaceChildren(); box.style.whiteSpace = "normal";
+  let list = null, para = null;
+  const inline = (parent, line) => {
+    line.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
+      if (!part) return;
+      if (/^\*\*[^*]+\*\*$/.test(part)) parent.append(el("strong", "", part.slice(2, -2)));
+      else parent.append(document.createTextNode(part));
+    });
+  };
+  for (const raw of String(text || "").split("\n")) {
+    const line = raw.trimEnd();
+    if (!line.trim()) { list = null; para = null; continue; }
+    if (/^#{1,2} /.test(line)) { list = null; para = null; box.append(el(line.startsWith("## ") ? "h3" : "h2", "", line.replace(/^#+ /, ""))); continue; }
+    if (/^[-*] /.test(line)) {
+      para = null;
+      if (!list) { list = el("ul"); box.append(list); }
+      const li = el("li"); inline(li, line.slice(2)); list.append(li); continue;
+    }
+    list = null;
+    if (!para) { para = el("p"); box.append(para); } else para.append(el("br"));
+    inline(para, line);
+  }
+}
+
+function drawSign(card, J) {
+  const a = J.agreement;
+  if (!a) { card.append(el("h3", "", "Your agreement"), el("div", "small sec", "Genosis is finishing your agreement. We'll let you know when it's ready.")); return; }
+  card.append(el("h3", "", a.title));
+  // Key terms stay in view; the full texts open in place (no scroll box inside the page).
+  const body = stripTitle(a.body), key = mdSection(body, /key terms/i);
+  if (key) { const k = el("div", "doc mt3"); renderMd(k, key); card.append(k); }
+  const full = el("details", "more"); if (!key) full.open = true;
+  const s1 = el("summary", "", "Read the full agreement"); const d1 = el("div", "doc"); renderMd(d1, body); full.append(s1, d1); card.append(full);
+  if (J.policy) {
+    const pol = el("details", "more"); const s2 = el("summary", "", J.policy.title); const d2 = el("div", "doc"); renderMd(d2, stripTitle(J.policy.body));
+    pol.append(s2, d2); card.append(pol);
+  }
+  const l = el("label", "", "Type your full name"); l.htmlFor = "sigName"; const n = el("input"); n.id = "sigName"; n.maxLength = 80; n.autocomplete = "name";
+  l.style.marginTop = "var(--s5)";
+  const chk = el("label", "check"); const cb = el("input"); cb.type = "checkbox"; cb.id = "sigOk"; chk.append(cb, el("span", "", J.policy ? `I have read and agree to the ${a.title} and the ${J.policy.title}.`
+    : "I have read and agree to the agreement above."));
+  const note = el("div", "small muted mt3", "Typing your name and tapping the button is your electronic signature. A copy stays under Account › Agreements.");
+  const go = el("button", "primary block mt4", "Sign and continue to payment");
+  const ready = () => { go.disabled = !(n.value.trim().length >= 2 && cb.checked); };
+  n.oninput = ready; cb.onchange = ready; ready();
+  go.onclick = async () => {
+    go.disabled = true;
+    try { H.journey = await call({ action: "sign", booking_id: J.booking.id, template_id: a.id, typed_name: n.value.trim(), agreed: cb.checked }); renderJourney(); toast("Signed. Next: payment"); window.scrollTo(0, 0); }
+    catch (e) { toast(e.message); ready(); }
+  };
+  card.append(l, n, chk, note, go);
+}
+
+function drawPay(card, J) {
+  const P = J.pay, b = J.booking;
+  card.append(el("h3", "", `${b.package.name} · ${money(b.price_cents)}`));
+  if (b.deposit && b.deposit.status === "processing") {
+    card.append(el("div", "small sec", "Your bank payment is processing (usually a few business days). You can choose your shoot day meanwhile."));
+    const go = el("button", "mt3", "Choose a shoot day"); go.onclick = () => setTab("Shoots"); card.append(go);
+    return;
+  }
+  if (!P.ready || !J.payments_ready) { card.append(el("div", "small sec", "Online payment opens shortly. Genosis will let you know.")); return; }
+  payChoice = P.chosen && !P.locked ? (payChoice || P.chosen) : (payChoice || P.selected);
+  if (!P.options.some((o) => o.key === payChoice)) payChoice = P.options[0]?.key || null;
+  const opts = el("div", "mt3"); opts.setAttribute("role", "radiogroup"); opts.setAttribute("aria-label", "How would you like to pay?");
+  for (const o of P.options) {
+    const row = el("label", "opt" + (payChoice === o.key ? " on" : ""));
+    const r = el("input"); r.type = "radio"; r.name = "payopt"; r.checked = payChoice === o.key;
+    r.onchange = () => { payChoice = o.key; card.replaceChildren(); drawPay(card, J); document.querySelector('input[name="payopt"]:checked')?.focus(); };
+    const txt = el("div", "grow");
+    if (o.key === "split") txt.append(el("b", "", "Deposit today, balance later"), el("span", "small", `${money(o.today)} today · ${money(o.later)} ${(J.booking.package || {}).balance_due === "before_shoot" ? "the day before your shoot" : "before delivery"}`));
+    else {
+      txt.append(el("b", "", "Pay in full"), el("span", "small", `${money(o.today)} today, nothing more to pay`));
+      if (P.full_benefit) txt.append(el("div", "small", P.full_benefit));
+    }
+    row.append(r, txt); opts.append(row);
+  }
+  card.append(opts);
+  // Saving the payment method for the balance: only with the owner's tick, next to Brian's consent text.
+  let saveCb = null;
+  if (payChoice === "split" && P.autopay) {
+    const chk = el("label", "check"); saveCb = el("input"); saveCb.type = "checkbox"; saveCb.id = "saveCard";
+    // The text's own "# Title" line becomes the label; the rest is the consent sentence, a size smaller.
+    const lines = String(P.autopay.body || "").split("\n"), head = lines[0].startsWith("# ") ? lines.shift().slice(2) : P.autopay.title;
+    const t = el("span"); t.append(el("b", "", head || ""), el("span", "consent", lines.join("\n").trim()));
+    chk.append(saveCb, t); card.append(chk);
+  }
+  // Cancellation and refund terms: the same text for both options, one tap away right above the button.
+  const terms = el("details", "more mt4"); const sm = el("summary", "", P.terms.title || "Payment terms");
+  const td = el("div", "doc"); renderMd(td, stripTitle(P.terms.body)); terms.append(sm, td); card.append(terms);
+  const opt = P.options.find((o) => o.key === payChoice);
+  const go = el("button", "primary block mt4", `Pay ${money(opt.today)}`);
+  go.onclick = async () => {
+    go.disabled = true;
+    try {
+      const body = { action: "checkout", booking_id: b.id, kind: "deposit", option: payChoice };
+      if (saveCb && saveCb.checked) Object.assign(body, { save_card: true, autopay_template_id: P.autopay.id });
+      const r = await call(body);
+      location.href = r.url;
+    } catch (e) { toast(e.message); go.disabled = false; }
+  };
+  card.append(go, el("div", "small muted center mt2", "Card, Apple Pay or US bank account. Card details stay with Stripe."));
+}
+
+function drawBalance(card, J) {
+  const B = J.balance;
+  if (!B || B.cents <= 0) return;
+  const box = card.childElementCount ? el("div", "section") : card; if (box !== card) card.append(box);
+  card = box;
+  card.append(el("h3", "", `Balance ${money(B.cents)}`));
+  if (B.next) card.append(el("div", "small sec", nextLabel(B.next)));
+  if (B.lock) card.append(el("div", "small muted", "Your videos stay open for review and notes. Downloads open once the balance is paid."));
+  if (B.can_pay) {
+    const go = el("button", "primary mt4", `Pay ${money(B.cents)}`);
+    go.onclick = async () => {
+      go.disabled = true;
+      try { const r = await call({ action: "checkout", booking_id: J.booking.id, kind: "balance" }); location.href = r.url; }
+      catch (e) { toast(e.message); go.disabled = false; }
+    };
+    card.append(go);
+  }
+}
+
+// ---------- account: Plan · Billing · Agreements · Settings ----------
+function renderAccountSeg() {
+  const seg = $("accSeg"); seg.replaceChildren();
+  const perShoot = !!(H && H.journey && H.journey.booking) && !(H.package && H.package.included);
+  const views = [["plan", "My Plan"], ["billing", "Billing"], ["agreements", "Agreements"], ["settings", "Settings"]].filter(([k]) => !(perShoot && k === "plan"));
+  if (!views.some(([k]) => k === accView)) accView = views[0][0];
+  for (const [k, label] of views) {
+    const b = el("button", accView === k ? "on" : "", label); b.type = "button"; b.setAttribute("aria-pressed", String(accView === k));
+    b.onclick = () => { accView = k; renderAccountSeg(); }; seg.append(b);
+  }
+  $("accPlan").hidden = accView !== "plan"; $("accBilling").hidden = accView !== "billing";
+  $("accAgreements").hidden = accView !== "agreements"; $("accSettings").hidden = accView !== "settings";
+  if (accView === "billing") loadBilling();
+  if (accView === "agreements") loadAgreements();
+}
+const stripeUrl = (u) => typeof u === "string" && /^https:\/\/([a-z0-9-]+\.)*stripe\.com\//.test(u);
+async function loadBilling() {
+  const list = $("billList"); list.replaceChildren(el("div", "small muted", "Loading…"));
+  try {
+    const r = await call({ action: "billing" }); list.replaceChildren();
+    if (!r.bookings.length && !r.payments.length) list.append(el("div", "small muted", "No payments yet."));
+    for (const bk of r.bookings) {
+      const it = el("div", "item stack"); const left = el("div", "grow");
+      left.append(el("div", "", `${bk.package} · ${bk.option === "full" ? "Paid in full" : bk.option === "split" ? "Deposit + balance" : "Not chosen yet"}`),
+        el("div", "small sec", `Paid ${money(bk.paid_cents)} · Remaining ${money(bk.cents)}`),
+        el("div", "small muted", bk.next ? `${money(bk.next.amount_cents)} · ${nextLabel(bk.next)}` : "Nothing more to pay"));
+      it.append(left); list.append(it);
+    }
+    for (const p of r.payments) {
+      const it = el("div", "item"); const left = el("div", "grow");
+      const what = { deposit: "Deposit", full: "Paid in full", balance: "Balance", other: "Payment" }[p.kind] || p.kind;
+      left.append(el("div", "", `${what} ${money(p.amount_cents)}${p.refunded_cents ? ` (refunded ${money(p.refunded_cents)})` : ""}`),
+        el("div", "small muted", [p.paid_at ? fmtDay(p.paid_at.slice(0, 10)) : fmtDay(p.created_at.slice(0, 10)), p.status, p.automatic ? "automatic" : "", p.payment_method_type === "us_bank_account" ? "bank" : p.payment_method_type].filter(Boolean).join(" · ")));
+      it.append(left);
+      for (const [u, t] of [[p.receipt_url, "Receipt"], [p.invoice_url, "Invoice"]]) if (stripeUrl(u)) { const a = el("a", "btn sm", t); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.style.minHeight = "40px"; a.style.padding = "8px 14px"; a.style.fontSize = "14px"; it.append(a); }
+      list.append(it);
+    }
+  } catch (e) { list.replaceChildren(el("div", "small error", e.message)); }
+}
+async function loadAgreements() {
+  const list = $("agrList"); list.replaceChildren(el("div", "small muted", "Loading…"));
+  try {
+    const r = await call({ action: "agreements" }); list.replaceChildren();
+    if (!r.signatures.length) list.append(el("div", "small muted", "Nothing signed yet."));
+    for (const sg of r.signatures) {
+      const it = el("button", "item"); it.type = "button";
+      const left = el("div", "grow"); left.append(el("div", "", (String(sg.body_snapshot || "").match(/^# (.+)$/m) || [])[1] || "Agreement"),
+        el("div", "small muted", [`Signed ${fmtDay(sg.signed_at.slice(0, 10))}`, edition(sg.template_version)].filter(Boolean).join(" · ")));
+      it.append(left, chev());
+      it.onclick = () => { $("agrView").hidden = false; $("agrMeta").textContent = [`Signed by ${sg.typed_name} · ${new Date(sg.signed_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}`, edition(sg.template_version)].filter(Boolean).join(" · "); renderMd($("agrDoc"), sg.body_snapshot); $("agrView").scrollIntoView({ behavior: "smooth", block: "start" }); };
+      list.append(it);
+    }
+  } catch (e) { list.replaceChildren(el("div", "small error", e.message)); }
+}
+$("pwForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const pw = $("newPw").value; if (pw.length < 10) return toast("Use at least 10 characters");
+  const { error } = await sb.auth.updateUser({ password: pw });
+  if (error) return toast(error.message);
+  $("newPw").value = ""; toast("Password saved");
+};
+// Clinic details are edited right here in Settings.
+$("editDetails").onclick = () => {
+  const J = H && H.journey && H.journey.booking ? H.journey : null;
+  if (!J) return toast("Ask Genosis to update your clinic details.");
+  const box = $("detailsBox"); box.hidden = false; $("editDetails").hidden = true;
+  drawDetails(box, J, () => { box.hidden = true; box.replaceChildren(); $("editDetails").hidden = false; });
+  $("ob_owner_name").focus();
+};
+
+// ---------- studio: invite, payments ----------
+async function studioAct(body, msg) {
+  try { const r = await call(body); if (r && r.message) toast(r.message); else toast(msg || `Done: ${r.result || "ok"}`); STUDIO = await call({ action: "studio_home" }); renderStudio(); refreshHome(); }
+  catch (e) { toast(e.message); }
+}
+async function loadStudioBookings() {
+  const box = $("stBookings");
+  try {
+    const r = await call({ action: "bookings" });
+    const name = (id) => STUDIO.clients.find((c) => c.id === id)?.name || "Clinic";
+    box.replaceChildren();
+    if (!r.bookings.length) box.append(el("div", "small muted", "No bookings yet."));
+    for (const bk of r.bookings) {
+      const it = el("div", "item stack"); const left = el("div", "grow");
+      left.append(el("div", "", `${name(bk.client_id)} · ${bk.package} · ${bk.stage}`),
+        el("div", "small sec", [bk.option === "full" ? "Paid in full" : bk.option === "split" ? "Deposit" : "Option not chosen",
+          `paid ${money(bk.paid_cents)}`, `balance ${money(bk.balance_cents)}`, bk.processing_cents ? `${money(bk.processing_cents)} processing` : "",
+          bk.autopay_on ? "saved method" : "", bk.edit_completed_at ? "edit complete" : ""].filter(Boolean).join(" · ")));
+      it.append(left);
+      if (!bk.edit_completed_at && ["editing", "review", "approved"].includes(bk.stage)) {
+        const b = el("button", "primary sm", "Edit complete");
+        b.onclick = async () => { if (await ask({ title: "Mark the edit complete?", body: bk.autopay_on ? `The balance (${money(bk.balance_cents)}) is charged to the saved method.` : "The clinic gets the balance to pay before download.", ok: "Mark complete" })) studioAct({ action: "edit_complete", booking_id: bk.id }); };
+        it.append(b);
+      }
+      if (bk.edit_completed_at && bk.balance_cents > 0 && bk.autopay_on) {
+        const b = el("button", "sm", "Retry charge"); b.onclick = async () => { if (await ask({ title: `Charge ${money(bk.balance_cents)}?`, body: "Charged once to the saved payment method.", ok: "Charge" })) studioAct({ action: "charge_balance", booking_id: bk.id }); }; it.append(b);
+      }
+      if (bk.balance_cents > 0 && bk.deposit === "paid") {
+        const b = el("button", "ghost sm", "Payment link");
+        b.onclick = async () => { try { const x = await call({ action: "collect", booking_id: bk.id, kind: "balance" }); await navigator.clipboard.writeText(x.url).catch(() => {}); await ask({ title: "Payment link (copied)", ok: "Done", cancel: null, input: "line", value: x.url }); } catch (e) { toast(e.message); } };
+        it.append(b);
+      }
+      box.append(it);
+    }
+  } catch (e) { box.replaceChildren(el("div", "small error", e.message)); }
+}
+$("invPkg").onchange = () => { $("invPriceRow").hidden = $("invPkg").value !== "brand_film"; };
+$("invSend").onclick = async () => {
+  const body = { action: "invite_create", clinic_name: $("invName").value.trim(), email: $("invEmail").value.trim(), package_code: $("invPkg").value };
+  if (body.package_code === "brand_film") {
+    body.price_cents = Math.round(Number($("invPrice").value || 0) * 100);
+    if ($("invPct").value.trim()) body.deposit_pct = Number($("invPct").value.trim());
+  }
+  $("invSend").disabled = true;
+  try {
+    const r = await call(body);
+    $("invOut").hidden = false; $("invCode").textContent = `${r.code.slice(0, 3)} ${r.code.slice(3)}`; $("invLink").textContent = r.link;
+    $("invCopy").onclick = async () => { try { await navigator.clipboard.writeText(r.link); toast("Link copied"); } catch (_) { toast("Select the link and copy it"); } };
+    $("invShare").onclick = () => navigator.share ? navigator.share({ url: r.link }).catch(() => {}) : toast("Copy the link instead");
+    STUDIO = await call({ action: "studio_home" }); renderStudio();
+  } catch (e) { toast(e.message); } finally { $("invSend").disabled = false; }
+};
+
+window.addEventListener("hashchange", () => { if (/(^|[#&])(invite|reset)=/.test(location.hash)) location.reload(); });
+sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") show("vSignin"); });
+boot();
+</script>
+</body>
+</html>
