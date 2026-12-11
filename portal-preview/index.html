@@ -1763,13 +1763,32 @@ function renderJourney() {
   $("jWrap").hidden = !setup;
   if (payReturn && H) { toast(payReturn === "paid" ? "Payment received. It can take a moment to show here." : "Payment cancelled. Nothing was charged."); payReturn = null; }
   if (!setup) return;
+  // Genosis staff looking at a clinic: the server keeps the booking at "invited" until the owner opens the portal
+  // themselves, and only the owner may sign and pay. Saved details then show as done, with the owner's next step.
+  const staffWait = isStudio() && (b.stage === "invited" || b.stage === "onboarding") && !!(J.onboarding && J.onboarding.completed_at);
+  const step = staffWait ? 1 : b.step;
   const steps = $("jSteps"); steps.replaceChildren();
   ["Details", "Sign", "Payment", "Dates"].forEach((t, i) => {
-    const d = el("div", i < b.step ? "done" : i === b.step ? "on" : ""); d.setAttribute("role", "listitem");
-    if (i === b.step) d.setAttribute("aria-current", "step");
+    const d = el("div", i < step ? "done" : i === step ? "on" : ""); d.setAttribute("role", "listitem");
+    if (i === step) d.setAttribute("aria-current", "step");
     d.append(el("i")); d.append(document.createTextNode(t)); steps.append(d);
   });
   const card = $("jCard"); card.replaceChildren();
+  if (isStudio() && (staffWait || b.stage === "agreement" || b.stage === "payment")) {
+    const box = el("div", "banner");
+    box.append(el("b", "", staffWait ? "Details saved. " : ""), document.createTextNode(
+      (b.stage === "payment" ? "Next, the clinic owner pays" : "Next, the clinic owner signs the agreement and pays") +
+      " in their own account. Genosis view can't sign or pay for them" +
+      (b.stage === "invited" ? ", and this clinic hasn't opened the portal yet." : ".") +
+      " To try the owner's steps yourself, invite a test email of yours to a test clinic."));
+    card.append(box);
+    if (staffWait) {
+      const edit = el("button", "mt3", "Edit details"); edit.type = "button";
+      edit.onclick = () => { card.replaceChildren(); drawDetails(card, J, () => renderJourney()); };
+      card.append(edit);
+      return;
+    }
+  }
   if (b.stage === "invited" || b.stage === "onboarding") return drawDetails(card, J);
   if (b.stage === "agreement") return drawSign(card, J);
   if (b.stage === "payment") return drawPay(card, J);
