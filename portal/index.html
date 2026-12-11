@@ -1044,13 +1044,25 @@ function renderStudio() {
   add($("stShoots"), S.shoot_requests, "No open shoot requests.", (r) => {
     const it = el("div", "item stack"); const left = el("div", "grow");
     left.append(el("div", "", `${name(r.client_id)} · ${r.status === "confirmed" ? `confirmed ${fmtDay(r.confirmed_date)}` : r.status === "cancelled" ? `CANCELLED by the clinic · ${fmtDay(r.preferred_date)}` : `${fmtDay(r.preferred_date)}${r.alt_date ? ` or ${fmtDay(r.alt_date)}` : ""}`}`),
-      el("div", "small muted", [SLOTS.find((x) => x[0] === r.time_slot)?.[1], r.note].filter(Boolean).join(" · ")));
+      el("div", "small muted", [r.replaces_id ? "New date for a booked shoot" : "", SLOTS.find((x) => x[0] === r.time_slot)?.[1],
+        r.status === "confirmed" && r.confirmed_start ? `${hm(r.confirmed_start)}–${hm(r.confirmed_end)}` : "", r.note].filter(Boolean).join(" · ")));
     it.append(left);
     if (r.status === "requested") {
       const b1 = el("button", "primary small", `Confirm ${fmtDay(r.preferred_date, { month: "short", day: "numeric" })}`);
-      b1.onclick = () => act({ action: "confirm_booking", id: r.id, date: r.preferred_date, studio_note: "" }, "Confirmed");
+      // A booking's request is confirmed with the exact time (the clinic picked only a time of day).
+      const confirmDay = async (date) => {
+        if (!r.booking_id) return act({ action: "confirm_booking", id: r.id, date, studio_note: "" }, "Confirmed");
+        const def = { morning: ["10:00", "12:00"], midday: ["12:00", "14:00"], afternoon: ["14:00", "16:00"] }[r.time_slot] || ["10:00", "12:00"];
+        const start = prompt(`Start time on ${fmtDay(date)} (24h, HH:MM)`, def[0]); if (!start) return;
+        const end = prompt("End time (24h, HH:MM)", def[1]); if (!end) return;
+        try {
+          await call({ action: "confirm_shoot", request_id: r.id, date, start: start.trim(), end: end.trim(), studio_note: "" });
+          STUDIO = await call({ action: "studio_home" }); renderStudio(); refreshHome(); toast(`Confirmed ${fmtDay(date)} ${start}–${end}`);
+        } catch (e) { toast(e.message); }
+      };
+      b1.onclick = () => confirmDay(r.preferred_date);
       it.append(b1);
-      if (r.alt_date) { const b2 = el("button", "small", `Backup ${fmtDay(r.alt_date, { month: "short", day: "numeric" })}`); b2.onclick = () => act({ action: "confirm_booking", id: r.id, date: r.alt_date, studio_note: "" }, "Confirmed"); it.append(b2); }
+      if (r.alt_date) { const b2 = el("button", "small", `Backup ${fmtDay(r.alt_date, { month: "short", day: "numeric" })}`); b2.onclick = () => confirmDay(r.alt_date); it.append(b2); }
       const b3 = el("button", "ghost danger small", "Decline");
       b3.onclick = () => { const why = prompt("Short note for the clinic (optional)") ?? null; if (why !== null) act({ action: "decline_booking", id: r.id, studio_note: why }, "Declined"); };
       it.append(b3);
