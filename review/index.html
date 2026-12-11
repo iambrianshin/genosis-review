@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Genosis review</title>
+<!--
+  Owner review page (2026-12-09). Static, no keys: the link's #t=<token> is the only credential,
+  and it stays in the fragment, so it never reaches a server log. All data comes from the Supabase
+  Edge Function "review", which checks the token and hands out 1-hour video URLs.
+  Every text from the server is set with textContent (never innerHTML).
+-->
+<style>
+  :root { --bg:#000; --card:#191B22; --line:rgba(243,237,226,.08); --cream:#F3EDE2; --sec:#B9B3A8; --muted:#8E897F; --amber:#C9A84E; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--cream); font:16px/1.45 -apple-system, system-ui, "Helvetica Neue", sans-serif;
+         padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom)); }
+  main { max-width: 520px; margin: 0 auto; padding: 16px; }
+  h1 { font: 500 24px/1.2 Georgia, serif; margin: 4px 0 2px; }
+  .meta, .hint { color: var(--muted); font-size: 13px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .player { position:relative; margin: 14px auto 8px; width:100%; max-width:360px; aspect-ratio:9/16; background:var(--card); border-radius:14px; overflow:hidden; }
+  video { width:100%; height:100%; object-fit:contain; background:#000; }
+  .novideo { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; color:var(--sec); }
+  button, .btn { appearance:none; border:1px solid var(--line); background:var(--card); color:var(--cream); border-radius:999px; padding:10px 16px; font:inherit; font-size:15px; text-decoration:none; cursor:pointer; }
+  button.primary { background:var(--cream); color:#000; border-color:var(--cream); font-weight:600; }
+  button:disabled { opacity:.45; }
+  .seg button { padding:6px 12px; font-size:13px; }
+  .seg button.on { border-color: var(--cream); }
+  section { margin-top: 22px; }
+  h2 { font-size:13px; font-weight:600; color:var(--sec); margin:0 0 8px; letter-spacing:.02em; text-transform:uppercase; }
+  .note { border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .note .t { font: 600 13px ui-monospace, Menlo, monospace; color:var(--amber); background:none; border:0; padding:0; }
+  .note .who { color:var(--muted); font-size:12px; }
+  .note.done { opacity:.55; }
+  textarea, input { width:100%; background:var(--card); color:var(--cream); border:1px solid var(--line); border-radius:10px; padding:10px; font:inherit; }
+  textarea { min-height: 84px; resize: vertical; }
+  label { display:block; font-size:13px; color:var(--sec); margin:10px 0 4px; }
+  .caption { white-space:pre-wrap; background:var(--card); border-radius:12px; padding:12px; }
+  .status { padding:10px 12px; border-radius:12px; background:var(--card); }
+  .error { color:#F2A7A0; }
+  .toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--cream); color:#000; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.on { opacity:1; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition:none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="meta" id="spa">Genosis</div>
+  <h1 id="title">Loading…</h1>
+  <div class="meta" id="sub"></div>
+
+  <div class="player">
+    <video id="video" playsinline controls preload="metadata"></video>
+    <div class="novideo" id="novideo" hidden></div>
+  </div>
+  <div class="row" style="justify-content:space-between">
+    <div class="seg row" id="versions"></div>
+    <button id="noteBtn" disabled>Add a note at 0:00</button>
+  </div>
+
+  <div id="noteForm" hidden>
+    <label for="noteBody" id="noteLabel">Note at 0:00</label>
+    <textarea id="noteBody" maxlength="1000" placeholder="What should change here?"></textarea>
+    <label for="author">Your name (optional)</label>
+    <input id="author" maxlength="60" autocomplete="name">
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="noteSave">Send note</button>
+      <button id="noteCancel">Cancel</button>
+    </div>
+  </div>
+
+  <section>
+    <h2>Status</h2>
+    <div class="status" id="status"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="approve" hidden>Approve this version</button>
+      <a class="btn" id="download" hidden>Download</a>
+    </div>
+  </section>
+
+  <section id="notesSec">
+    <h2>Notes</h2>
+    <div id="notes"></div>
+  </section>
+
+  <section id="captionSec" hidden>
+    <h2>Caption</h2>
+    <div class="caption" id="caption"></div>
+    <div class="row" style="margin-top:10px"><button id="copy">Copy caption</button></div>
+  </section>
+
+  <section id="postSec" hidden>
+    <h2>Posted it?</h2>
+    <div class="hint">Paste the links where it went live. Leave the rest empty.</div>
+    <label for="u_instagram">Instagram</label><input id="u_instagram" inputmode="url" placeholder="https://www.instagram.com/reel/…">
+    <label for="u_tiktok">TikTok</label><input id="u_tiktok" inputmode="url" placeholder="https://www.tiktok.com/@…">
+    <label for="u_youtube">YouTube</label><input id="u_youtube" inputmode="url" placeholder="https://youtube.com/shorts/…">
+    <label for="u_facebook">Facebook</label><input id="u_facebook" inputmode="url" placeholder="https://www.facebook.com/reel/…">
+    <div class="row" style="margin-top:10px"><button class="primary" id="posted">Mark as posted</button></div>
+  </section>
+
+  <p class="hint" style="margin-top:28px">This link is private to your clinic. Please don't forward it.</p>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const FUNCTION_URL = "https://czgcgvnuwmnpbmyloiyu.supabase.co/functions/v1/review";
+const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook"];
+const $ = (id) => document.getElementById(id);
+const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+let data = null, showing = "current", reloadTimer = null;
+
+function clock(s) {
+  s = Math.max(0, s || 0);
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return `${m}:${String(r).padStart(2, "0")}`;
+}
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200);
+}
+async function call(body) {
+  const r = await fetch(FUNCTION_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ t: token, ...body }) });
+  let j = {};
+  try { j = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error(j.error || `Something went wrong (${r.status})`);
+  return j;
+}
+function fail(msg) {
+  $("title").textContent = "Can't open this review";
+  $("sub").textContent = "";
+  $("status").textContent = msg;
+  $("status").classList.add("error");
+  $("approve").hidden = true;
+}
+
+function render() {
+  const d = data;
+  $("spa").textContent = d.spa_name || "Genosis";
+  $("title").textContent = d.title || "Your video";
+  const v = d.video ? `v${d.video.render_no}` : "";
+  $("sub").textContent = [d.shoot_date, v, d.duration_s ? `${Math.round(d.duration_s)} s` : ""].filter(Boolean).join(" · ");
+
+  // Versions toggle (current / previous)
+  const seg = $("versions"); seg.replaceChildren();
+  if (d.video && d.previous) {
+    for (const [key, item] of [["current", d.video], ["previous", d.previous]]) {
+      const b = document.createElement("button");
+      b.textContent = `v${item.render_no}${key === "current" ? " (new)" : ""}`;
+      b.className = showing === key ? "on" : "";
+      b.onclick = () => { showing = key; setVideo(); render(); };
+      seg.append(b);
+    }
+  }
+  setVideoOnce();
+
+  // Status and actions
+  const state = d.review_state;
+  const lines = {
+    draft: d.video ? "Waiting for your review. Watch it, leave notes at the exact second, or approve it." : "The video is not up yet.",
+    approved: d.approved_by === "owner" ? `You approved v${d.approved_render_no}. Download it and post when ready.` : `Approved (v${d.approved_render_no}).`,
+    delivered: `Delivered (v${d.approved_render_no}). Download it and post when ready.`,
+    posted: "Posted. Thank you!",
+  };
+  $("status").textContent = d.state !== "done" && d.state !== "needs_check" ? "This video is still being edited." : (lines[state] || "");
+  $("status").classList.remove("error");
+  const canApprove = state === "draft" && d.video && showing === "current";
+  $("approve").hidden = !canApprove;
+  $("approve").textContent = d.video ? `Approve v${d.video.render_no}` : "Approve";
+  const dl = $("download");
+  dl.hidden = !(d.video && d.video.download && state !== "draft");
+  if (!dl.hidden) dl.href = d.video.download;
+
+  // Notes
+  const box = $("notes"); box.replaceChildren();
+  if (!d.comments.length) {
+    const p = document.createElement("div"); p.className = "hint";
+    p.textContent = "No notes yet. Pause the video where something should change and tap Add a note.";
+    box.append(p);
+  }
+  for (const c of d.comments) {
+    const n = document.createElement("div"); n.className = "note" + (c.resolved_at ? " done" : "");
+    const head = document.createElement("div"); head.className = "row";
+    const t = document.createElement("button"); t.className = "t"; t.textContent = clock(c.at_s);
+    t.setAttribute("aria-label", `Go to ${clock(c.at_s)}`);
+    t.onclick = () => { if (showing !== "current" && d.video && c.render_no === d.video.render_no) { showing = "current"; setVideo(); render(); }
+                        const vid = $("video"); vid.currentTime = c.at_s; vid.pause(); };
+    const who = document.createElement("span"); who.className = "who";
+    who.textContent = [c.source === "studio" ? "Genosis" : (c.author || "You"), `v${c.render_no}`, c.resolved_at ? "fixed" : ""].filter(Boolean).join(" · ");
+    head.append(t, who);
+    const body = document.createElement("div"); body.textContent = c.body;
+    n.append(head, body); box.append(n);
+  }
+
+  // Caption
+  $("captionSec").hidden = !d.caption;
+  $("caption").textContent = d.caption || "";
+
+  // Posted
+  $("postSec").hidden = !(state === "approved" || state === "delivered" || state === "posted");
+  for (const p of PLATFORMS) { const i = $(`u_${p}`); if (!i.value && d.posted_urls[p]) i.value = d.posted_urls[p]; }
+  $("posted").textContent = state === "posted" ? "Update links" : "Mark as posted";
+}
+
+let lastSrcKey = "";
+function setVideo() { lastSrcKey = ""; setVideoOnce(); }
+function setVideoOnce() {
+  const d = data, vid = $("video"), item = showing === "previous" && d.previous ? d.previous : d.video;
+  const key = item ? `${showing}:${item.render_no}` : "none";
+  if (key === lastSrcKey) return;
+  lastSrcKey = key;
+  if (!item || !item.url) {
+    vid.removeAttribute("src"); vid.load(); vid.hidden = true;
+    $("novideo").hidden = false;
+    $("novideo").textContent = "The video is not up yet. You will get a message when it is.";
+    $("noteBtn").disabled = true;
+    return;
+  }
+  vid.hidden = false; $("novideo").hidden = true;
+  vid.src = item.url; vid.load();
+  $("noteBtn").disabled = showing !== "current";
+}
+
+async function load() {
+  if (!token) return fail("This link is missing its key. Open the link exactly as it was sent to you.");
+  try {
+    data = await call({ action: "view" });
+    render();
+    // Video URLs last an hour: refresh them a little before.
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(async () => {
+      const vid = $("video"), at = vid.currentTime, paused = vid.paused;
+      try { data = await call({ action: "view" }); lastSrcKey = ""; render(); vid.currentTime = at; if (!paused) vid.play(); } catch (_) {}
+    }, Math.max(60, (data.expires_in_s || 3600) - 300) * 1000);
+  } catch (e) { fail(e.message); }
+}
+
+$("video").addEventListener("timeupdate", () => {
+  const at = clock($("video").currentTime);
+  $("noteBtn").textContent = `Add a note at ${at}`;
+});
+$("noteBtn").onclick = () => {
+  const vid = $("video"); vid.pause();
+  $("noteForm").hidden = false; $("noteForm").dataset.at = String(vid.currentTime);
+  $("noteLabel").textContent = `Note at ${clock(vid.currentTime)}`;
+  $("author").value = localStorage.getItem("genosis_author") || "";
+  $("noteBody").focus();
+};
+$("noteCancel").onclick = () => { $("noteForm").hidden = true; $("noteBody").value = ""; };
+$("noteSave").onclick = async () => {
+  const body = $("noteBody").value.trim();
+  if (!body) return toast("Write the note first");
+  const author = $("author").value.trim();
+  localStorage.setItem("genosis_author", author);
+  $("noteSave").disabled = true;
+  try {
+    data = await call({ action: "comment", at_s: Number($("noteForm").dataset.at || 0), body, author });
+    $("noteForm").hidden = true; $("noteBody").value = ""; render(); toast("Note sent");
+  } catch (e) { toast(e.message); } finally { $("noteSave").disabled = false; }
+};
+$("approve").onclick = async () => {
+  if (!data.video) return;
+  if (!confirm(`Approve v${data.video.render_no}? Genosis will treat this version as final.`)) return;
+  $("approve").disabled = true;
+  try { data = await call({ action: "approve", render_no: data.video.render_no }); render(); toast("Approved"); }
+  catch (e) { toast(e.message); if (/newer version/.test(e.message)) load(); }
+  finally { $("approve").disabled = false; }
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(data.caption || ""); toast("Caption copied"); }
+  catch (_) { toast("Select the caption and copy it"); }
+};
+$("posted").onclick = async () => {
+  const urls = {};
+  for (const p of PLATFORMS) { const v = $(`u_${p}`).value.trim(); if (v) urls[p] = v; }
+  for (const v of Object.values(urls)) if (!v.startsWith("https://")) return toast("Links start with https://");
+  $("posted").disabled = true;
+  try { data = await call({ action: "posted", urls }); render(); toast("Saved"); }
+  catch (e) { toast(e.message); } finally { $("posted").disabled = false; }
+};
+window.addEventListener("hashchange", () => location.reload());
+load();
+</script>
+</body>
+</html>
