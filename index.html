@@ -68,6 +68,14 @@
   /* forms */
   input, textarea, select { width:100%; background:var(--surface); color:var(--ink); border:1px solid var(--line2); border-radius:var(--rs);
     padding:12px 14px; font:inherit; font-size:16px; }
+  input[type=radio], input[type=checkbox] { -webkit-appearance:none; appearance:none; width:22px; height:22px; min-width:22px; padding:0; margin:1px 0 0;
+    border:2px solid var(--line2); background:var(--surface); flex:none; display:inline-grid; place-content:center; cursor:pointer; }
+  input[type=radio] { border-radius:50%; }
+  input[type=checkbox] { border-radius:6px; }
+  input[type=radio]:checked { border-color:var(--accent); background:radial-gradient(circle, var(--accent) 0 5px, var(--surface) 5.5px); }
+  input[type=checkbox]:checked { border-color:var(--accent); background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
+  input[type=radio]:focus, input[type=checkbox]:focus { outline:0; }
+  input[type=radio]:focus-visible, input[type=checkbox]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   input:focus, textarea:focus, select:focus { outline:2px solid var(--accent); outline-offset:0; border-color:var(--accent); }
   textarea { min-height:96px; resize:vertical; }
   label { display:block; font-size:15px; font-weight:600; margin:var(--s4) 0 var(--s2); }
@@ -253,14 +261,19 @@
   details.more > summary::after { content:"+"; font-size:20px; color:var(--sec); }
   details.more[open] > summary::after { content:"−"; }
   details.more > .doc { padding:0 var(--s4) var(--s2); }
+  details.consentbox { border:0; background:none; margin-top:var(--s3); }
+  details.consentbox > summary { padding:0; min-height:44px; font-weight:400; color:var(--sec); align-items:flex-start; gap:var(--s2); }
+  details.consentbox > summary::after { content:"Details"; font-size:13px; color:var(--accent); font-weight:600; white-space:nowrap; padding-top:2px; }
+  details.consentbox[open] > summary::after { content:"Hide"; }
+  details.consentbox > .doc { padding:0; }
   .check { display:flex; gap:var(--s3); align-items:flex-start; margin:var(--s4) 0 0; font-size:15px; font-weight:400; line-height:22px; }
-  .check input { width:22px; height:22px; flex:none; margin-top:1px; accent-color:var(--accent); }
+  .check input { margin-top:1px; }
   .check .consent { display:block; font-size:14px; color:var(--sec); margin-top:var(--s1); }
   .banner { background:var(--warnSoft); color:var(--warn); border-radius:var(--rs); padding:var(--s3) var(--s4); font-size:15px; margin:var(--s3) 0; }
   label.opt { display:flex; gap:var(--s3); align-items:flex-start; border:1px solid var(--line2); border-radius:var(--rs); padding:var(--s4); margin:0 0 var(--s2);
     cursor:pointer; font-size:16px; font-weight:400; background:var(--surface); }
   label.opt.on { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
-  .opt input { width:22px; height:22px; flex:none; margin-top:1px; accent-color:var(--accent); }
+  .opt input { margin-top:1px; }
   .opt b { display:block; font-weight:600; }
   .opt .small { color:var(--sec); }
   .lock { background:var(--raised); border-radius:var(--rs); padding:var(--s3) var(--s4); font-size:15px; }
@@ -1050,8 +1063,7 @@ function renderHome() {
   const setup = !!(J && PRE_PAY.includes(J.booking.stage));
 
   if (setup) {
-    hero.append(heroText(J.booking.stage === "payment" ? "Reserve your shoot" : "Welcome to Genosis",
-      J.booking.stage === "payment" ? "One step left before you choose your dates." : "A few quick steps, then you choose your shoot dates."));
+    hero.append(heroText(J.booking.stage === "payment" ? "Reserve your shoot" : J.booking.stage === "agreement" ? "Review and sign" : "Welcome to Genosis"));
   } else if (review.length) {
     heroIsVideos = true;
     const shootDays = [...new Set(review.map((v) => v.shoot_date).filter(Boolean))];
@@ -1090,7 +1102,7 @@ function renderHome() {
     const first = !h.videos.length && !h.shoots.past.length && !h.shoots.requests.some((r) => r.status === "confirmed");
     hero.append(heroText(first ? "Plan your first shoot" : "Plan your next shoot", "Pick a preferred date and an optional backup."));
     hero.append(heroBtn("Choose dates", () => startPicking()));
-    if (first) {
+    if (first && !J) {
       const ol = el("ol", "howto"); ol.setAttribute("aria-label", "How it works");
       [["Choose dates", "a preferred day and a backup"], ["We confirm", "the day and the start time"], ["Review your edits", "right here, then post"]].forEach(([b, s], i) => {
         const li = el("li"); li.append(el("span", "n", String(i + 1))); const t = el("span"); t.append(el("b", "", b), document.createTextNode(` · ${s}`)); li.append(t); ol.append(li);
@@ -1742,7 +1754,7 @@ $("editDetails").onclick = () => {
 const MSG = { balance_due: "Balance due (portal link)", balance_failed: "Balance charge failed", payment_failed: "Payment failed",
   payment_refunded: "Refund", payment_disputed: "Dispute opened" };
 const NEXT = { edit_complete: "Charged to your saved payment method when your edit is complete", before_download: "Due before you download your videos",
-  before_shoot: "Due the day before your shoot", before_shoot_auto: "Charged to your saved payment method the day before your shoot",
+  before_shoot: "Due the day before your shoot", before_shoot_auto: "Charged automatically the day before your shoot",
   now: "Due now", processing: "Bank payment processing" };
 function nextLabel(n) {
   const k = n.when === "before_shoot" && n.auto ? "before_shoot_auto" : n.when;
@@ -1827,19 +1839,28 @@ function drawShotPlans(card, J) {
 function drawDetails(card, J, onDone) {
   const o = J.onboarding || {};
   card.replaceChildren();
-  if (!onDone) card.append(el("h2", "", "Your details"), el("p", "small sec", "A few details so we plan the right shoot. You can edit them anytime."));
-  for (const [k, label, max, ph, ac] of DETAILS) {
-    const l = el("label", "", label + (J.onboarding_required.includes(k) ? "" : " (optional)")); l.htmlFor = `ob_${k}`;
+  if (!onDone) card.append(el("h2", "", "A few details"), el("p", "small sec", "So we plan the right shoot. You can change them later."));
+  const req = new Set(J.onboarding_required || []);
+  const field = (k, label, max, ph, ac, box) => {
+    const l = el("label", "", label); l.htmlFor = `ob_${k}`;
     const i = ONE_LINE.has(k) || max <= 120 ? el("input") : el("textarea"); i.id = `ob_${k}`; i.maxLength = max; i.value = o[k] || "";
     if (ph) i.placeholder = ph; if (ac) i.autocomplete = ac;
     if (k === "instagram") { i.autocapitalize = "none"; i.spellcheck = false; }
-    card.append(l, i);
-  }
+    if (i.tagName === "TEXTAREA") i.rows = 2;
+    box.append(l, i);
+  };
+  for (const d of DETAILS) if (req.has(d[0])) field(...d, card);
+  const more = el("details", "more mt4"); const ms = el("summary", "", "More about your clinic (optional)"); const mb = el("div", "doc");
+  for (const d of DETAILS) if (!req.has(d[0])) field(...d, mb);
+  more.append(ms, mb); if (onDone || DETAILS.some((d) => !req.has(d[0]) && o[d[0]])) more.open = true;
+  card.append(more);
   const row = el("div", "row mt5");
-  const save = el("button", "primary", onDone ? "Save details" : "Save and continue");
+  const save = el("button", "primary" + (onDone ? "" : " block"), onDone ? "Save details" : "Continue");
   save.onclick = async () => {
     const body = { action: "onboarding_save", complete: true };
     for (const [k] of DETAILS) body[k] = $(`ob_${k}`).value.trim();
+    const missing = DETAILS.filter(([k]) => req.has(k) && !body[k]);
+    if (missing.length) { toast(`Please fill in ${missing.map((m) => m[1].toLowerCase()).join(", ")}.`); $(`ob_${missing[0][0]}`).focus(); return; }
     save.disabled = true;
     try { H.journey = await call(body); toast("Saved"); if (onDone) onDone(); else { renderAll(); window.scrollTo(0, 0); } } catch (e) { toast(e.message); } finally { save.disabled = false; }
   };
@@ -1918,28 +1939,35 @@ function drawPay(card, J) {
   if (!P.ready || !J.payments_ready) { card.append(el("p", "small sec", "Online payment opens shortly. Genosis will let you know.")); return; }
   payChoice = P.chosen && !P.locked ? (payChoice || P.chosen) : (payChoice || P.selected);
   if (!P.options.some((o) => o.key === payChoice)) payChoice = P.options[0]?.key || null;
+  // Two choices only. With a saved-card consent published, the deposit choice includes the automatic balance charge,
+  // so the owner never has to decide twice (Brian 2026-12-12: fewer choices). The consent text is one tap away.
+  const beforeShoot = (J.booking.package || {}).balance_due === "before_shoot", auto = !!P.autopay;
   const opts = el("div", "mt3"); opts.setAttribute("role", "radiogroup"); opts.setAttribute("aria-label", "How would you like to pay?");
   for (const o of P.options) {
     const row = el("label", "opt" + (payChoice === o.key ? " on" : ""));
     const r = el("input"); r.type = "radio"; r.name = "payopt"; r.checked = payChoice === o.key;
     r.onchange = () => { payChoice = o.key; card.replaceChildren(); drawPay(card, J); document.querySelector('input[name="payopt"]:checked')?.focus(); };
     const txt = el("div", "grow");
-    if (o.key === "split") txt.append(el("b", "", "Deposit today, balance later"), el("span", "small", `${money(o.today)} today · ${money(o.later)} ${(J.booking.package || {}).balance_due === "before_shoot" ? "the day before your shoot" : "before delivery"}`));
-    else {
-      txt.append(el("b", "", "Pay in full"), el("span", "small", `${money(o.today)} today, nothing more to pay`));
+    if (o.key === "split") {
+      const when = beforeShoot ? "the day before your shoot" : "before delivery";
+      txt.append(el("b", "", `${money(o.today)} deposit today`),
+        el("span", "small", auto ? `${money(o.later)} charged automatically ${when}` : `${money(o.later)} due ${when}`));
+    } else {
+      txt.append(el("b", "", `Pay ${money(o.today)} in full`), el("span", "small", "Nothing to pay later"));
       if (P.full_benefit) txt.append(el("div", "small", P.full_benefit));
     }
     row.append(r, txt); opts.append(row);
   }
   card.append(opts);
-  let saveCb = null;
-  if (payChoice === "split" && P.autopay) {
-    const chk = el("label", "check"); saveCb = el("input"); saveCb.type = "checkbox"; saveCb.id = "saveCard";
-    const lines = String(P.autopay.body || "").split("\n"), head = lines[0].startsWith("# ") ? lines.shift().slice(2) : P.autopay.title;
-    const t = el("span"); t.append(el("b", "", head || ""), el("span", "consent", lines.join("\n").trim()));
-    chk.append(saveCb, t); card.append(chk);
+  const saveCard = payChoice === "split" && auto;
+  if (saveCard) {
+    const opt0 = P.options.find((o) => o.key === "split");
+    const c = el("details", "more mt3 consentbox");
+    const sm0 = el("summary"); sm0.append(el("span", "small", `By paying, you agree we save your payment method and charge the ${money(opt0.later)} balance once, ${beforeShoot ? "the day before your shoot" : "before delivery"}.`));
+    const body0 = String(P.autopay.body || "").split("\n"); if (body0[0].startsWith("# ")) body0.shift();
+    const cd = el("div", "doc small"); renderMd(cd, body0.join("\n").trim()); c.append(sm0, cd); card.append(c);
   }
-  const terms = el("details", "more mt4"); const sm = el("summary", "", P.terms.title || "Payment terms");
+  const terms = el("details", "more mt3"); const sm = el("summary", "", "Cancellation and refunds");
   const td = el("div", "doc"); renderMd(td, stripTitle(P.terms.body)); terms.append(sm, td); card.append(terms);
   const opt = P.options.find((o) => o.key === payChoice);
   const g = el("button", "primary block mt4", `Pay ${money(opt.today)}`);
@@ -1947,22 +1975,26 @@ function drawPay(card, J) {
     g.disabled = true;
     try {
       const body = { action: "checkout", booking_id: b.id, kind: "deposit", option: payChoice };
-      if (saveCb && saveCb.checked) Object.assign(body, { save_card: true, autopay_template_id: P.autopay.id });
+      if (saveCard) Object.assign(body, { save_card: true, autopay_template_id: P.autopay.id });
       const r = await call(body);
       location.href = r.url;
     } catch (e) { toast(e.message); g.disabled = false; }
   };
-  card.append(g, el("div", "small sec center mt2", "Card, Apple Pay or US bank account. Card details stay with Stripe."));
+  card.append(g, el("div", "small sec center mt2", "Card, Apple Pay or US bank account, on Stripe."));
 }
 
 function drawBalance(card, J) {
   const B = J.balance;
   if (!B || B.cents <= 0) return;
-  card.append(el("h2", "", `Balance ${money(B.cents)}`));
-  if (B.next) card.append(el("div", "small sec", nextLabel(B.next)));
-  if (B.lock) card.append(el("div", "small sec mt1", "Your videos stay open for review and notes. Downloads open once the balance is paid."));
-  if (B.can_pay) {
-    const g = el("button", "primary mt3", `Pay ${money(B.cents)}`);
+  const n = B.next, auto = !!(n && n.auto);
+  const soon = !!(n && n.on && daysUntil(n.on) <= 3) || !!(n && (n.when === "now" || n.when === "before_download"));
+  const line = el("div", "row between");
+  line.append(el("h2", "", `Balance ${money(B.cents)}`));
+  card.append(line, el("div", "small sec", n ? nextLabel(n) : ""));
+  if (B.lock && J.videos && J.videos.length) card.append(el("div", "small sec mt1", "Downloads open once the balance is paid."));
+  // Automatic charge on file: nothing to do. Otherwise the button shows when it's due (or as a quiet option before).
+  if (B.can_pay && !auto) {
+    const g = el("button", soon ? "primary mt3" : "sm mt3", `Pay ${money(B.cents)}${soon ? "" : " now"}`);
     g.onclick = async () => {
       g.disabled = true;
       try { const r = await call({ action: "checkout", booking_id: J.booking.id, kind: "balance" }); location.href = r.url; }
