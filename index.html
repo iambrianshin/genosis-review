@@ -1704,14 +1704,15 @@ async function loadBilling() {
     if (!r.bookings.length && !r.payments.length) list.append(el("div", "empty", "No payments yet."));
     for (const bk of r.bookings) {
       const it = el("div", "item stack"); const left = el("div", "grow");
-      left.append(el("div", "", `${bk.package} · ${bk.option === "full" ? "Paid in full" : bk.option === "split" ? "Deposit + balance" : "Not chosen yet"}`),
+      // "Paid in full" only once the money is in (an abandoned full-payment page used to show it with $0 paid).
+      left.append(el("div", "", `${bk.package} · ${bk.cents <= 0 && bk.paid_cents > 0 ? "Paid in full" : bk.option === "full" ? "Pay in full" : bk.option === "split" ? "Deposit + balance" : "Not chosen yet"}`),
         el("div", "small sec", `Paid ${money(bk.paid_cents)} · Remaining ${money(bk.cents)}`),
         el("div", "small sec", bk.next ? `${money(bk.next.amount_cents)} · ${nextLabel(bk.next)}` : "Nothing more to pay"));
       it.append(left); list.append(it);
     }
     for (const p of r.payments) {
       const it = el("div", "item"); const left = el("div", "grow");
-      const what = { deposit: "Deposit", full: "Paid in full", balance: "Balance", other: "Payment" }[p.kind] || p.kind;
+      const what = { deposit: "Deposit", full: "Full payment", balance: "Balance", other: "Payment" }[p.kind] || p.kind;
       left.append(el("div", "", `${what} ${money(p.amount_cents)}${p.refunded_cents ? ` (refunded ${money(p.refunded_cents)})` : ""}`),
         el("div", "small sec", [p.paid_at ? short(p.paid_at.slice(0, 10)) : short(p.created_at.slice(0, 10)), p.status, p.automatic ? "automatic" : "", p.payment_method_type === "us_bank_account" ? "bank" : p.payment_method_type].filter(Boolean).join(" · ")));
       it.append(left);
@@ -1752,7 +1753,7 @@ $("editDetails").onclick = () => {
 
 // ---------- journey: Details -> Sign -> Pay (Home, before the first dates) ----------
 const MSG = { balance_due: "Balance due (portal link)", balance_failed: "Balance charge failed", payment_failed: "Payment failed",
-  payment_refunded: "Refund", payment_disputed: "Dispute opened" };
+  payment_refunded: "Refund", payment_disputed: "Dispute opened", payment_overpaid: "Paid twice: refund the extra" };
 const NEXT = { edit_complete: "Charged to your saved payment method when your edit is complete", before_download: "Due before you download your videos",
   before_shoot: "Due the day before your shoot", before_shoot_auto: "Charged automatically the day before your shoot",
   now: "Due now", processing: "Bank payment processing" };
@@ -1760,7 +1761,7 @@ function nextLabel(n) {
   const k = n.when === "before_shoot" && n.auto ? "before_shoot_auto" : n.when;
   return (NEXT[k] || "") + (n.on ? ` (${fmtDay(n.on)})` : "");
 }
-let payChoice = null;
+let payChoice = null, autopayOn = false; // the autopay box starts unticked (2026-12-13)
 const DETAILS = [["owner_name", "Your name", 80, "", "name"], ["shoot_address", "Shoot address", 300, "Street, city, ZIP", "street-address"],
   ["instagram", "Instagram", 80, "@yourclinic", ""], ["treatments", "Main treatments", 500, "E.g. Botox, Morpheus8, Hydrafacial", ""],
   ["services_to_film", "Services you'd like filmed", 500, "The 2 or 3 treatments you most want to grow", ""],
@@ -1939,9 +1940,9 @@ function drawPay(card, J) {
   if (!P.ready || !J.payments_ready) { card.append(el("p", "small sec", "Online payment opens shortly. Genosis will let you know.")); return; }
   payChoice = P.chosen && !P.locked ? (payChoice || P.chosen) : (payChoice || P.selected);
   if (!P.options.some((o) => o.key === payChoice)) payChoice = P.options[0]?.key || null;
-  // Two choices only. With a saved-card consent published, the deposit choice includes the automatic balance charge,
-  // so the owner never has to decide twice (Brian 2026-12-12: fewer choices). The consent text is one tap away.
-  const beforeShoot = (J.booking.package || {}).balance_due === "before_shoot", auto = !!P.autopay;
+  // Two choices. The automatic balance charge is a separate box under the deposit choice, unticked until the owner
+  // ticks it (2026-12-13 audit: paying the deposit must not be the consent). The full text is one tap away.
+  const beforeShoot = (J.booking.package || {}).balance_due === "before_shoot", auto = !!P.autopay && autopayOn;
   const opts = el("div", "mt3"); opts.setAttribute("role", "radiogroup"); opts.setAttribute("aria-label", "How would you like to pay?");
   for (const o of P.options) {
     const row = el("label", "opt" + (payChoice === o.key ? " on" : ""));
@@ -1960,10 +1961,11 @@ function drawPay(card, J) {
   }
   card.append(opts);
   const saveCard = payChoice === "split" && auto;
-  if (saveCard) {
-    const opt0 = P.options.find((o) => o.key === "split");
-    const c = el("details", "more mt3 consentbox");
-    const sm0 = el("summary"); sm0.append(el("span", "small", `By paying, you agree we save your payment method and charge the ${money(opt0.later)} balance once, ${beforeShoot ? "the day before your shoot" : "before delivery"}.`));
+  if (payChoice === "split" && P.autopay) {
+    const chk = el("label", "check mt3"); const cb = el("input"); cb.type = "checkbox"; cb.id = "saveCard"; cb.checked = autopayOn;
+    cb.onchange = () => { autopayOn = cb.checked; card.replaceChildren(); drawPay(card, J); $("saveCard")?.focus(); };
+    chk.append(cb, el("span", "small", P.autopay.label)); card.append(chk);
+    const c = el("details", "more consentbox"); const sm0 = el("summary", "", "Autopay terms");
     const body0 = String(P.autopay.body || "").split("\n"); if (body0[0].startsWith("# ")) body0.shift();
     const cd = el("div", "doc small"); renderMd(cd, body0.join("\n").trim()); c.append(sm0, cd); card.append(c);
   }
@@ -2091,7 +2093,7 @@ async function loadStudioBookings() {
       it.append(left);
       if (!bk.edit_completed_at && ["editing", "review", "approved"].includes(bk.stage)) {
         const b = el("button", "primary sm", "Edit complete");
-        b.onclick = async () => { if (await ask({ title: "Mark the edit complete?", body: bk.autopay_on ? `The balance (${money(bk.balance_cents)}) is charged to the saved method.` : "The clinic gets the balance to pay before download.", ok: "Mark complete" })) studioAct({ action: "edit_complete", booking_id: bk.id }); };
+        b.onclick = async () => { if (await ask({ title: "Mark the edit complete?", body: bk.autopay_on ? `The balance (${money(bk.balance_cents)}) is charged to the saved method when it's due, never earlier.` : "The clinic gets the balance to pay before download.", ok: "Mark complete" })) studioAct({ action: "edit_complete", booking_id: bk.id }); };
         it.append(b);
       }
       if (bk.edit_completed_at && bk.balance_cents > 0 && bk.autopay_on) {
