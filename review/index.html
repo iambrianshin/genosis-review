@@ -169,7 +169,11 @@ function render() {
   };
   $("status").textContent = d.state !== "done" && d.state !== "needs_check" ? "This video is still being edited." : (lines[state] || "");
   $("status").classList.remove("error");
-  const canApprove = state === "draft" && d.video && showing === "current";
+  // A newer version this link wasn't made for (2026-12-13): say so instead of "not up yet".
+  if (d.newer_version) $("status").textContent = d.consent_note;
+  if (d.video && d.consent_ok === false) $("status").textContent += ` ${d.consent_note}`;
+  if (d.video && state !== "draft" && d.balance_note) $("status").textContent += ` ${d.balance_note}.`;
+  const canApprove = state === "draft" && d.video && showing === "current" && d.consent_ok !== false;
   $("approve").hidden = !canApprove;
   $("approve").textContent = d.video ? `Approve v${d.video.render_no}` : "Approve";
   const dl = $("download");
