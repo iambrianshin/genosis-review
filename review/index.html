@@ -112,7 +112,11 @@ const FUNCTION_URL = "https://czgcgvnuwmnpbmyloiyu.supabase.co/functions/v1/revi
 const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook"];
 const $ = (id) => document.getElementById(id);
 const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
-let data = null, showing = "current", reloadTimer = null;
+let data = null, showing = "current", reloadTimer = null, refreshDue = 0, refreshFails = 0, closed = false;
+// Screen lifetime (2026-12-14, Codex review of 48f26a3): every answer is applied only to the screen that asked for it,
+// and only if nothing newer was applied since. Closing (withdrawn) starts a new screen, so a slow older answer can't
+// bring the video or the download back.
+let screenGen = 0, issued = 0, applied = 0, inflight = null;
 
 function clock(s) {
   s = Math.max(0, s || 0);
@@ -120,6 +124,7 @@ function clock(s) {
   return `${m}:${String(r).padStart(2, "0")}`;
 }
 function toast(msg) {
+  if (!msg) return;   // an answer for a screen that is gone
   const t = $("toast"); t.textContent = msg; t.classList.add("on");
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200);
 }
@@ -128,10 +133,40 @@ async function call(body) {
     body: JSON.stringify({ t: token, ...body }) });
   let j = {};
   try { j = await r.json(); } catch (_) {}
-  if (!r.ok) throw new Error(j.error || `Something went wrong (${r.status})`);
+  if (!r.ok) { const e = new Error(j.error || `Something went wrong (${r.status})`); e.status = r.status; throw e; }
   return j;
 }
+// The server said no to this link now (turned off, expired, video taken down): 4xx except "too many requests".
+const refused = (e) => e && e.status >= 400 && e.status < 500 && e.status !== 429;
+// call() for this screen: an answer (or refusal) that arrives after the screen closed or after a newer answer was
+// applied is dropped (thrown as a silent error: catch blocks toast "" which shows nothing).
+async function ask(body) {
+  const gen = screenGen, ticket = ++issued;
+  const stale = () => gen !== screenGen || closed || ticket <= applied;
+  const gone = () => Object.assign(new Error(""), { stale: true });
+  let j;
+  try { j = await call(body); }
+  catch (e) { if (stale()) throw gone(); if (e.status) applied = ticket; throw e; }
+  if (stale()) throw gone();
+  applied = ticket;
+  return j;
+}
+
+// This link was withdrawn while the page was open (2026-12-14): stop playing and refreshing, and take the video, its
+// poster, the notes and the download off the screen. Links already handed out still run out on their own (play 10 min,
+// download 15 min); the page stops showing and renewing them.
+function closeReview(msg) {
+  closed = true; screenGen++; clearTimeout(reloadTimer); dropPendingSrc(); data = null; lastSrcKey = "";
+  const vid = $("video"); vid.pause(); vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); vid.hidden = true;
+  $("novideo").hidden = false; $("novideo").textContent = "This video isn't available any more.";
+  $("versions").replaceChildren();
+  const dl = $("download"); dl.hidden = true; dl.removeAttribute("href");
+  $("notes").replaceChildren(); $("noteForm").hidden = true; $("noteBtn").disabled = true;
+  $("captionSec").hidden = true; $("postSec").hidden = true;
+  fail(msg || "This review link was turned off. Ask Genosis for a new one.");
+}
 function fail(msg) {
+  clearTimeout(reloadTimer);
   $("title").textContent = "Can't open this review";
   $("sub").textContent = "";
   $("status").textContent = msg;
@@ -212,42 +247,106 @@ function render() {
   $("caption").textContent = d.caption || "";
 
   // Posted
-  $("postSec").hidden = !(state === "approved" || state === "delivered" || state === "posted");
+  // After the clinic's own approval of this version only (2026-12-14: delivered/posted don't stand in for it).
+  $("postSec").hidden = d.owner_approved !== true;
   for (const p of PLATFORMS) { const i = $(`u_${p}`); if (!i.value && d.posted_urls[p]) i.value = d.posted_urls[p]; }
   $("posted").textContent = state === "posted" ? "Update links" : "Mark as posted";
 }
 
 let lastSrcKey = "";
 function setVideo() { lastSrcKey = ""; setVideoOnce(); }
+// Renewing the play link must not disturb the viewer (2026-12-14, Codex: a renewal restarted a paused video and
+// jumped back to where the request began). Same version on screen: keep the current link (it stays good for minutes)
+// and switch to the newest renewed one only a minute before the current one runs out (or at once if the player hits
+// an error), keeping the second and the pause/play state as they are AT the switch. Playing or paused, the viewer's
+// choice stands. A different version loads fresh from the start, carrying nothing over.
+let pendingSrc = null, pendingExpiresAt = 0, swapTimer = null, swapToken = 0, srcExpiresAt = 0;
+function dropPendingSrc() { pendingSrc = null; clearTimeout(swapTimer); swapTimer = null; swapToken++; }
+function renewSrc(url, lifeS) {
+  const vid = $("video");
+  if (!url || vid.getAttribute("src") === url) return;
+  pendingSrc = url; pendingExpiresAt = Date.now() + lifeS * 1000;
+  clearTimeout(swapTimer);
+  swapTimer = setTimeout(swapSrc, Math.max(0, srcExpiresAt - 60_000 - Date.now()));
+}
+function swapSrc() {
+  clearTimeout(swapTimer); swapTimer = null;
+  if (!pendingSrc || closed) return;
+  const vid = $("video"), url = pendingSrc, at = vid.currentTime, play = !vid.paused && !vid.ended, my = ++swapToken;
+  pendingSrc = null; srcExpiresAt = pendingExpiresAt;
+  vid.src = url;
+  vid.addEventListener("loadedmetadata", () => {
+    if (my !== swapToken || closed) return;     // a newer switch, a new version or a closed screen: leave it alone
+    if (at) vid.currentTime = at;
+    if (play) vid.play().catch(() => {});
+  }, { once: true });
+}
+// The current link failed (ran out while the tab slept, say): switch now if a renewed one is waiting.
+$("video").addEventListener("error", () => { if (pendingSrc) swapSrc(); });
 function setVideoOnce() {
   const d = data, vid = $("video"), item = showing === "previous" && d.previous ? d.previous : d.video;
   const key = item ? `${showing}:${item.render_no}` : "none";
-  if (key === lastSrcKey) return;
-  lastSrcKey = key;
+  if (key === lastSrcKey) { if (item && item.url) renewSrc(item.url, d.expires_in_s || 600); return; }
+  lastSrcKey = key; dropPendingSrc();
   if (!item || !item.url) {
-    vid.removeAttribute("src"); vid.load(); vid.hidden = true;
+    vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); vid.hidden = true;
     $("novideo").hidden = false;
     $("novideo").textContent = "The video is not up yet. You will get a message when it is.";
     $("noteBtn").disabled = true;
     return;
   }
   vid.hidden = false; $("novideo").hidden = true;
-  vid.src = item.url; vid.load();
+  vid.src = item.url; vid.load(); srcExpiresAt = Date.now() + (d.expires_in_s || 600) * 1000;
   $("noteBtn").disabled = showing !== "current";
 }
+
+// Play links last 10 minutes and download links 15 (2026-12-14): renew both well before the shorter one runs out, again
+// and again while the page is open, keeping the version on screen, the second and a note being typed.
+function scheduleRefresh(inSeconds) {
+  clearTimeout(reloadTimer);
+  if (closed) return;
+  refreshDue = Date.now() + inSeconds * 1000;
+  reloadTimer = setTimeout(refresh, inSeconds * 1000);
+}
+function nextRefreshIn(d) {
+  const life = Math.min(d.expires_in_s || 600, d.download_expires_in_s || Infinity);
+  return Math.max(30, life - Math.min(300, Math.floor(life / 2)));
+}
+// One renewal at a time: the timer, coming back to the tab and the network coming back share the one in flight.
+function refresh() {
+  if (closed || !data) return Promise.resolve();
+  if (!inflight) inflight = renewNow().finally(() => { inflight = null; });
+  return inflight;
+}
+async function renewNow() {
+  try {
+    data = await ask({ action: "view" });
+    refreshFails = 0;
+    render();     // same version: the link is renewed without touching playback (renewSrc); a new version loads fresh
+    scheduleRefresh(nextRefreshIn(data));
+  } catch (e) {
+    if (e.stale) return;
+    if (refused(e)) return closeReview(e.message);
+    // Offline for a moment or a server hiccup: keep what is on screen (its links may still be good) and try again soon.
+    refreshFails++;
+    scheduleRefresh(Math.min(120, 15 * refreshFails));
+  }
+}
+// A tab left in the background doesn't run its timers on time: catch up as soon as it is looked at again or the
+// network comes back.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && data && !closed && Date.now() >= refreshDue - 60_000) refresh();
+});
+window.addEventListener("online", () => { if (data && !closed && refreshFails) refresh(); });
 
 async function load() {
   if (!token) return fail("This link is missing its key. Open the link exactly as it was sent to you.");
   try {
-    data = await call({ action: "view" });
+    closed = false; screenGen++;
+    data = await ask({ action: "view" });
     render();
-    // Video URLs last an hour: refresh them a little before.
-    clearTimeout(reloadTimer);
-    reloadTimer = setTimeout(async () => {
-      const vid = $("video"), at = vid.currentTime, paused = vid.paused;
-      try { data = await call({ action: "view" }); lastSrcKey = ""; render(); vid.currentTime = at; if (!paused) vid.play(); } catch (_) {}
-    }, Math.max(60, (data.expires_in_s || 3600) - 300) * 1000);
-  } catch (e) { fail(e.message); }
+    scheduleRefresh(nextRefreshIn(data));
+  } catch (e) { if (e.stale) return; if (refused(e) && data) closeReview(e.message); else fail(e.message); }
 }
 
 $("video").addEventListener("timeupdate", () => {
@@ -269,16 +368,17 @@ $("noteSave").onclick = async () => {
   localStorage.setItem("genosis_author", author);
   $("noteSave").disabled = true;
   try {
-    data = await call({ action: "comment", at_s: Number($("noteForm").dataset.at || 0), body, author });
+    data = await ask({ action: "comment", at_s: Number($("noteForm").dataset.at || 0), body, author });
     $("noteForm").hidden = true; $("noteBody").value = ""; render(); toast("Note sent");
-  } catch (e) { toast(e.message); } finally { $("noteSave").disabled = false; }
+  } catch (e) { if (!e.stale && (e.status === 403 || e.status === 404)) return closeReview(e.message); toast(e.message); }
+  finally { $("noteSave").disabled = false; }
 };
 $("approve").onclick = async () => {
   if (!data.video) return;
   if (!confirm(`Approve v${data.video.render_no}? Genosis will treat this version as final.`)) return;
   $("approve").disabled = true;
-  try { data = await call({ action: "approve", render_no: data.video.render_no }); render(); toast("Approved"); }
-  catch (e) { toast(e.message); if (/newer version/.test(e.message)) load(); }
+  try { data = await ask({ action: "approve", render_no: data.video.render_no }); render(); toast("Approved"); }
+  catch (e) { if (e.stale) return; if (e.status === 403 || e.status === 404) return closeReview(e.message); toast(e.message); if (/newer version/.test(e.message)) load(); }
   finally { $("approve").disabled = false; }
 };
 $("copy").onclick = async () => {
@@ -290,8 +390,9 @@ $("posted").onclick = async () => {
   for (const p of PLATFORMS) { const v = $(`u_${p}`).value.trim(); if (v) urls[p] = v; }
   for (const v of Object.values(urls)) if (!v.startsWith("https://")) return toast("Links start with https://");
   $("posted").disabled = true;
-  try { data = await call({ action: "posted", urls }); render(); toast("Saved"); }
-  catch (e) { toast(e.message); } finally { $("posted").disabled = false; }
+  try { data = await ask({ action: "posted", urls }); render(); toast("Saved"); }
+  catch (e) { if (!e.stale && (e.status === 403 || e.status === 404)) return closeReview(e.message); toast(e.message); }
+  finally { $("posted").disabled = false; }
 };
 window.addEventListener("hashchange", () => location.reload());
 load();

@@ -915,7 +915,7 @@ function edition(v) { const m = /^(\d{4})-(\d{2})/.exec(v || ""); return m ? `${
 const TYPING = "input:not([type=checkbox]):not([type=radio]), textarea, select";
 document.addEventListener("focusin", (e) => { if (e.target.matches(TYPING)) document.body.classList.add("typing"); });
 document.addEventListener("focusout", () => setTimeout(() => { const a = document.activeElement; if (!a || !a.matches(TYPING)) document.body.classList.remove("typing"); }, 50));
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2800); }
+function toast(msg) { if (!msg) return; const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2800); }
 function clock(s) { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = Math.floor(s % 60); return `${m}:${String(r).padStart(2, "0")}`; }
 function stamp(s) { s = Math.max(0, Math.floor(s || 0)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }
 function fmtDay(d, opts = { weekday: "short", month: "short", day: "numeric" }) {
@@ -942,7 +942,7 @@ async function call(body) {
   let j = {};
   try { j = await r.json(); } catch (_) {}
   if (r.status === 401) { await sb.auth.signOut(); show("vSignin"); }
-  if (!r.ok) throw new Error(j.error || `Something went wrong (${r.status})`);
+  if (!r.ok) { const e = new Error(j.error || `Something went wrong (${r.status})`); e.status = r.status; throw e; }
   return j;
 }
 
@@ -1121,7 +1121,8 @@ function applyRoute(restore) {
   for (const b of document.querySelectorAll("nav.tabs button")) {
     if (b.dataset.tab === navKey) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   }
-  if (sec !== "tVideo") { const v = $("video"); if (!v.paused) v.pause(); }
+  // Leaving the video screen ends it: no more renewals, and answers still on their way are dropped (opened afresh next time).
+  if (sec !== "tVideo") { const v = $("video"); if (!v.paused) v.pause(); if (V) { newVideoScreen(); V = null; lastSrcKey = ""; } }
   if (sec === "tVideo" && arg && (!V || V.id !== arg)) openVideo(arg);
   if (sec === "tVideo") $("vBackLabel").textContent = cameIn() && history.state.from === "home" ? "Home" : "Videos";
   if (sec === "tAccSub") renderAccountSub(arg);
@@ -1418,25 +1419,104 @@ function renderVideosEmpty() {
   else box.append(p(`No videos yet. Questions? Email ${CONTACT}.`));
 }
 
+// Screen lifetime (2026-12-14, Codex review of 48f26a3): an answer is applied only to the video screen that asked for it
+// and only if nothing newer was applied since. Opening another video, leaving, or the video being taken down starts a
+// new screen, so a slow older answer can't bring a video, its download or its timers back.
+let videoGen = 0, vIssued = 0, vApplied = 0, vInflight = null;
+function newVideoScreen() { videoGen++; clearTimeout(reloadTimer); vInflight = null; dropPendingSrc(); }
+async function askVideo(body) {
+  const gen = videoGen, ticket = ++vIssued;
+  const stale = () => gen !== videoGen || !V || ticket <= vApplied;
+  const gone = () => Object.assign(new Error(""), { stale: true });
+  let j;
+  try { j = await call(body); }
+  catch (e) {
+    if (stale()) throw gone();
+    if (e.status) vApplied = ticket;
+    // The video is no longer this clinic's to see (taken down): same as a refused renewal.
+    if (e.status === 404 && body.action !== "version") { closeVideo(); throw gone(); }
+    throw e;
+  }
+  if (stale()) throw gone();
+  vApplied = ticket;
+  return j;
+}
+// A new answer for the same video keeps what the viewer chose on this screen (an earlier version opened from a note).
+// The share session stays the one this screen was opened in (2026-12-14, Brian): if Genosis took the video back and shared
+// the same version again meanwhile, an Approve from this screen is refused by the server and the page reopens the video.
+function takeVideo(next) {
+  if (V && next && V.id === next.id && V.older && showing === "older") next.older = V.older;
+  if (V && next && V.id === next.id && V.share_id && V.video && next.video && V.video.render_no === next.video.render_no) {
+    next.share_id = V.share_id;
+  }
+  V = next;
+}
+
 async function openVideo(id) {
+  newVideoScreen();
+  const gen = videoGen;
   try {
     const got = await call({ action: "video", job_id: id });
-    if (parseRoute().arg !== id) return;   // left while loading
+    if (parseRoute().arg !== id || gen !== videoGen) return;   // left (or opened another) while loading
     V = got;
     showing = "current"; lastSrcKey = "";
     $("revForm").hidden = true; $("noteForm").hidden = true; $("noteErr").textContent = "";
     for (const p of PLATFORMS) $(`u_${p}`).value = "";
     renderVideo();
-    clearTimeout(reloadTimer);
-    reloadTimer = setTimeout(refreshVideo, Math.max(60, (V.expires_in_s || 3600) - 300) * 1000);
-  } catch (e) { toast(e.message); go("videos", { replace: true }); }
+    scheduleVideoRefresh(nextRefreshIn(V));
+  } catch (e) { if (gen !== videoGen) return; toast(e.message); go("videos", { replace: true }); }
 }
-async function refreshVideo() {
-  if (!V || route.arg !== V.id) return;
-  const vid = $("video"), at = vid.currentTime, paused = vid.paused;
-  try { V = await call({ action: "video", job_id: V.id }); lastSrcKey = ""; renderVideo(); vid.currentTime = at; if (!paused) vid.play(); } catch (_) {}
-  reloadTimer = setTimeout(refreshVideo, Math.max(60, (V.expires_in_s || 3600) - 300) * 1000);
+// Play links last 10 minutes and download links 15 (2026-12-14): renew them well before the shorter one runs out, again
+// and again while the video is open, keeping the version on screen, the second and any note being typed.
+let refreshDue = 0, refreshFails = 0;
+function nextRefreshIn(d) {
+  const life = Math.min(d.expires_in_s || 600, d.download_expires_in_s || Infinity);
+  return Math.max(30, life - Math.min(300, Math.floor(life / 2)));
 }
+function scheduleVideoRefresh(inSeconds) {
+  clearTimeout(reloadTimer);
+  refreshDue = Date.now() + inSeconds * 1000;
+  reloadTimer = setTimeout(refreshVideo, inSeconds * 1000);
+}
+// The video was taken down while it was open (Genosis took its approval back): stop playing and refreshing, and take
+// the video, poster, notes and download buttons off the screen. Links already handed out still run out on their own
+// (play 10 min, download 15 min); the page stops showing and renewing them.
+function closeVideo(msg) {
+  newVideoScreen(); V = null; lastSrcKey = "";
+  const vid = $("video"); vid.pause(); vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); vid.hidden = true;
+  $("novideo").hidden = false; $("novideo").textContent = "This video isn't available right now.";
+  $("versions").replaceChildren(); $("versions").hidden = true;
+  for (const id of ["download", "downloadOrig", "share", "approve", "askChanges", "dlGroup", "noteForm", "revForm", "roundBox", "postSec", "revSec"]) $(id).hidden = true;
+  $("notes").replaceChildren(); $("notesSec").hidden = true; $("revList").replaceChildren(); $("draftList").replaceChildren();
+  $("decideText").textContent = msg || "This video isn't available right now. Genosis will share it again when it's ready.";
+  toast("This video was taken down for now.");
+  refreshHome();
+}
+// One renewal at a time: the timer, coming back to the tab and the network coming back share the one in flight.
+function refreshVideo() {
+  if (!V || route.arg !== V.id) return Promise.resolve();
+  if (!vInflight) { const mine = renewVideo().finally(() => { if (vInflight === mine) vInflight = null; }); vInflight = mine; }
+  return vInflight;
+}
+async function renewVideo() {
+  try {
+    takeVideo(await askVideo({ action: "video", job_id: V.id }));
+    refreshFails = 0;
+    renderVideo();   // same version: the link is renewed without touching playback (renewSrc); a new version loads fresh
+    scheduleVideoRefresh(nextRefreshIn(V));
+  } catch (e) {
+    if (e.stale) return;
+    if (e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) return closeVideo();
+    // Offline for a moment or a server hiccup: keep what is on screen and try again soon.
+    refreshFails++;
+    scheduleVideoRefresh(Math.min(120, 15 * refreshFails));
+  }
+}
+// A background tab doesn't run its timers on time: catch up when it's looked at again or the network comes back.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && V && route.arg === V.id && Date.now() >= refreshDue - 60_000) refreshVideo();
+});
+window.addEventListener("online", () => { if (V && route.arg === V.id && refreshFails) refreshVideo(); });
 async function refreshHome() { try { H = await call({ action: "home" }); renderAll(); } catch (_) {} }
 
 function renderVideo() {
@@ -1496,9 +1576,14 @@ function renderVideo() {
   $("dlLock").hidden = !lockNote; $("dlLock").textContent = lockNote || "";
   if (lockNote) $("decideText").textContent = $("decideText").textContent.replace(" Download it and post it when you're ready.", "");
   const unshared = !!d.video && d.shared_render_no !== d.video.render_no;
-  $("share").hidden = !(studio && unshared && onCurrent);
+  // Only the version Brian approved can be shared (2026-12-14 release policy; the server refuses anything else).
+  const approvedOnScreen = !!d.video && d.review_state !== "draft" && d.approved_render_no === d.video.render_no;
+  $("share").hidden = !(studio && unshared && onCurrent && approvedOnScreen);
   if (studio && d.video) $("share").textContent = `Share v${d.video.render_no} with clinic`;
-  if (studio && d.video && unshared) $("decideText").textContent = d.shared_render_no ? `The clinic still sees v${d.shared_render_no}.` : "Not shared with the clinic yet.";
+  if (studio && d.video && unshared) {
+    $("decideText").textContent = (d.shared_render_no ? `The clinic still sees v${d.shared_render_no}.` : "Not shared with the clinic yet.") +
+      (approvedOnScreen ? "" : ` Approve v${d.video.render_no} in the Studio app first.`);
+  }
   $("dlGroup").hidden = $("download").hidden && $("downloadOrig").hidden && $("share").hidden && $("dlLock").hidden;
 
   const rl = $("revList"); rl.replaceChildren();
@@ -1520,9 +1605,9 @@ function renderVideo() {
     n.append(head, el("div", "mt1", c.body)); box.append(n);
   }
   $("captionSec").hidden = !d.caption; $("caption").textContent = d.caption || "";
-  // Post links after the owner's own approval of this version (Brian's internal approval isn't enough; Codex R2).
-  $("postSec").hidden = isStudio() ? !["approved", "delivered", "posted"].includes(d.review_state)
-    : !(d.owner_approved === true || ["delivered", "posted"].includes(d.review_state));
+  // Post links after the owner's own approval of this version (Brian's internal approval isn't enough; Codex R2), for
+  // the studio too: delivered/posted don't stand in for it (2026-12-14 Codex G2/G3; the server refuses it).
+  $("postSec").hidden = d.owner_approved !== true;
   for (const p of PLATFORMS) { const i = $(`u_${p}`); if (!i.value && d.posted_urls[p]) i.value = d.posted_urls[p]; }
 }
 // A note opens the version it was left on, at its second (2026-12-13: before, it jumped to the same second of
@@ -1533,8 +1618,9 @@ async function openNote(c) {
   if (d.video && d.video.render_no === n) mode = "current";
   else if (d.previous && d.previous.render_no === n) mode = "previous";
   else {
-    try { d.older = await call({ action: "version", job_id: d.id, render_no: n }); mode = "older"; }
-    catch (e) { toast(`v${n} isn't available anymore. Showing the newest version.`); mode = "current"; }
+    try { d.older = await askVideo({ action: "version", job_id: d.id, render_no: n }); mode = "older"; }
+    catch (e) { if (e.stale || V !== d) return; toast(`v${n} isn't available anymore. Showing the newest version.`); mode = "current"; }
+    if (V !== d && V) V.older = d.older;   // a renewal landed meanwhile: keep the opened version on the new answer
   }
   // Its own version: its own second. Gone: the same beat in the newest version (server's now_at_s), else the start.
   const fallback = mode === "current" && d.video && n !== d.video.render_no;
@@ -1549,19 +1635,45 @@ function shownItem(d) {
   if (showing === "older" && d.older) return d.older;
   return d.video;
 }
+// Renewing the play link must not disturb the viewer (2026-12-14, Codex: a renewal restarted a paused video and
+// jumped back to where the request began). Same version on screen: keep the current link (good for minutes) and
+// switch to the newest renewed one only a minute before it runs out (or at once if the player hits an error), keeping
+// the second and the pause/play state as they are AT the switch. A different version loads fresh, nothing carried.
+let pendingSrc = null, pendingExpiresAt = 0, swapTimer = null, swapToken = 0, srcExpiresAt = 0;
+function dropPendingSrc() { pendingSrc = null; clearTimeout(swapTimer); swapTimer = null; swapToken++; }
+function renewSrc(url, lifeS) {
+  const vid = $("video");
+  if (!url || vid.getAttribute("src") === url) return;
+  pendingSrc = url; pendingExpiresAt = Date.now() + lifeS * 1000;
+  clearTimeout(swapTimer);
+  swapTimer = setTimeout(swapSrc, Math.max(0, srcExpiresAt - 60_000 - Date.now()));
+}
+function swapSrc() {
+  clearTimeout(swapTimer); swapTimer = null;
+  if (!pendingSrc || !V) return;
+  const vid = $("video"), url = pendingSrc, at = vid.currentTime, play = !vid.paused && !vid.ended, my = ++swapToken;
+  pendingSrc = null; srcExpiresAt = pendingExpiresAt;
+  vid.src = url;
+  vid.addEventListener("loadedmetadata", () => {
+    if (my !== swapToken || !V) return;   // a newer switch, a new version or a closed screen: leave it alone
+    if (at) vid.currentTime = at;
+    if (play) vid.play().catch(() => {});
+  }, { once: true });
+}
+$("video").addEventListener("error", () => { if (pendingSrc) swapSrc(); });
 function setVideoOnce() {
   const d = V, vid = $("video"), item = shownItem(d);
   const key = item ? `${d.id}:${showing}:${item.render_no}` : `${d.id}:none`;
-  if (key === lastSrcKey) return;
-  lastSrcKey = key;
+  if (key === lastSrcKey) { if (item && item.url) renewSrc(item.url, d.expires_in_s || 600); return; }
+  lastSrcKey = key; dropPendingSrc();
   if (!item || !item.url) {
-    vid.removeAttribute("src"); vid.load(); vid.hidden = true; $("novideo").hidden = false;
+    vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); vid.hidden = true; $("novideo").hidden = false;
     $("novideo").textContent = d.stage === "editing" ? "Still editing." : "The video isn't available right now.";
     return;
   }
   vid.hidden = false; $("novideo").hidden = true;
   if (d.poster) vid.poster = d.poster; else vid.removeAttribute("poster");
-  vid.src = item.url; vid.load();
+  vid.src = item.url; vid.load(); srcExpiresAt = Date.now() + (d.expires_in_s || 600) * 1000;
 }
 // The player takes the video's own shape (9:16, 4:5, 16:9): nothing is cropped.
 $("video").addEventListener("loadedmetadata", () => { const v = $("video"); if (v.videoWidth && v.videoHeight) v.style.setProperty("--ar", `${v.videoWidth} / ${v.videoHeight}`); });
@@ -1580,8 +1692,15 @@ function insertStamp(ta) {
 }
 $("noteStamp").onclick = () => insertStamp($("noteBody"));
 $("revStamp").onclick = () => insertStamp($("revBody"));
+// The note belongs to the version and second on screen when the composer opened (a renewal that brings a newer version
+// while typing doesn't move it).
+let composer = null;
+$("video").addEventListener("timeupdate", () => {
+  if (composer && V && shownItem(V) && shownItem(V).render_no === composer.render_no) composer.at = $("video").currentTime;
+});
 function openComposer() {
   const vid = $("video"); vid.pause();   // the spot stays where it was
+  composer = V && V.video ? { id: V.id, render_no: V.video.render_no, at: vid.currentTime } : null;
   const owner = !isStudio() && (V.review_state === "draft" || V.owner_can_change === true) && Array.isArray(V.drafts);
   if (owner) {
     $("noteForm").hidden = false; $("noteErr").textContent = "";
@@ -1607,7 +1726,7 @@ function renderRound(d, on) {
     const row = el("div", "note"); const head = el("div", "row");
     const t = el("button", "t", stamp(n.at_s)); t.type = "button"; t.setAttribute("aria-label", `Go to ${stamp(n.at_s)}`); t.onclick = () => { const v = $("video"); v.currentTime = n.at_s; v.pause(); };
     const del = el("button", "quiet danger sm", "Remove"); del.setAttribute("aria-label", `Remove the note at ${stamp(n.at_s)}`);
-    del.onclick = async () => { try { V = await call({ action: "draft_delete", job_id: d.id, id: n.id }); renderVideo(); } catch (e) { toast(e.message); } };
+    del.onclick = async () => { try { V = await askVideo({ action: "draft_delete", job_id: d.id, id: n.id }); renderVideo(); } catch (e) { toast(e.message); } };
     head.append(t, el("span", "grow"), del); row.append(head, el("div", "mt1", n.body)); list.append(row);
   }
   const n = d.drafts.length;
@@ -1627,7 +1746,7 @@ $("submitRound").onclick = async () => {
     ? { title: `Send ${plural(n, "note")}?`, body: "They go to Genosis together as your revision round for this video. You can't add more to this round after sending.", ok: "Send" }
     : { title: "Send as an extra request?", body: "Your included revision round is used. Genosis will confirm any cost before working on these.", ok: "Send" }))) return;
   $("submitRound").disabled = true;
-  try { V = await call({ action: "submit_revision", job_id: V.id, render_no: V.video.render_no }); renderVideo(); await offerNext("Sent. We'll get on it."); }
+  try { V = await askVideo({ action: "submit_revision", job_id: V.id, render_no: V.video.render_no }); renderVideo(); await offerNext("Sent. We'll get on it."); }
   catch (e) { toast(`${e.message} Your notes are saved.`); } finally { $("submitRound").disabled = false; }
 };
 $("noteSave").onclick = async () => {
@@ -1637,25 +1756,26 @@ $("noteSave").onclick = async () => {
   const owner = !isStudio() && (V.review_state === "draft" || V.owner_can_change === true) && Array.isArray(V.drafts);
   try {
     // The version on screen goes with the note, so a share that happened while watching can't move it to another version.
-    V = await call({ action: owner ? "draft_add" : "comment", job_id: V.id, render_no: V.video.render_no,
-      at_s: Number($("video").currentTime || 0), body });
-    $("noteForm").hidden = true; $("noteBody").value = ""; renderVideo();
+    const on = composer && composer.id === V.id ? composer : { render_no: V.video.render_no, at: $("video").currentTime };
+    takeVideo(await askVideo({ action: owner ? "draft_add" : "comment", job_id: V.id, render_no: on.render_no,
+      at_s: Number(on.at || 0), body }));
+    $("noteForm").hidden = true; $("noteBody").value = ""; composer = null; renderVideo();
     toast(owner ? "Note saved. Send your notes when you're done." : "Note added");
-  } catch (e) { $("noteErr").textContent = `${e.message} Your note is still here.`; }   // the draft text stays
+  } catch (e) { if (e.stale) return; $("noteErr").textContent = `${e.message} Your note is still here.`; }   // the draft text stays
   finally { $("noteSave").disabled = false; }
 };
 $("share").onclick = async () => {
   if (!V.video || !(await ask({ title: `Share v${V.video.render_no}?`, body: "The clinic sees this version right away.", ok: "Share" }))) return;
   $("share").disabled = true;
-  try { V = await call({ action: "share", job_id: V.id, render_no: V.video.render_no }); renderVideo(); toast("Shared"); refreshHome(); }
+  try { V = await askVideo({ action: "share", job_id: V.id, render_no: V.video.render_no }); renderVideo(); toast("Shared"); refreshHome(); }
   catch (e) { toast(e.message); } finally { $("share").disabled = false; }
 };
 $("approve").onclick = async () => {
   if (!V.video) return;
   if (!(await ask({ title: `Approve v${V.video.render_no}?`, body: "This version becomes final. Approving doesn't post it anywhere: you post it when you're ready.", ok: "Approve" }))) return;
   $("approve").disabled = true;
-  try { V = await call({ action: "approve", job_id: V.id, render_no: V.video.render_no }); renderVideo(); await offerNext("Approved. Thank you!"); }
-  catch (e) { toast(e.message); if (/newer version/.test(e.message)) openVideo(V.id); }
+  try { V = await askVideo({ action: "approve", job_id: V.id, render_no: V.video.render_no, share_id: V.share_id }); renderVideo(); await offerNext("Approved. Thank you!"); }
+  catch (e) { toast(e.message); if (V && /newer version|updated since you opened/.test(e.message)) openVideo(V.id); }
   finally { $("approve").disabled = false; }
 };
 for (const [btn, variant] of [["download", "ig"], ["downloadOrig", "original"]]) {
@@ -1681,7 +1801,7 @@ $("revCancel").onclick = () => { $("revForm").hidden = true; renderVideo(); };
 $("revSend").onclick = async () => {
   const body = $("revBody").value.trim(); if (!body) return toast("Tell us what to change");
   $("revSend").disabled = true;
-  try { V = await call({ action: "revision", job_id: V.id, render_no: V.video.render_no, body }); $("revForm").hidden = true; $("revBody").value = ""; renderVideo(); toast("Sent. We'll get on it."); refreshHome(); }
+  try { V = await askVideo({ action: "revision", job_id: V.id, render_no: V.video.render_no, body }); $("revForm").hidden = true; $("revBody").value = ""; renderVideo(); toast("Sent. We'll get on it."); refreshHome(); }
   catch (e) { toast(`${e.message} Your text is still here.`); } finally { $("revSend").disabled = false; }
 };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText(V.caption || ""); toast("Caption copied"); } catch (_) { toast("Select the caption and copy it"); } };
@@ -1690,7 +1810,7 @@ $("posted").onclick = async () => {
   for (const p of PLATFORMS) { const v = $(`u_${p}`).value.trim(); if (v) urls[p] = v; }
   for (const v of Object.values(urls)) if (!v.startsWith("https://")) return toast("Links start with https://");
   $("posted").disabled = true;
-  try { V = await call({ action: "posted", job_id: V.id, urls, ...(V.video ? { render_no: V.video.render_no } : {}) }); renderVideo(); toast("Saved"); refreshHome(); }
+  try { V = await askVideo({ action: "posted", job_id: V.id, urls, ...(V.video ? { render_no: V.video.render_no } : {}) }); renderVideo(); toast("Saved"); refreshHome(); }
   catch (e) { toast(e.message); } finally { $("posted").disabled = false; }
 };
 
@@ -2829,9 +2949,23 @@ function renderStudio() {
       it.append(dc);
     }
     const pv = el("button", "quiet sm", "Weekly preview");
+    // The preview opens in the tap itself (Safari blocks a window opened after waiting for the server), and the email
+    // is shown inside a sandboxed frame: it can't run anything or reach this signed-in page (2026-12-14 review; it was
+    // written straight into a same-origin window).
     pv.onclick = async () => {
-      try { const m = await call({ action: "weekly_preview", client_id: r.client_id }); const w = window.open("", "_blank"); if (w) { w.document.open(); w.document.write(m.html); w.document.close(); } }
-      catch (e) { toast(e.message); }
+      const w = window.open("", "_blank");
+      try {
+        const m = await call({ action: "weekly_preview", client_id: r.client_id });
+        if (!w) return toast("Allow pop-ups for this page to see the preview.");
+        w.document.title = "GENOSIS Weekly preview";
+        w.document.body.style.margin = "0";
+        const f = w.document.createElement("iframe");
+        f.setAttribute("sandbox", "allow-popups allow-popups-to-escape-sandbox");
+        f.setAttribute("title", "GENOSIS Weekly preview");
+        f.style.cssText = "border:0;width:100%;height:100vh;display:block";
+        f.srcdoc = '<base target="_blank">' + m.html;
+        w.document.body.append(f);
+      } catch (e) { if (w) w.close(); toast(e.message); }
     };
     it.append(pv);
     return it;
