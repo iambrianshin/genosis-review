@@ -160,9 +160,11 @@ function render() {
   setVideoOnce();
 
   // Status and actions
-  const state = d.review_state;
+  // Brian's internal approval is not the clinic's: until the owner approves this version, it waits for their review.
+  const state = d.review_state === "approved" && !d.owner_approved ? "draft" : d.review_state;
   const lines = {
-    draft: d.video ? "Waiting for your review. Watch it, leave notes at the exact second, or approve it." : "The video is not up yet.",
+    draft: d.video ? "Waiting for your review. Watch it, leave notes at the exact second, or approve it."
+      : d.checking ? "This version is still being checked. We'll have it ready soon." : "The video is not up yet.",
     approved: d.approved_by === "owner" ? `You approved v${d.approved_render_no}. Download it and post when ready.` : `Approved (v${d.approved_render_no}).`,
     delivered: `Delivered (v${d.approved_render_no}). Download it and post when ready.`,
     posted: "Posted. Thank you!",
@@ -192,7 +194,11 @@ function render() {
     const head = document.createElement("div"); head.className = "row";
     const t = document.createElement("button"); t.className = "t"; t.textContent = clock(c.at_s);
     t.setAttribute("aria-label", `Go to ${clock(c.at_s)}`);
-    t.onclick = () => { if (showing !== "current" && d.video && c.render_no === d.video.render_no) { showing = "current"; setVideo(); render(); }
+    // A note opens on the version it was left on; a note on a version this link doesn't carry is not sent to the
+    // same second of another version (that would be another scene).
+    const want = d.video && c.render_no === d.video.render_no ? "current" : d.previous && c.render_no === d.previous.render_no ? "previous" : null;
+    if (!want) { t.disabled = true; t.title = `Left on v${c.render_no}`; }
+    t.onclick = () => { if (!want) return; if (showing !== want) { showing = want; setVideo(); render(); }
                         const vid = $("video"); vid.currentTime = c.at_s; vid.pause(); };
     const who = document.createElement("span"); who.className = "who";
     who.textContent = [c.source === "studio" ? "Genosis" : (c.author || "You"), `v${c.render_no}`, c.resolved_at ? "fixed" : ""].filter(Boolean).join(" · ");
