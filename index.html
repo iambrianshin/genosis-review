@@ -258,6 +258,49 @@
   #wkBar { bottom:calc(var(--nav) + var(--safeB)); }
   @media (min-width:1024px) { #wkBar { bottom:0; } }
   body:has(#wkBar:not([hidden])) main.content { padding-bottom:calc(var(--nav) + 96px + var(--safeB)); }
+  /* Weekly V3 (2026-12-14): 9:16 cards; a few calm tones by rail instead of one green box; the hook leads; YouTube's own
+     cover only where YouTube serves it (linked, never copied); never a number we don't have. */
+  .wk-cover { aspect-ratio:9/16; justify-content:flex-start; gap:var(--s2); }
+  @media (min-width:900px) { .wk-cover { aspect-ratio:9/16; } }
+  .wk-cover .kind { min-height:0; letter-spacing:.08em; font-size:10.5px; line-height:14px; opacity:.85; }
+  .wk-cover .mid { margin-top:auto; gap:4px; }
+  .wk-cover .topic { font-size:11px; line-height:15px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; opacity:.82; -webkit-line-clamp:2; }
+  .wk-cover .hook { font-size:17px; line-height:22px; font-weight:650; letter-spacing:-.01em; opacity:1; -webkit-line-clamp:4; }
+  .wk-cover .foot { flex-wrap:wrap; row-gap:2px; padding-right:48px; }
+  .wk-cover .views { font-size:12px; line-height:16px; opacity:.85; font-variant-numeric:tabular-nums; }
+  .wk-cover.tone-forest { background:#1F3A33; } .wk-cover.tone-sage { background:#3B5447; } .wk-cover.tone-walnut { background:#4A3E33; }
+  .wk-cover.tone-mauve { background:#56444E; } .wk-cover.tone-ochre { background:#57482B; } .wk-cover.tone-slate { background:#36434F; }
+  .wk-cover.tone-clay { background:#663D31; } .wk-cover.tone-olive { background:#444737; } .wk-cover.tone-ink { background:#2D394B; }
+  .wk-cover.tone-stone { background:#57534B; }
+  .wk-cover.still { background:#111; }
+  .wk-cover.still img.bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
+  .wk-cover.still::after { content:""; position:absolute; inset:0; z-index:0; background:linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 45%, rgba(0,0,0,.78) 100%); }
+  .wk-cover.still > *:not(img) { position:relative; z-index:1; }
+  .wk-cover.still .play { position:absolute; }
+  .wk-sec h2 .num { display:inline-block; min-width:2.1em; color:var(--sec); font-variant-numeric:tabular-nums; font-weight:500; }
+  .wk-hi { font-size:20px; line-height:27px; font-weight:600; margin-top:var(--s3); }
+  .wk-why p { margin:0; }
+  .wk-dlg .acts .row2 { display:flex; gap:var(--s2); } .wk-dlg .acts .row2 > * { flex:1; }
+  .wk-num-details summary { color:var(--accent); font-weight:500; cursor:pointer; min-height:44px; display:flex; align-items:center; }
+  .rep-more summary { color:var(--accent); font-size:14px; cursor:pointer; min-height:44px; display:flex; align-items:center; }
+  /* Home: GENOSIS Weekly */
+  @media (min-width:900px) { #hWeekly .wk-rail > li { width:calc((100% - 2 * var(--pad) - 2 * var(--s3)) / 3); } }
+  .newtag { display:inline-block; margin-left:var(--s2); font-size:11px; line-height:16px; font-weight:700; letter-spacing:.06em; color:#fff; background:var(--accent); padding:1px 7px; border-radius:6px; vertical-align:middle; }
+  /* P1-B modes: view as owner (read-only) and the sales demo */
+  .modebar { position:sticky; top:0; z-index:60; padding:8px var(--pad); font-size:13px; line-height:18px; font-weight:600; text-align:center;
+    background:#1C2421; color:#F6F3EC; }
+  .modebar.demo { background:#6B4A3A; }
+  .modebar.ended { position:static; background:var(--warnSoft); color:var(--warn); }
+  .modebar .linkbtn { color:#F6F3EC; min-height:0; font-size:13px; }
+  .demopick { padding:var(--s6) var(--pad); max-width:560px; margin:0 auto; }
+  .democlinic { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; margin-top:var(--s3); padding:var(--s4);
+    text-align:left; border-radius:var(--r); }
+  .democlinic .nm { font-size:18px; line-height:24px; font-weight:650; }
+  /* Sample numbers say so where they are shown. */
+  .mode-demo #hDash > h2::after, .mode-demo #hAds > h2::after, .mode-demo #wkReport > h2::after {
+    content:"Sample data"; margin-left:8px; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+    color:#6B4A3A; background:#F1E6DE; padding:2px 7px; border-radius:6px; vertical-align:middle; }
+  .wk-sample { font-size:12px; color:var(--sec); text-align:center; margin-top:6px; }
   /* review screen */
   .backbar { display:flex; align-items:center; gap:var(--s2); margin:calc(-1 * var(--s2)) 0 var(--s2) calc(-1 * var(--s2)); }
   .backbar button { min-height:44px; padding:8px; border:0; background:none; color:var(--accent); font-weight:600; }
@@ -489,6 +532,7 @@
         <div id="jCard"></div>
       </div>
       <div class="group" id="hPay" hidden></div>
+      <div class="group" id="hWeekly" hidden></div>
       <div class="group" id="hLatest" hidden>
         <div class="row between"><h2 style="margin:0">Latest videos</h2><button type="button" class="quiet sm" id="hLatestAll">View all</button></div>
         <div class="rail" id="hLatestRail"></div>
@@ -808,6 +852,7 @@
   <section class="view" id="tStudio" hidden>
     <h1>Studio</h1>
     <p class="sec mt1">Everything clinics asked for, all clinics. Only Genosis sees this.</p>
+    <div class="group" id="stWeekly"><h2>Weekly operations</h2><div class="small sec">This week's research, publication and what clinics did with it. Only Genosis sees this.</div><div id="stWeeklyBody" class="mt3"><div class="skel" style="height:120px"></div></div></div>
     <div class="group"><h2>Content Day requests</h2><div class="small sec">From My Content Ideas. A request is not a booking until you book it.</div><div class="list" id="stContent"></div></div>
     <div class="group"><h2>Shoot days</h2><div class="list" id="stShoots"></div></div>
     <div class="group"><h2>Change requests</h2><div class="list" id="stRevs"></div></div>
@@ -821,7 +866,7 @@
       <label for="invName">Med spa name</label><input id="invName" maxlength="80">
       <label for="invEmail">Owner email</label><input id="invEmail" type="email" maxlength="200">
       <label for="invPkg">Package</label>
-      <select id="invPkg"><option value="content_day">Content Day — $997</option><option value="content_day_repeat">Content Day (repeat) — $1,250</option><option value="brand_film">Brand Film — custom</option></select>
+      <select id="invPkg"><option value="content_day">Content Day — $997</option><option value="content_day_repeat">Content Day (repeat) — $1,750</option><option value="content_day_founding">Content Day (Founding Partner) — $1,250</option><option value="brand_film">Brand Film — custom</option></select>
       <div id="invPriceRow" hidden><label for="invPrice">Brand Film price (USD)</label><input id="invPrice" inputmode="decimal" placeholder="3500">
         <label for="invPct">Up front for the split option (%)</label><input id="invPct" inputmode="numeric" placeholder="50"></div>
       <button class="primary mt4" id="invSend">Create invite</button>
@@ -870,9 +915,31 @@ const CONTACT = "hello@genosis.ai";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+// Three ways the page runs (P1-B, 2026-12-14):
+//   live  the owner (or Brian) signed in with Supabase, as always.
+//   view  Genosis "view as owner" from the app: a short read-only token (#viewas=…) for one clinic. No Supabase session,
+//         the token is kept for this tab only (sessionStorage) and the server refuses anything but reading.
+//   demo  Sales Demo inside the app: sample clinics answered by window.GENOSIS_DEMO_BACKEND in this page, no network.
+const DEMO = typeof window.GENOSIS_DEMO_BACKEND === "function";
+const VIEW_TOKEN = DEMO ? null : (() => {
+  const h = new URLSearchParams(location.hash.slice(1)), t = h.get("viewas");
+  if (t && /^vo1\.[A-Za-z0-9_-]{10,600}\.[A-Za-z0-9_-]{20,100}$/.test(t)) {
+    sessionStorage.setItem("genosis-view", t); h.delete("viewas");
+    history.replaceState(null, "", location.pathname + location.search + (h.toString() ? `#${h}` : "#/home"));
+  }
+  return sessionStorage.getItem("genosis-view");
+})();
+const MODE = DEMO ? "demo" : VIEW_TOKEN ? "view" : "live";
+const READ_ONLY = MODE === "view";
+const VIEW_ACTIONS = new Set(["me", "home", "video", "version", "journey", "billing", "weekly_list", "weekly_open", "ideas", "idea_open"]);
+// Outside "live" there is no Supabase session at all (and in the demo the library isn't even on the page).
+const noAuth = { getSession: async () => ({ data: { session: { access_token: MODE } } }), signOut: async () => {},
+  onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+  signInWithPassword: async () => ({ error: { message: "Not available here." } }), verifyOtp: async () => ({ error: { message: "Not available here." } }),
+  updateUser: async () => ({ error: { message: "Not available here." } }) };
+const sb = MODE === "live" ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "genosis-portal" },
-});
+}) : { auth: noAuth };
 
 let H = null;            // home data (null while loading)
 let HERR = null;         // last home error
@@ -929,6 +996,19 @@ function money(c) { return `$${(c / 100).toLocaleString("en-US", { minimumFracti
 function show(id) { for (const m of ["vSignin", "vSetpw", "vApp"]) $(m).hidden = m !== id; }
 
 async function call(body) {
+  if (MODE === "demo") return await demoCall(body);
+  if (READ_ONLY && !VIEW_ACTIONS.has(body.action)) {
+    toast("Read-only view: only the clinic owner can do this.");
+    throw Object.assign(new Error("Read-only view: only the clinic owner can do this."), { status: 403, readOnly: true });
+  }
+  if (MODE === "view") {
+    const r = await fetch(FUNCTION_URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${VIEW_TOKEN}`,
+      apikey: SUPABASE_ANON_KEY }, body: JSON.stringify(body) });
+    let j = {}; try { j = await r.json(); } catch (_) {}
+    if (r.status === 401) { sessionStorage.removeItem("genosis-view"); viewEnded(j.error); }
+    if (!r.ok) { const e = new Error(j.error || `Something went wrong (${r.status})`); e.status = r.status; throw e; }
+    return j;
+  }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { show("vSignin"); throw new Error("Please sign in."); }
   const r = await fetch(FUNCTION_URL, {
@@ -946,8 +1026,48 @@ async function call(body) {
   return j;
 }
 
+// The demo backend answers like the portal function (same shapes); errors come back as {status, error}.
+async function demoCall(body) {
+  const r = await window.GENOSIS_DEMO_BACKEND(clinicId && !["me"].includes(body.action) ? { client_id: clinicId, ...body } : body);
+  if (r.status >= 400) { const e = new Error(r.body.error || "Not available in the demo."); e.status = r.status; throw e; }
+  return r.body;
+}
+function viewEnded(msg) {
+  document.body.classList.add("view-ended");
+  const v = $("vApp"); if (v) v.hidden = true;
+  const b = $("modeBar"); if (b) { b.textContent = msg || "This view has ended. Open it again from the Genosis app."; b.classList.add("ended"); }
+}
+function demoPicker() {
+  show("vApp"); $("vApp").hidden = true;
+  const box = el("section", "demopick"); box.id = "demoPick";
+  box.append(el("p", "small sec", "GENOSIS · Sales demo"), el("h1", "", "Choose a sample clinic"),
+    el("p", "sec mt1", "Each one has its own videos, Weekly ideas, shoot dates and sample numbers. Nothing here is a real client."));
+  for (const c of window.GENOSIS_DEMO.clinics) {
+    const b = el("button", "democlinic"); b.type = "button";
+    b.append(el("span", "nm", c.name), el("span", "small sec", `${c.focus} · ${c.city}`));
+    b.onclick = () => { window.GENOSIS_DEMO.select(c.key); box.remove(); $("vApp").hidden = false; DEMO_PICKED = true; boot(); };
+    box.append(b);
+  }
+  document.body.append(box);
+}
+// A plain bar on top in view and demo modes (not dismissable): what this screen is.
+function modeBar() {
+  if (MODE === "live") return;
+  const b = el("div", `modebar ${MODE}`); b.id = "modeBar"; b.setAttribute("role", "status");
+  b.textContent = MODE === "view" ? "Genosis view · what the owner sees · read-only" : "Sales demo · sample clinic · sample data";
+  if (MODE === "demo") {
+    const sw = el("button", "linkbtn", "Switch clinic"); sw.type = "button"; sw.onclick = () => location.reload();   // fresh sample state
+    b.append(document.createTextNode(" · "), sw);
+  }
+  document.body.prepend(b); document.body.classList.add(`mode-${MODE}`);
+}
+
 // ---------- auth ----------
+let DEMO_PICKED = false;
 async function boot() {
+  if (!$("modeBar")) modeBar();
+  // Sales demo: pick a sample clinic first (all offline), then the owner portal as that clinic's owner sees it.
+  if (MODE === "demo") { if (!DEMO_PICKED) return demoPicker(); await start(); return; }
   const hash = new URLSearchParams(location.hash.slice(1));
   // "I want a video like this" from GENOSIS Weekly: remember which video (this browser only) and open it after sign-in.
   // Opening never saves anything: saving is a button on that screen. The id was in the #fragment, which no server sees.
@@ -1048,7 +1168,7 @@ async function start() {
     } else clinicId = null;
     if (STUDIO) renderStudio();
     await loadHome();
-    if (!isStudio()) { try { WL = await call({ action: "weekly_list" }); renderHeader(); } catch (_) { WL = null; } }
+    if (!isStudio()) { try { WL = await call({ action: "weekly_list" }); renderHeader(); renderHomeWeekly(); } catch (_) { WL = null; } }
     // Back to the page the email link asked for, if sign-in came in between (one day at most).
     try {
       const nx = JSON.parse(localStorage.getItem("genosis-next") || "null");
@@ -1070,10 +1190,13 @@ async function switchClinic(id) {
   clinicId = id; localStorage.setItem("genosis_portal_clinic", id);
   H = null; V = null; pick1 = pick2 = null; rescheduleId = null; sentReq = null; vFilter = "all";
   $("video").removeAttribute("src"); $("video").load(); lastSrcKey = "";
-  for (const b of ["vList", "hHero", "hLatestRail", "hTop", "jCard", "sSummary", "reqList"]) $(b).replaceChildren();
+  for (const b of ["vList", "hHero", "hLatestRail", "hTop", "jCard", "sSummary", "reqList", "hWeekly"]) $(b).replaceChildren();
+  // V3: the Weekly, saved ideas and the Home preview belong to the clinic too (they used to stay from the old one).
+  IDEAS = null; WL = null; WR = null; HOME_WR = null; $("hWeekly").hidden = true;
   renderAll();
   go(route.view === "studio" ? "studio" : "home", { replace: true });
   await loadHome();
+  if (!isStudio()) { try { WL = await call({ action: "weekly_list" }); renderHeader(); renderHomeWeekly(); } catch (_) { WL = null; } }
 }
 $("clinicBtn").onclick = async () => {
   const list = clinicChoices(); if (!list.length) return;
@@ -1226,6 +1349,41 @@ function tile(v, { overlay = false, meta = true } = {}) {
 }
 function heroText(h1, lead) { const f = document.createDocumentFragment(); f.append(el("h1", "", h1)); if (lead) f.append(el("p", "lead mt1", lead)); return f; }
 function heroBtn(label, fn, cls = "primary") { const b = el("button", `${cls} cta`, label); b.type = "button"; b.onclick = fn; return b; }
+
+// Home: GENOSIS Weekly (V3, 2026-12-14). Below anything the clinic has to do (review, sign, pay, shoot day), above its
+// own video list. The latest report's top 3 picks, a NEW tag until it is opened, one way into the whole Weekly. Peeking
+// here doesn't mark the report read. A clinic with no Weekly yet hears when the first one comes and what it is for.
+let HOME_WR = null;
+async function renderHomeWeekly() {
+  const g = $("hWeekly");
+  if (!WL || isStudio() || !H) { g.hidden = true; return; }
+  g.replaceChildren(); g.hidden = false;
+  const latest = (WL.reports || [])[0];
+  const h = el("h2", "", "GENOSIS Weekly");
+  if (!latest) {
+    g.append(h, el("p", "sec", "Your first GENOSIS Weekly arrives on a Tuesday: the standout med spa videos of the week, and ideas picked for your clinic. Save the ones you like and we'll plan your next shoot around them."));
+    return;
+  }
+  if (latest.unread) h.append(el("span", "newtag", "NEW"));
+  g.append(h, el("p", "sec", `${weekLabel(latest.week)} · This week's video ideas for your clinic`));
+  const ul = el("ul", "wk-rail"); ul.setAttribute("aria-label", "This week's top ideas"); g.append(ul);
+  const btn = el("button", "mt3 block", latest.unread ? "Explore This Week's Videos" : "Open This Week's Videos"); btn.type = "button";
+  if (latest.unread) btn.classList.add("primary");
+  btn.onclick = () => go(`ideas/w-${latest.week}`);
+  g.append(btn);
+  try {
+    if (!HOME_WR || HOME_WR.week !== latest.week) HOME_WR = await call({ action: "weekly_open", week: latest.week, peek: true });
+    if (IDEAS === null) { try { IDEAS = await call({ action: "ideas" }); } catch (_) { /* save still works */ } }
+    WK_SAVED = new Set([...(IDEAS ? IDEAS.ideas.map((i) => i.video_id) : []), ...(HOME_WR.picks || []).filter((p) => p.saved).map((p) => p.video_id)]);
+    for (const p of (HOME_WR.picks || []).slice(0, 3)) {
+      const li = wkCard({ ...p, week: latest.week, velocity: null, booking_note: null }, "home");
+      li.querySelector(".wk-save").dataset.v = p.video_id;
+      li.querySelector(".wk-cover").onclick = () => go(`ideas/w-${latest.week}`);
+      ul.append(li);
+    }
+    if (!ul.children.length) ul.remove();
+  } catch (_) { ul.remove(); }
+}
 
 function renderHome() {
   $("hLoading").hidden = !!(H || HERR);
@@ -2493,6 +2651,24 @@ const SVG = {
 };
 const svg = (k) => { const t = document.createElement("template"); t.innerHTML = SVG[k]; return t.content.firstChild; };
 const SHOWN_SECTIONS = 6;
+const WK_TONE = { picks: "forest", this_week: "forest", trending: "ink", high_performing: "slate", for_your_clinic: "sage", faq: "walnut",
+  education: "walnut", before_after: "stone", cute_satisfying: "mauve", trend_comedy: "ochre", testimonials: "slate", walkthrough: "sage",
+  booking_ideas: "clay", behind_scenes: "olive", something_new: "ink", inspiration: "stone", home: "forest" };
+// What a format can do for a clinic: our planning note, not a measured result and not a claim about the post.
+const TYPE_FIT = { faq: "Short answers to common questions help new clients feel ready to book.",
+  education_myth: "A clear explainer from your provider builds trust before a first visit.", comparison: "Helping people choose the right treatment saves a back-and-forth before they call.",
+  cute_satisfying: "Calm close-ups of the treatment are easy to rewatch and share.", trend_comedy: "A light moment with your team makes the clinic feel approachable.",
+  walkthrough: "Showing a visit start to finish makes a first appointment feel less unknown.", consultation: "Showing the consult is easy and pressure-free lowers the bar to book.",
+  prep_aftercare: "Setting expectations helps first-timers commit.", testimonial_mix: "Real clients (with consent) build trust for you.",
+  client_results: "Real outcomes, shown with consent and review, build trust.", meet_provider: "Putting a face to the name helps people choose you.",
+  offer_booking: "A clear reason and a clear way to book.", membership_retention: "Brings existing clients back on a schedule.",
+  behind_scenes: "Your people and your space, before the doors open.", day_in_life: "A day with your team shows who clients will meet.",
+  clinic_tour: "Seeing the space makes a first visit feel familiar.", product_demo: "The at-home routine keeps results going and brings clients back.",
+  cinematic_luxury: "A calm, cinematic look matches a premium experience." };
+const TYPE_TONE = { faq: "walnut", education_myth: "walnut", comparison: "walnut", cute_satisfying: "mauve", trend_comedy: "ochre",
+  walkthrough: "sage", consultation: "sage", prep_aftercare: "sage", testimonial_mix: "slate", client_results: "slate", before_after: "slate",
+  offer_booking: "clay", membership_retention: "clay", behind_scenes: "olive", day_in_life: "olive", meet_provider: "olive", clinic_tour: "olive",
+  product_demo: "stone", cinematic_luxury: "ink" };
 let WK_SAVED = new Set(), WK_SAVED_NOW = 0;
 
 /** A short topic and a hook idea, in OUR words (never the post's caption or on-screen text). The cover leads with
@@ -2523,15 +2699,28 @@ function wkFacts(c) {
 function wkCard(c, section) {
   const v = c.video, f = wkFacts(c);
   const li = el("li", "wk-card");
-  const cover = el("button", `wk-cover t-${section}${v.available === false ? " off" : ""}`); cover.type = "button";
+  const still = v.available !== false && v.still;
+  // Tone follows the post's confirmed format (so a rail isn't one color), else its rail.
+  const tone = (!c.type_status || c.type_status === "confirmed") && TYPE_TONE[v.content_type] ? TYPE_TONE[v.content_type] : (WK_TONE[section] || "forest");
+  const cover = el("button", `wk-cover t-${section} tone-${tone}${still ? " still" : ""}${v.available === false ? " off" : ""}`); cover.type = "button";
   cover.setAttribute("aria-label", `${f.topic}. ${f.src}${f.mult ? `, ${f.mult} usual views${f.early ? " (early signal)" : ""}` : ""}. Open details${v.embed ? " and play" : ""}`);
-  const top = el("div", "kind", PLAT[v.platform] || "");
+  if (still) {
+    // YouTube's own cover, linked from YouTube (not stored by us). If it fails, the editorial cover stays.
+    const img = el("img", "bg"); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer"; img.src = v.still;
+    img.onerror = () => { img.remove(); cover.classList.remove("still"); };
+    cover.append(img);
+  }
+  const confirmed = !c.type_status || c.type_status === "confirmed";
+  cover.append(el("div", "kind", PLAT[v.platform] || ""));
   const mid = el("div", "mid");
-  mid.append(el("div", "topic", v.available === false ? "No longer available" : f.topic));
+  // The format only when it's confirmed (an unconfirmed post never wears a category); the treatment beside it.
+  mid.append(el("div", "topic", v.available === false ? "No longer available"
+    : [confirmed && v.content_type ? f.type : "", f.treat].filter(Boolean).join(" · ") || "Med spa video"));
   if (v.available !== false) mid.append(el("div", "hook", f.hook));
   const foot = el("div", "foot");
   if (f.mult) { const m = el("span", `mult${f.early ? " early" : ""}`, f.mult); m.title = f.early ? "Early signal: the account's usual views are low or unknown" : "Views vs. the account's usual"; foot.append(m); }
-  cover.append(top, mid, foot);
+  if (v.views) foot.append(el("span", "views", `${num(v.views)} views`));
+  cover.append(mid, foot);
   if (v.available !== false) { const pl = el("span", "play"); pl.append(svg("play")); cover.append(pl); }
   cover.onclick = () => wkOpen(c, section);
   const save = el("button", "wk-save"); save.type = "button";
@@ -2542,13 +2731,16 @@ function wkCard(c, section) {
   save.disabled = v.available === false && !isSaved;
   save.onclick = () => wkSave(c, section, save);
   const meta = el("div", "wk-meta");
-  meta.append(el("div", "src", `${who(v)} · ${f.src || "Public post"}`));
+  if (c._label) meta.append(el("div", "small", c._label));   // its category, inside "More ideas this week"
+  meta.append(el("div", "src", who(v)));
   const g = c.growth || c.velocity;
   if (g && g.gained > 0) meta.append(el("div", "grow", `+${num(g.gained)} views in ${Math.round(g.hours / 24 * 10) / 10} days`));
   if (f.early) meta.append(el("span", "wk-note", "Early signal"));
   if (c.fit === "market_reference") meta.append(el("span", "wk-note", "Market reference"));
-  if (c.type_status && c.type_status !== "confirmed") meta.append(el("span", "wk-note", c.type_status === "unclassified" ? "Format not confirmed yet" : "Format to confirm"));
-  if (v.available !== false && !v.embed) meta.append(el("span", "wk-note", "Opens on " + (PLAT[v.platform] || "the platform")));
+  if (!confirmed) meta.append(el("span", "wk-note", c.type_status === "unclassified" ? "Format not confirmed yet" : "Format to confirm"));
+  if (still) meta.append(el("span", "wk-note", "Cover: " + (PLAT[v.platform] || "platform")));
+  if (v.sample) meta.append(el("span", "wk-note", "Sample post"));
+  else if (v.available !== false && !v.embed) meta.append(el("span", "wk-note", "Opens on " + (PLAT[v.platform] || "the platform")));
   li.append(cover, save, meta);
   return li;
 }
@@ -2557,7 +2749,8 @@ async function wkSave(c, section, btn) {
   if (WK_SAVED.has(c.video_id)) { go("ideas"); return; }
   btn && (btn.disabled = true);
   try {
-    IDEAS = await call({ action: "idea_save", video_id: c.video_id, week: WR.week, ...(section === "picks" ? { slot: c.slot } : { section }) });
+    const wkOf = c.week || (WR && WR.week);
+    IDEAS = await call({ action: "idea_save", video_id: c.video_id, week: wkOf, ...(section === "picks" || section === "home" ? { slot: c.slot } : { section }) });
     WK_SAVED.add(c.video_id); WK_SAVED_NOW++;
     toast("Saved to My Content Ideas");
     document.querySelectorAll(`.wk-save[data-v="${CSS.escape(c.video_id)}"]`).forEach((b) => {
@@ -2605,13 +2798,36 @@ function wkOpen(c, section) {
     };
     frame.append(start);
     box.append(frame);
+  } else if (v.available !== false && v.sample) {
+    // Sales demo: a local sample clip (shipped with the app), never the original post.
+    const vid = document.createElement("video"); vid.src = v.sample; vid.controls = true; vid.playsInline = true; vid.preload = "none";
+    vid.setAttribute("aria-label", "Sample clip"); vid.style.width = "100%"; vid.style.height = "100%"; vid.style.objectFit = "cover";
+    frame.append(vid); box.append(frame, el("p", "wk-sample", "Sample clip, not the original post."));
   }
-  if (v.available !== false && v.url) {
-    const a = el("a", "small", `Open the original on ${PLAT[v.platform] || "the platform"} ↗`); a.href = v.url; a.target = "_blank"; a.rel = "noopener";
-    const p = el("p", "center mt2"); p.append(a); box.append(p);
+  // V3 details: why it's trending (only the numbers we have), why it fits (the clinic's own services), how we could film it
+  // (our idea). We never claim what's in the first seconds, retention or why it worked: we didn't measure those.
+  const gr = c.growth || c.velocity;
+  const treatName = f.treat || "this treatment";
+  const trendBits = [v.views ? `${num(v.views)} views` : "", v.outlier ? `${v.outlier}× this account's usual views${f.early ? " (early signal)" : ""}` : "",
+    gr && gr.gained > 0 ? `+${num(gr.gained)} views in ${Math.round(gr.hours / 24 * 10) / 10} days between our checks` : "",
+    v.posted_at ? `posted ${fmtDay(v.posted_at, { month: "short", day: "numeric" })}` : ""].filter(Boolean);
+  const why = el("div", "wk-why");
+  const part = (title, text, cls = "") => { if (!text) return; why.append(el("h3", "", title), el("p", `mt1 ${cls}`, text)); };
+  if (v.available !== false) {
+    part("Why it's trending", trendBits.length ? `${trendBits.join(" · ")}.` : "One of this week's strongest public reactions in med spa video.");
+    const typeWord = (f.type || "this format").toLowerCase();
+    const fitNote = c.booking_note || ((!c.type_status || c.type_status === "confirmed") ? TYPE_FIT[v.content_type] || "" : "");
+    part("Why it fits your clinic", c.fit === "market_reference"
+      ? `It's about ${treatName}, which your clinic doesn't list, so treat it as a market reference: the ${typeWord} format can carry your own treatments.`
+      : c.fit === "your_services"
+        ? `${treatName} is on your menu, so your own provider can film this.${fitNote ? ` ${fitNote}` : ""}`
+        : "Picked from this week's strongest med spa posts.");
+    part("How we could film it", c.idea || "");
+    if (c.type_status && c.type_status !== "confirmed") part("Format", c.type_status === "unclassified" ? "Genosis hasn't confirmed this post's format yet." : "Genosis still has to confirm this post's format.", "small sec");
   }
-  // What we saw: public counts at publication, then newer counts on their own line.
-  box.append(el("h3", "", "What we saw"));
+  box.append(why);
+  // The public numbers as we saw them (published and newer), folded away.
+  const nums = el("details", "wk-num-details mt3"); nums.append(el("summary", "", "Numbers we saw"));
   const kv = el("div", "card mt2");
   const line = (k, val) => { if (val === null || val === undefined || val === "") return; const r = el("div", "metric"); r.append(el("span", "", k), el("span", "v", val)); kv.append(r); };
   line("Creator", `${who(v)} on ${PLAT[v.platform] || v.platform}`);
@@ -2619,26 +2835,28 @@ function wkOpen(c, section) {
   line(`Views${v.as_of ? ` (at publication, ${short(String(v.as_of).slice(0, 10))})` : ""}`, v.views !== null && v.views !== undefined ? num(v.views) : "Unknown");
   line("Vs. the account's usual", v.outlier ? `${v.outlier}×` : "Unknown");
   if (c.signal && c.signal !== "outlier") line("Signal", c.signal === "early_signal" ? "Early signal" : "Not enough data");
-  const gr = c.growth || c.velocity;
   if (gr && gr.gained > 0) line("Growth between our checks", `+${num(gr.gained)} in ${Math.round(gr.hours / 24 * 10) / 10} days`);
-  if (c.type_status && c.type_status !== "confirmed") line("Format", c.type_status === "unclassified" ? "Not confirmed yet (Genosis reviews it)" : "To confirm (low confidence)");
   if (v.latest) line(`Latest available${v.latest.checked_at ? ` (${short(String(v.latest.checked_at).slice(0, 10))})` : ""}`,
     [v.latest.views !== null ? `${num(v.latest.views)} views` : "", v.latest.outlier ? `${v.latest.outlier}×` : ""].filter(Boolean).join(" · "));
-  box.append(kv, el("p", "hint", "Public numbers when we checked. We don't know other clinics' bookings or revenue."));
-  // Our suggestion (Genosis' idea, not a fact about the post).
-  box.append(el("h3", "", "Our suggestion for you"));
-  const sug = el("div", "card mt2");
-  if (c.fit === "market_reference") sug.append(el("p", "small sec", "This post is about a treatment you don't list. The format can work with yours."));
-  sug.append(el("p", "small sec", `Hook idea: ${f.hook}`));
-  if (c.idea) sug.append(el("p", "", c.idea));
-  if (c.booking_note) sug.append(el("p", "small sec mt2", `How it can help bookings (our idea): ${c.booking_note}`));
-  box.append(sug);
+  nums.append(kv, el("p", "hint", "Public numbers when we checked. We don't know other clinics' bookings or revenue."));
+  box.append(nums);
   const acts = el("div", "acts");
   const saved = WK_SAVED.has(c.video_id);
   const want = el("button", "primary block", saved ? "Saved · See My Content Ideas" : "I Want a Video Like This"); want.type = "button";
   want.disabled = v.available === false && !saved;
-  want.onclick = async () => { if (WK_SAVED.has(c.video_id)) { d.close(); go("ideas"); return; } await wkSave(c, section, null); want.textContent = "Saved · See My Content Ideas"; };
-  acts.append(want);
+  want.onclick = async () => {
+    if (!WK_SAVED.has(c.video_id)) await wkSave(c, section, null);
+    if (WK_SAVED.has(c.video_id)) { d.close(); go("ideas"); }
+  };
+  const row2 = el("div", "row2");
+  if (v.available !== false && v.url) {
+    const a = el("a", "btn", "Watch Original ↗"); a.href = v.url; a.target = "_blank"; a.rel = "noopener"; row2.append(a);
+  }
+  const keep = el("button", "", saved ? "Saved" : "Save Idea"); keep.type = "button";
+  keep.disabled = saved || v.available === false;
+  keep.onclick = async () => { await wkSave(c, section, null); if (WK_SAVED.has(c.video_id)) { keep.textContent = "Saved"; keep.disabled = true; want.textContent = "Saved · See My Content Ideas"; } };
+  row2.append(keep);
+  acts.append(want, row2);
   box.append(acts);
   d.showModal();
   call({ action: "reference_event", event: "opened", video_id: c.video_id, week: WR.week }).catch(() => {});
@@ -2646,10 +2864,12 @@ function wkOpen(c, section) {
 // Closing the details removes the player: only one post ever plays, and nothing keeps playing behind.
 $("wkDlg").addEventListener("close", () => $("wkDlgIn").replaceChildren());
 
-function wkRail(sec, cards) {
+function wkRail(sec, cards, n) {
   const wrap = el("section", "wk-sec"); const hid = `wk-${sec.key}`;
   const row = el("div", "row between");
-  const h = el("h2", "", sec.label); h.id = hid;
+  const h = el("h2", ""); h.id = hid;
+  if (n) h.append(el("span", "num", String(n).padStart(2, "0")));
+  h.append(document.createTextNode(sec.label));
   const arrows = el("div", "wk-arrows");
   const prev = el("button", "", ""); prev.type = "button"; prev.append(svg("prev")); prev.setAttribute("aria-label", `Previous in ${sec.label}`);
   const next = el("button", "", ""); next.type = "button"; next.append(svg("next")); next.setAttribute("aria-label", `Next in ${sec.label}`);
@@ -2657,7 +2877,7 @@ function wkRail(sec, cards) {
   const t = el("div"); t.append(h); if (sec.blurb) t.append(el("div", "blurb", sec.blurb));
   row.append(t, arrows);
   const ul = el("ul", "wk-rail"); ul.setAttribute("aria-labelledby", hid);
-  for (const c of cards) { const li = wkCard(c, sec.key); li.querySelector(".wk-save").dataset.v = c.video_id; ul.append(li); }
+  for (const c of cards) { const li = wkCard(c, c._section || sec.key); li.querySelector(".wk-save").dataset.v = c.video_id; ul.append(li); }
   const step = () => ul.clientWidth * 0.9;
   prev.onclick = () => ul.scrollBy({ left: -step() }); next.onclick = () => ul.scrollBy({ left: step() });
   const upd = () => { prev.disabled = ul.scrollLeft <= 2; next.disabled = ul.scrollLeft + ul.clientWidth >= ul.scrollWidth - 2; };
@@ -2688,7 +2908,8 @@ async function openWeekly(week) {
   const head = el("div", "wk-head");
   const J0 = journeyOf(), first = ((J0 && J0.onboarding && J0.onboarding.owner_name) || "").split(" ")[0];
   const clinic = $("clinicName").textContent.trim();
-  head.append(el("p", "lead", `${first ? `Hi ${first}. ` : ""}This week's video ideas${clinic ? ` for ${clinic}` : ""}.`));
+  head.append(el("p", "wk-hi", first ? `Hi ${first},` : "Hi there,"),
+    el("p", "lead mt1", `Here are this week's video ideas selected${clinic ? ` for ${clinic}` : " for your clinic"}.`));
   const sec0 = (WR.sections || [])[0];
   const T = WR.trends;
   // The week (picks and rails) and the 14-day analysis are different windows: each says its own dates.
@@ -2698,30 +2919,40 @@ async function openWeekly(week) {
   if (facts) head.append(el("p", "small sec facts", facts + "."));
   if (T && T.headline) head.append(el("p", "small mt2", `14-day trend (${short(T.from)}–${short(T.to)}): ${T.headline}`));
   if (WR.performance && (WR.performance.organic || WR.performance.paid)) {
-    const a = el("a", "small", "Your clinic report ↓"); a.href = "#"; a.onclick = (e) => { e.preventDefault(); $("wkReport")?.scrollIntoView(); };
+    const a = el("a", "small", "Your clinic performance ↓"); a.href = "#"; a.onclick = (e) => { e.preventDefault(); $("wkReport")?.scrollIntoView(); };
     const p = el("p", "mt2"); p.append(a); head.append(p);
   }
   box.append(head);
   // Rails: this week's picks (the email's videos) first, then the sections; extra sections behind "More sections".
   const rails = [];
   const wk = WR.window ? `${short(WR.window.from)}–${short(WR.window.to)}` : "";
-  if (WR.picks.length) rails.push([{ key: "picks", label: "This week's picks", blurb: `Posted ${wk || "last week"}. The videos from your email.` },
+  if (WR.picks.length) rails.push([{ key: "picks", label: "Top picks this week", blurb: `Posted ${wk || "last week"}. Chosen for your clinic.` },
     WR.picks.map((p) => ({ ...p, velocity: null, booking_note: null }))]);
   for (const sx of WR.sections || []) if (sx.cards.length) rails.push([sx, sx.cards]);
+  // Codex 12-14: one-card rails repeated down the page. A rail needs 3+ videos to stand alone; rails of 1-2 are put
+  // together in one "More ideas this week" rail (each card keeps its own category). No video is repeated or padded in.
+  if (rails.length) {
+    const alone = [], few = [];
+    for (const r of rails) (r[0].key === "picks" || r[1].length >= 3 ? alone : few).push(r);
+    if (few.length >= 2) {
+      const merged = few.flatMap(([sx, cs]) => cs.map((c) => ({ ...c, _section: sx.key, _label: sx.label })));
+      rails.splice(0, rails.length, ...alone, [{ key: "more", label: "More ideas this week", blurb: few.map(([sx]) => sx.label).join(" · ") }, merged]);
+    }
+  }
   if (!rails.length) box.append(el("p", "empty", "Not enough strong videos this week. We'd rather show nothing than filler."));
-  rails.slice(0, SHOWN_SECTIONS).forEach(([sx, cs]) => box.append(wkRail(sx, cs)));
+  rails.slice(0, SHOWN_SECTIONS).forEach(([sx, cs], i) => box.append(wkRail(sx, cs, i + 1)));
   if (rails.length > SHOWN_SECTIONS) {
     const more = el("button", "block wk-more", `More sections (${rails.length - SHOWN_SECTIONS})`); more.type = "button";
-    more.onclick = () => { more.replaceWith(...rails.slice(SHOWN_SECTIONS).map(([sx, cs]) => wkRail(sx, cs))); };
+    more.onclick = () => { more.replaceWith(...rails.slice(SHOWN_SECTIONS).map(([sx, cs], i) => wkRail(sx, cs, SHOWN_SECTIONS + i + 1))); };
     box.append(more);
   }
   for (const sx of WR.inspiration || []) {
     if (!sx.cards.length) continue;
-    box.append(wkRail({ key: "inspiration", label: "More inspiration", blurb: `From the past 30 days: posts from ${short(sx.window.from)} to ${short(sx.window.to)}, not this week.` }, sx.cards));
+    box.append(wkRail({ key: "inspiration", label: "Recent inspiration", blurb: `Not this week: posts from ${short(sx.window.from)} to ${short(sx.window.to)}.` }, sx.cards));
   }
   const P = WR.performance;
   if (P && (P.organic || P.paid)) {
-    const g3 = el("div", "group wk-sec"); g3.id = "wkReport"; g3.append(el("h2", "", "Your clinic report"));
+    const g3 = el("div", "group wk-sec"); g3.id = "wkReport"; g3.append(el("h2", "", "Your clinic performance"));
     g3.append(clinicReport(P));
     box.append(g3);
   }
@@ -2751,16 +2982,27 @@ function clinicReport(P) {
   const head = (part) => { const m = part.metrics.find((x) => x.updated_at) || part.metrics[0]; if (!m) return "";
     const pr = m.period && m.period.from ? (m.period.from === m.period.to || !m.period.to ? short(m.period.from) : `${short(m.period.from)}–${short(m.period.to)}`) : "";
     return [m.source, pr, m.updated_at ? `updated ${short(String(m.updated_at).slice(0, 10))}` : ""].filter(Boolean).join(" · "); };
+  // V3 (2026-12-14): only measured numbers (and real zeros) are rows. What isn't entered, measurable or connected yet is
+  // one folded line, so a clinic with only views sees a short views summary, not a list of "Not entered".
   const block = (title, sub, part) => {
-    const c = el("div", "card mt3"); c.append(el("h3", "", title), el("div", "small sec", sub), el("div", "small sec", head(part)));
-    for (const m of part.metrics) {
+    const c = el("div", "card mt3"); c.append(el("h3", "", title), el("div", "small sec", sub));
+    const shown = part.metrics.filter((m) => m.state === "ok");
+    const rest = part.metrics.filter((m) => m.state !== "ok");
+    if (shown.length) c.append(el("div", "small sec", head(part)));
+    for (const m of shown) {
       const r = el("div", "metric"); const v = val(m);
       const left = el("span", ""); left.append(el("span", "", m.label)); if (meta(m)) left.append(el("span", "small sec rmeta", meta(m)));
-      r.append(left, el("span", `v${m.state === "ok" ? "" : " na"}`, m.small ? `${v} (early)` : v));
+      r.append(left, el("span", "v", m.small ? `${v} (early)` : v));
       r.title = m.method || "";
       c.append(r);
     }
-    if (part.not_connected && part.not_connected.length) c.append(el("p", "small sec mt2", `Not connected yet: ${part.not_connected.join(", ")}.`));
+    if (!shown.length) c.append(el("p", "sec mt2", "No measured numbers yet. They show here once your posts are live and we read them."));
+    const later = [...rest.map((m) => `${m.label} (${m.state === "missing" ? "not entered" : m.state === "not_measurable" ? "not measurable yet" : "not enough to compare"})`),
+      ...(part.not_connected || []).map((x) => `${x} (not connected yet)`)];
+    if (later.length) {
+      const d = el("details", "rep-more"); d.append(el("summary", "", `More measurements (${later.length})`), el("p", "small sec", later.join(" · ") + "."));
+      c.append(d);
+    }
     return c;
   };
   if (R.organic) wrap.append(block("Organic posts", `${R.organic.measured_videos} of ${plural(R.organic.videos, "video")} measured · ${plural(R.organic.posts, "post")}`, R.organic));
@@ -2861,12 +3103,86 @@ $("planSend").onclick = async () => {
   } catch (e) { $("planErr").textContent = e.message; $("planSend").disabled = false; }
 };
 
+// Weekly operations (V3, 2026-12-14): research health, each clinic's publication (reason, last success, preview, safe
+// retry) and Genosis's own re-booking funnel. Numbers come from weekly_status; nothing here changes a clinic's data except
+// Retry, which publishes that clinic's report again through the same safe path as the Tuesday job.
+const PUB_STATE = { published: ["Published", "accent"], pending: ["Not yet", ""], held_insufficient_data: ["Held: too few strong videos", "warn"],
+  failed: ["Failed, will retry", "warn"], needs_attention: ["Needs you", "warn"], waiting: ["Waiting to retry", "warn"] };
+async function renderWeeklyOps() {
+  const box = $("stWeeklyBody");
+  let W;
+  try { W = await call({ action: "weekly_status" }); }
+  catch (e) { box.replaceChildren(el("p", "error", e.message)); return; }
+  box.replaceChildren();
+  const R = W.research || {};
+  const rc = el("div", "card"); rc.append(el("h3", "", "Research health"));
+  if (R.error) rc.append(el("p", "error", R.error));
+  else {
+    const m = (k, v) => { const r = el("div", "metric"); r.append(el("span", "", k), el("span", "v", v)); rc.append(r); };
+    rc.append(el("div", "small sec", `Posts from ${short(R.window.from)} to ${short(R.window.to)}${R.last_observation_at ? ` · last read ${short(String(R.last_observation_at).slice(0, 10))}` : ""}`));
+    m("Posted this week (relevant)", String(R.posted_this_week));
+    m("Recommendable", String(R.recommendable));
+    m("Format confirmed", String(R.confirmed));
+    m("Needs your review", String(R.needs_review));
+    m("Different creators", String(R.creators));
+    m("By platform", Object.entries(R.by_platform || {}).map(([k, v]) => `${PLAT[k] || k} ${v}`).join(" · ") || "none");
+    if ((R.thin_rails || []).length) rc.append(el("p", "small mt2", `Thin this week (fewer than 3 confirmed posts): ${R.thin_rails.map((x) => `${x.label} ${x.posts}`).join(", ")}.`));
+    rc.append(el("p", "hint", "Collection failures and API spend are on the Mac: python -m trending status / research / plan."));
+  }
+  if ((W.review_queue || []).length) {
+    const d = el("details", "rep-more"); d.append(el("summary", "", `Formats to review (${W.review_queue.length})`));
+    for (const q of W.review_queue) {
+      const a = el("a", "small", `${PLAT[q.platform] || q.platform} · @${q.creator} · ${q.outlier ? `${q.outlier}×` : ""} ${q.status === "unclassified" ? "not classified" : `${TYPE_LABELS[q.content_type] || q.content_type}?`}`);
+      a.href = q.url; a.target = "_blank"; a.rel = "noopener"; const p = el("p", "mt1"); p.append(a); d.append(p);
+    }
+    d.append(el("p", "hint", "Set a format on the Mac: python -m trending classify set <id> --primary <type> (your call is never overwritten)."));
+    rc.append(d);
+  }
+  box.append(rc);
+  const pc = el("div", "card mt3"); pc.append(el("h3", "", "Weekly publication"));
+  const n = (st) => W.clinics.filter((c) => (c.state === st)).length;
+  pc.append(el("div", "small sec", `${weekLabel(W.week)} · ${W.clinics.length} clinics · published ${n("published")} · held ${n("held_insufficient_data")} · failed ${W.clinics.filter((c) => ["failed", "needs_attention", "waiting"].includes(c.state)).length} · emails sent ${W.emails_sent}`));
+  for (const c of W.clinics) {
+    const it = el("div", "metric");
+    const st = PUB_STATE[c.state] || [c.state, ""];
+    const left = el("span", ""); left.append(el("span", "", c.clinic));
+    const why = [c.last_error, c.published_at ? `published ${short(String(c.published_at).slice(0, 10))}` : "", c.seen_at ? "opened" : ""].filter(Boolean).join(" · ");
+    if (why) left.append(el("span", "small sec rmeta", why));
+    const right = el("span", "row"); right.append(el("span", `chip ${st[1]}`, st[0]));
+    if (c.state !== "published") {
+      const b = el("button", "quiet sm", "Retry"); b.type = "button";
+      b.onclick = async () => { b.disabled = true; try { await call({ action: "weekly_retry", week: W.week, client_id: c.client_id }); toast("Tried again"); renderWeeklyOps(); } catch (e) { toast(e.message); b.disabled = false; } };
+      right.append(b);
+    }
+    it.append(left, right); pc.append(it);
+  }
+  box.append(pc);
+  const E = W.engagement;
+  if (E) {
+    const ec = el("div", "card mt3"); ec.append(el("h3", "", "Engagement (Genosis re-booking)"));
+    ec.append(el("div", "small sec", "What owners did with the Weekly. Each action counted once. These are Genosis Content Days, not the clinics' patient bookings."));
+    for (const sx of E.steps) {
+      const r = el("div", "metric"); r.append(el("span", "", sx.label), el("span", "v", `${E.this_week[sx.key] ?? 0}${E.clinics_this_week[sx.key] ? ` · ${plural(E.clinics_this_week[sx.key], "clinic")}` : ""}`)); ec.append(r);
+    }
+    if ((E.by_week || []).length > 1) {
+      const d = el("details", "rep-more"); d.append(el("summary", "", "Last 6 weeks"));
+      const t = el("table", "small mt2"); t.style.width = "100%";
+      const hr = el("tr"); hr.append(el("th", "", "Week"), ...E.steps.map((x) => el("th", "", x.label))); t.append(hr);
+      for (const w of E.by_week) { const tr = el("tr"); tr.append(el("td", "", short(w.week)), ...E.steps.map((x) => el("td", "", String(w[x.key] ?? 0)))); t.append(tr); }
+      const sc = el("div"); sc.style.overflowX = "auto"; sc.append(t); d.append(sc); ec.append(d);
+    }
+    ec.append(el("p", "hint", "“Play pressed” is a press on the platform's player, not watch time. Opening the original elsewhere isn't counted as watching."));
+    box.append(ec);
+  }
+}
+
 function renderStudio() {
   const S = STUDIO, name = (id) => S.clients.find((c) => c.id === id)?.name || "Clinic";
+  renderWeeklyOps();
   const add = (box, items, empty, draw) => { box.replaceChildren(); if (!items.length) box.append(el("div", "empty", empty)); for (const x of items) box.append(draw(x)); };
   const act = async (body, msg) => { try { STUDIO = await call(body); renderStudio(); toast(msg); refreshHome(); } catch (e) { toast(e.message); } };
   const studioCall = async (body, msg) => { try { const r = await call(body); STUDIO = await call({ action: "studio_home" }); renderStudio(); toast(msg); return r; } catch (e) { toast(e.message); return null; } };
-  add($("stContent"), S.content_requests || [], "No Content Day requests.", (r) => {
+  add($("stContent"), S.content_requests || [], S.content_requests_error ? `${S.content_requests_error} Reload to try again.` : "No Content Day requests.", (r) => {
     const it = el("div", "item stack"); const left = el("div", "grow");
     const st = REQ_STATUS[r.status] || [r.status, ""];
     const head = el("div", ""); head.append(document.createTextNode(`${r.clinic}${r.owner ? ` · ${r.owner}` : ""} · `), el("span", `chip ${st[1]}`, st[0]));
