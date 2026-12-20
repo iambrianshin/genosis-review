@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#FAF9F6">
+<meta name="theme-color" content="#FAF9F5">
 <title>Genosis · Clinic portal</title>
 <!--
   Clinic owner portal. Static page. Sign-in is Supabase Auth (link, 6-digit code, or email + password); the
@@ -23,10 +23,12 @@
   and Studio (all clinics' requests, new client invite) from the header; owners never see either.
 -->
 <style>
-  /* Tokens. Warm page, white surface, one green. Contrast on --bg: ink 15.1:1, sec 5.9:1, accent 7.4:1, white on accent 7.8:1. */
+  /* GENOSIS Design System 1.0 tokens (docs/DESIGN_LANGUAGE.md, part A: the same roles and values as app/lib/design/tokens.dart).
+     Ivory page, white surface, one green. Text is 4.5:1 or more, --field (the edge of anything you fill in) 3:1 or more; both
+     are measured in portal/dev/ds1_flows.js. --line and --line2 only separate things, they never carry meaning alone. */
   :root {
-    --bg:#FAF9F6; --surface:#FFFFFF; --ink:#1C2421; --sec:#58645F; --accent:#205C4D; --accentSoft:#E5EEEA;
-    --line:#E4E6E1; --line2:#C9CEC8; --raised:#F2F1EC; --neg:#A3261B; --negSoft:#F7E7E3; --warnSoft:#F3EBDA; --warn:#6E5413;
+    --bg:#FAF9F5; --surface:#FFFFFF; --ink:#182C26; --sec:#58645F; --accent:#175746; --accentSoft:#E5EEEA;
+    --line:#E4E6E1; --line2:#C9CEC8; --field:#7D857F; --raised:#F2F1EC; --neg:#A3261B; --negSoft:#F7E7E3; --warnSoft:#F3EBDA; --warn:#6E5413;
     --r:12px; --rs:10px; --pad:20px;
     --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
     --hdr:56px; --nav:56px; --safeB:env(safe-area-inset-bottom); --safeT:env(safe-area-inset-top);
@@ -38,10 +40,11 @@
   [hidden] { display:none !important; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   h1 { font-size:28px; line-height:34px; font-weight:650; letter-spacing:-.01em; margin:0; text-wrap:balance; }
-  h2 { font-size:19px; line-height:26px; font-weight:600; margin:0 0 var(--s3); }
+  h2 { font-size:20px; line-height:26px; font-weight:650; letter-spacing:-.005em; margin:0 0 var(--s3); }
   h3 { font-size:16px; line-height:22px; font-weight:600; margin:0; }
-  p { margin:0; }
-  .sec { color:var(--sec); } .small { font-size:13px; line-height:18px; } .center { text-align:center; }
+  p { margin:0; text-wrap:pretty; }
+  h1, h2, h3 { overflow-wrap:anywhere; }   /* a long unbroken name never pushes the page sideways */
+  .sec { color:var(--sec); } .small { font-size:14px; line-height:20px; } .center { text-align:center; }
   .row { display:flex; gap:var(--s2); align-items:center; flex-wrap:wrap; } .between { justify-content:space-between; }
   .grow { flex:1; min-width:0; }
   .group { margin-top:var(--s6); }
@@ -66,10 +69,10 @@
   .linkbtn { background:none; border:0; padding:0; min-height:44px; color:var(--accent); font-weight:500; font-size:15px; text-decoration:underline; text-underline-offset:3px; }
 
   /* forms */
-  input, textarea, select { width:100%; background:var(--surface); color:var(--ink); border:1px solid var(--line2); border-radius:var(--rs);
+  input, textarea, select { width:100%; background:var(--surface); color:var(--ink); border:1px solid var(--field); border-radius:var(--rs);
     padding:12px 14px; font:inherit; font-size:16px; }
   input[type=radio], input[type=checkbox] { -webkit-appearance:none; appearance:none; width:22px; height:22px; min-width:22px; padding:0; margin:1px 0 0;
-    border:2px solid var(--line2); background:var(--surface); flex:none; display:inline-grid; place-content:center; cursor:pointer; }
+    border:2px solid var(--field); background:var(--surface); flex:none; display:inline-grid; place-content:center; cursor:pointer; }
   input[type=radio] { border-radius:50%; }
   input[type=checkbox] { border-radius:6px; }
   input[type=radio]:checked { border-color:var(--accent); background:radial-gradient(circle, var(--accent) 0 5px, var(--surface) 5.5px); }
@@ -78,12 +81,15 @@
   input[type=radio]:focus-visible, input[type=checkbox]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   input:focus, textarea:focus, select:focus { outline:2px solid var(--accent); outline-offset:0; border-color:var(--accent); }
   textarea { min-height:96px; resize:vertical; }
+  /* Safari ignores a height on its own select: draw the field and its arrow ourselves. */
+  select { -webkit-appearance:none; appearance:none; min-height:48px; padding-right:40px;
+    background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2358645F' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 14px center/16px no-repeat; }
   label { display:block; font-size:15px; font-weight:600; margin:var(--s4) 0 var(--s2); }
-  .hint { font-size:13px; line-height:18px; color:var(--sec); margin-top:var(--s1); }
+  .hint { font-size:14px; line-height:20px; color:var(--sec); margin-top:var(--s1); }
   .seg { display:flex; gap:var(--s2); flex-wrap:wrap; }
   .seg button { min-height:44px; padding:8px 14px; font-size:15px; font-weight:500; border-radius:999px; }
   .seg button.on, .seg button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
-  .seg.scroll { flex-wrap:nowrap; overflow-x:auto; margin:0 calc(-1 * var(--pad)); padding:0 var(--pad); scrollbar-width:none; }
+  .seg.scroll { flex-wrap:nowrap; overflow-x:auto; margin-left:calc(-1 * var(--pad)); margin-right:calc(-1 * var(--pad)); padding:0 var(--pad); scrollbar-width:none; }
   .seg.scroll::-webkit-scrollbar { display:none; }
   .seg.scroll button { flex:none; }
 
@@ -109,7 +115,7 @@
   /* app frame */
   #vApp { min-height:100svh; }
   header.top { position:sticky; top:0; z-index:6; height:calc(var(--hdr) + var(--safeT)); padding:var(--safeT) var(--pad) 0;
-    display:flex; align-items:center; gap:var(--s3); background:rgba(250,249,246,.94);
+    display:flex; align-items:center; gap:var(--s3); background:rgba(250,249,245,.94);
     -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border-bottom:1px solid transparent; }
   header.top.scrolled { border-bottom-color:var(--line); }
   .clinicBtn { flex:1; min-width:0; display:flex; align-items:center; gap:6px; background:none; border:0; padding:0; min-height:44px;
@@ -131,7 +137,7 @@
   nav.tabs { position:fixed; left:0; right:0; bottom:0; z-index:5; display:flex; background:var(--surface);
     border-top:1px solid var(--line); padding-bottom:var(--safeB); }
   nav.tabs button { flex:1; flex-direction:column; gap:2px; min-height:var(--nav); padding:6px 0 4px; border:0; border-radius:0;
-    background:none; color:var(--sec); font-size:11px; line-height:14px; font-weight:500; position:relative; }
+    background:none; color:var(--sec); font-size:12px; line-height:15px; font-weight:500; position:relative; }
   nav.tabs button svg { width:24px; height:24px; }
   nav.tabs button .on { display:none; }
   nav.tabs button[aria-current="page"] { color:var(--ink); font-weight:700; }
@@ -202,7 +208,7 @@
   .wk-head .lead { font-size:17px; line-height:24px; color:var(--ink); margin-top:var(--s2); }
   .wk-head .facts { margin-top:var(--s2); }
   .wk-sec { margin-top:var(--s6); }
-  .wk-sec .row h2 { font-size:19px; line-height:26px; }
+  .wk-sec .row h2 { font-size:20px; line-height:26px; }
   .wk-sec .blurb { color:var(--sec); font-size:14px; line-height:20px; margin-top:2px; }
   .wk-arrows { display:none; gap:var(--s2); }
   .wk-arrows button { width:40px; height:40px; min-height:40px; padding:0; border-radius:40px; display:flex; align-items:center; justify-content:center; }
@@ -272,12 +278,6 @@
   .wk-cover.tone-mauve { background:#56444E; } .wk-cover.tone-ochre { background:#57482B; } .wk-cover.tone-slate { background:#36434F; }
   .wk-cover.tone-clay { background:#663D31; } .wk-cover.tone-olive { background:#444737; } .wk-cover.tone-ink { background:#2D394B; }
   .wk-cover.tone-stone { background:#57534B; }
-  .wk-cover.still { background:#111; }
-  .wk-cover.still img.bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
-  .wk-cover.still::after { content:""; position:absolute; inset:0; z-index:0; background:linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 45%, rgba(0,0,0,.78) 100%); }
-  .wk-cover.still > *:not(img) { position:relative; z-index:1; }
-  .wk-cover.still .play { position:absolute; }
-  .wk-sec h2 .num { display:inline-block; min-width:2.1em; color:var(--sec); font-variant-numeric:tabular-nums; font-weight:500; }
   .wk-hi { font-size:20px; line-height:27px; font-weight:600; margin-top:var(--s3); }
   .wk-why p { margin:0; }
   .wk-dlg .acts .row2 { display:flex; gap:var(--s2); } .wk-dlg .acts .row2 > * { flex:1; }
@@ -311,6 +311,7 @@
   .vhead h1 { font-size:22px; line-height:28px; }
   .actbar { display:grid; grid-template-columns:1fr 1fr; gap:var(--s2); margin-top:var(--s3); }
   .actbar > button { padding-left:10px; padding-right:10px; }
+  @media (max-width:300px) { .actbar { grid-template-columns:minmax(0, 1fr); } }
   .actbar > button[hidden] + button, .actbar > button:only-child { grid-column:1 / -1; }
   .composer { margin-top:var(--s3); }
   .composer .stamp { font-variant-numeric:tabular-nums; }
@@ -326,7 +327,7 @@
   .shootrow { padding:var(--s4) 0; border-top:1px solid var(--line); }
   .shootrow:first-child { border-top:0; padding-top:0; }
   .shootrow .when { font-size:19px; line-height:26px; font-weight:600; }
-  .received { border-left:3px solid var(--accent); padding:2px 0 2px var(--s4); }
+  .received { padding-bottom:var(--s3); border-bottom:1px solid var(--line); }
   .calhead { display:flex; align-items:center; justify-content:space-between; margin:var(--s4) 0 var(--s2); }
   .calhead .mname { font-size:19px; line-height:26px; font-weight:600; }
   .calhead button { width:44px; height:44px; padding:0; min-height:44px; font-size:20px; }
@@ -366,6 +367,7 @@
   /* The ideas bar sits above the tab bar (the date picker's bar has the screen to itself). */
   #ideaBar { bottom:calc(var(--nav) + var(--safeB)); padding-bottom:12px; }
   body.picking:has(#ideaBar:not([hidden])) main.content { padding-bottom:calc(var(--nav) + 96px + var(--safeB)); }
+  #wkBar button { flex:none; padding-left:14px; padding-right:14px; }
   body.picking:has(#ideaBar:not([hidden])) .toast { bottom:calc(var(--nav) + 140px + var(--safeB)); }
   @media (max-width:639px) { #ideaBar { flex-wrap:wrap; gap:8px; } #ideaBar .txt { flex-basis:100%; } #ideaBar .txt b { display:inline; margin-right:6px; } #ideaBar button { width:100%; } }
   @media (min-width:1024px) { #ideaBar { bottom:0; } }
@@ -379,6 +381,11 @@
   .kv .k { color:var(--sec); font-size:15px; min-width:84px; }
 
   /* journey (details, sign, pay) */
+  /* Compact only the first setup form, never the agreement, payment copy or signature fields. */
+  #jWrap:has(#ob_owner_name) { margin-top:var(--s4); }
+  #jCard > label[for^="ob_"] { margin:var(--s3) 0 var(--s1); }
+  #jCard > textarea[id^="ob_"] { min-height:72px; display:block; }
+  #jCard:has(#ob_owner_name) > .row { margin-top:var(--s3); }
   .steps { display:flex; gap:var(--s2); margin:var(--s4) 0; }
   .steps > div { flex:1; font-size:13px; line-height:18px; font-weight:500; color:var(--sec); }
   .steps > div i { display:block; height:3px; border-radius:99px; background:var(--line); margin-bottom:var(--s2); }
@@ -410,14 +417,30 @@
   .zrow + .zrow { border-top:1px solid var(--line); }
   .zrow .zval { grid-column:1; font-weight:600; overflow-wrap:anywhere; }
   .zrow > button { grid-row:1 / span 2; grid-column:2; }
-  .money .kv { padding:10px 0; }
-  .money .kv > div:nth-child(2) { overflow-wrap:anywhere; }
-  label.opt { display:flex; gap:var(--s3); align-items:flex-start; border:1px solid var(--line2); border-radius:var(--rs); padding:var(--s4); margin:0 0 var(--s2);
+  .money .kv { grid-template-columns:minmax(0, 1fr) auto; padding:8px 0; }
+  .money .kv > div:nth-child(2) { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .money .kv .small { display:block; font-weight:400; }
+  details.fold > summary { list-style:none; cursor:pointer; min-height:var(--tap); display:inline-flex; align-items:center; gap:6px; color:var(--accent); font-size:15px; font-weight:600; }
+  details.fold > summary::-webkit-details-marker { display:none; }
+  details.fold > summary::after { content:""; width:7px; height:7px; border-right:2px solid; border-bottom:2px solid; transform:translateY(-2px) rotate(45deg); }
+  details.fold[open] > summary::after { transform:translateY(2px) rotate(-135deg); }
+  label.opt { display:flex; gap:var(--s3); align-items:flex-start; border:1px solid var(--field); border-radius:var(--rs); padding:var(--s4); margin:0 0 var(--s2);
     cursor:pointer; font-size:16px; font-weight:400; background:var(--surface); }
   label.opt.on { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
   .opt input { margin-top:1px; }
   .opt b { display:block; font-weight:600; }
   .opt .small { color:var(--sec); }
+  /* A locked download (Design System 1.0): the one dark block of the page, so it can't be missed on a phone. Lock mark, what
+     is locked, the server's own reason, then the next step. On a phone it sits under the title, above the video. */
+  .download-hold { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:2px var(--s3); padding:14px var(--s4); border-radius:var(--r);
+    border:1px solid var(--deep); background:var(--deep); color:#fff; font-size:16px; line-height:22px; overflow-wrap:anywhere; }
+  .download-hold > svg { grid-row:1 / span 3; margin-top:2px; }
+  .download-hold > * { grid-column:2; } .download-hold > svg { grid-column:1; }
+  .download-hold strong { font-size:18px; line-height:24px; font-weight:650; }
+  .download-hold .more { font-size:14px; line-height:20px; color:#DCE7E2; }
+  .download-hold button { justify-self:start; margin-top:var(--s2); min-height:44px; padding:9px 18px; color:var(--deep); background:#fff; border-color:#fff; }
+  .download-hold :focus-visible { outline-color:#fff; }
+  .review > .vhead, .review > .download-hold { margin:0 0 var(--s3); }
   .lock { background:var(--raised); border-radius:var(--rs); padding:var(--s3) var(--s4); font-size:15px; }
   .codebox { font:700 34px/1.1 ui-monospace, Menlo, monospace; letter-spacing:.18em; text-align:center; padding:10px 0; }
   .codein { font-size:28px; letter-spacing:.3em; text-align:center; font-variant-numeric:tabular-nums; padding:14px 8px; }
@@ -466,7 +489,7 @@
   /* ---------- Owner Weekly V4 (2026-12-16) ----------
      One set of tokens for the new parts: type sizes, panel radius, the editorial cover tones, and where the toast may sit.
      Hierarchy comes from space, alignment and the content itself; borders and shadows stay rare. */
-  :root { --fs-body:16px; --fs-sec:14px; --fs-small:13px; --r-panel:16px; --tap:44px;
+  :root { --fs-body:16px; --fs-sec:14px; --fs-small:14px; --r-panel:16px; --tap:44px;
     --ivory:#F6F3EC; --ink2:#2A3430; --deep:#1F3A33; --serif:ui-serif, "New York", "Iowan Old Style", Georgia, serif;
     --toastB:calc(var(--nav) + 12px + var(--safeB)); }
   .toast { bottom:var(--toastB); }
@@ -487,23 +510,28 @@
   #tWeekly .wk-title { font-size:26px; line-height:32px; letter-spacing:-.015em; }
   #tWeekly .itabs { margin-bottom:var(--s1); align-items:center; }
   .itabs .wk-wk { margin-left:auto; font-size:var(--fs-small); color:var(--sec); white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-  @media (max-width:300px) { .itabs { gap:var(--s3); } .itabs .wk-wk { display:none; } }
+  @media (max-width:300px) { nav.tabs button { font-size:10px; letter-spacing:-.03em; }  .itabs { gap:var(--s3); } .itabs .wk-wk { display:none; } }
   .wk-line { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #wBody > .wk-sec:first-of-type { margin-top:var(--s2); }
   #wBody > .wk-sec:first-of-type .wk-rail { margin-top:var(--s1); }
   .wk-sub { font-size:var(--fs-sec); line-height:20px; color:var(--sec); margin-top:2px; }
+  .wk-for { display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; }
+  .wk-for .lk { position:relative; } .wk-for .lk::before { content:""; position:absolute; inset:-11px -7px; }   /* 44 px to the finger, one line to the eye */
   .wk-sub a, .wk-sub .lk { color:var(--accent); font-weight:600; text-decoration:none; white-space:nowrap; }
   .wk-sub .lk { background:none; border:0; padding:0; min-height:0; font-size:inherit; display:inline; cursor:pointer; }
   .wk-sec { margin-top:var(--s5); scroll-margin-top:calc(var(--hdr) + var(--safeT) + 56px); }
   .wk-sec .row.between { flex-wrap:nowrap; align-items:center; min-height:var(--tap); }
+  .wk-sec .row.between > div:first-child { min-width:0; }
   .wk-sec .blurb { font-size:var(--fs-small); line-height:18px; }
   .wk-arrows button { width:var(--tap); height:var(--tap); min-height:var(--tap); }
   .wk-arrows[hidden] { display:none !important; }
   @media (min-width:900px) { .wk-arrows:not([hidden]) { display:flex; } }
   .wk-jump { display:flex; gap:var(--s2); overflow-x:auto; scrollbar-width:none; margin:var(--s4) calc(-1 * var(--pad)) 0; padding:0 var(--pad); }
   .wk-jump::-webkit-scrollbar { display:none; }
-  .wk-jump button { flex:none; min-height:40px; padding:6px 14px; font-size:var(--fs-sec); font-weight:600; border-radius:999px; background:transparent; border:1px solid var(--line2); }
-  .wk-how { margin-top:var(--s4); border-top:1px solid var(--line); border-bottom:1px solid var(--line); scroll-margin-top:calc(var(--hdr) + var(--safeT) + 56px); }
+  .wk-jump button { flex:none; min-height:var(--tap); padding:6px 14px; font-size:var(--fs-sec); font-weight:600; border-radius:999px; background:transparent; border:1px solid var(--line2); }
+  /* Opened from the one link under the title; closed, it takes no room (it used to be offered twice on this page). */
+  .wk-how { margin-top:var(--s2); border-top:1px solid var(--line); border-bottom:1px solid var(--line); scroll-margin-top:calc(var(--hdr) + var(--safeT) + 56px); }
+  .wk-how:not([open]) { display:none; }
   .wk-how > summary { list-style:none; cursor:pointer; min-height:var(--tap); display:flex; align-items:center; justify-content:space-between; font-size:var(--fs-sec); font-weight:600; color:var(--accent); }
   .wk-how > summary::-webkit-details-marker { display:none; }
   .wk-how > summary::after { content:"+"; font-size:20px; color:var(--sec); }
@@ -525,22 +553,20 @@
     background-image:radial-gradient(120% 70% at 100% 100%, rgba(255,255,255,.10), transparent 60%), radial-gradient(90% 50% at 0% 0%, rgba(0,0,0,.18), transparent 70%); }
   @media (min-width:900px) { .wk-cover { aspect-ratio:9/16; } }
   .wk-cover .kind { font-size:12px; line-height:16px; letter-spacing:0; text-transform:none; font-weight:600; opacity:.9; padding-right:40px; min-height:30px; }
-  .wk-cover .mid { margin-top:auto; gap:6px; }
+  .wk-cover .mid { margin:auto 0; padding-bottom:28px; gap:6px; }
   .wk-cover .topic { order:2; font-size:12px; line-height:16px; letter-spacing:0; text-transform:none; font-weight:600; opacity:.85; -webkit-line-clamp:2; }
-  .wk-cover .hook { order:1; font-family:var(--serif); font-size:19px; line-height:23px; font-weight:600; letter-spacing:-.01em; -webkit-line-clamp:5; overflow-wrap:break-word; }
-  .wk-cover .foot { margin-top:10px; padding-top:8px; border-top:1px solid rgba(246,243,236,.22); padding-right:40px; gap:2px 8px; align-items:baseline; }
-  .wk-cover .mult { font-size:15px; line-height:20px; font-weight:700; }
-  .wk-cover .mult small { font-size:12px; font-weight:600; opacity:.85; margin-left:3px; }
-  .wk-cover .views { font-size:12px; line-height:18px; opacity:.85; }
-  .wk-cover .play { width:32px; height:32px; right:10px; bottom:10px; }
-  .wk-cover .play svg { width:14px; height:14px; }
-  .wk-cover::before { content:""; position:absolute; right:-28px; top:38%; width:96px; height:96px; border-radius:50%; border:1px solid rgba(246,243,236,.14); pointer-events:none; }
-  .wk-cover.still::before { display:none; }
+  .wk-cover .hook { order:1; font-family:var(--serif); font-size:20px; line-height:25px; font-weight:600; letter-spacing:-.01em; -webkit-line-clamp:6; overflow-wrap:break-word; }
+  .wk-cover .play { width:36px; height:36px; left:12px; right:auto; bottom:12px; }
+  .wk-cover .play svg { width:16px; height:16px; }
+  .wk-cover .ref { align-self:flex-start; margin-top:10px; font-size:12px; line-height:16px; font-weight:600; padding:2px 7px; border-radius:6px; background:var(--ivory); color:var(--deep); }
   .wk-cover.off { color:#EDEBE6; }
   .wk-save { width:var(--tap); height:var(--tap); min-height:var(--tap); top:6px; right:6px; }
   .wk-save[aria-busy="true"] { opacity:.7; }
   .wk-meta { font-size:var(--fs-small); line-height:18px; }
   .wk-meta .src { color:var(--sec); }
+  /* Under the cover: the treatment and format, then the numbers, on the page itself where they read best. */
+  .wk-meta .what { font-size:15px; line-height:20px; font-weight:600; color:var(--ink); }
+  .wk-meta .mult { color:var(--accent); font-weight:650; font-variant-numeric:tabular-nums; }
   @media (max-width:380px) { .wk-cover .hook { font-size:17px; line-height:21px; } .wk-rail > li { width:calc((100% - var(--s3)) / 2.12); } }
   @media (min-width:640px) and (max-width:899px) { .wk-cover .hook { font-size:20px; line-height:24px; } }
 
@@ -574,10 +600,9 @@
   }
 
   /* Saved ideas: the same cover and hook, the reasons folded away. */
-  .idea .thumb { flex:none; width:56px; aspect-ratio:9/16; border-radius:10px; color:var(--ivory); padding:6px; display:flex; flex-direction:column;
+  .idea .thumb { flex:none; width:64px; aspect-ratio:9/16; border-radius:10px; color:var(--ivory); padding:6px 5px; display:flex; flex-direction:column;
     justify-content:flex-start; font-size:10px; line-height:13px; font-weight:600; overflow:hidden; position:relative;
     background-image:radial-gradient(120% 70% at 100% 100%, rgba(255,255,255,.14), transparent 60%); }
-  .idea .thumb::after { content:""; position:absolute; right:-14px; bottom:18%; width:44px; height:44px; border-radius:50%; border:1px solid rgba(246,243,236,.2); }
   .idea .thumb span { display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; }
   .idea .hk { font-family:var(--serif); font-size:17px; line-height:22px; font-weight:600; margin-top:2px; }
   .idea details.why-more { margin-top:var(--s1); }
@@ -600,17 +625,17 @@
   .hsingle .info { flex:1; min-width:0; }
   .hsingle .info h3 { font-size:17px; line-height:23px; }
   .hsingle .info .cta { margin-top:var(--s3); }
+  @media (max-width:300px) { .hsingle { flex-wrap:wrap; } .hsingle .info { flex-basis:100%; } }
   .hside { border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
   .hside .nextline { margin-top:0; border-top:0; border-bottom:0; min-height:56px; }
   .hside > div:not(:empty) + div:not(:empty) { border-top:1px solid var(--line); }
-  .hside .hbal { padding:14px 0; }
+  .hside .hbal { padding:14px 0; scroll-margin-top:calc(var(--hdr) + var(--safeT) + var(--modeH, 0px)); }
   .hside .hbal h2 { font-size:17px; line-height:24px; margin:0; }
   .hside .nextline .lbl { display:block; font-size:var(--fs-small); line-height:18px; color:var(--sec); font-weight:500; }
   .hside .nextline .new { margin-left:6px; }
   #hWeekly .wk-head-row { display:flex; align-items:center; justify-content:space-between; gap:var(--s3); }
   #hWeekly .wk-head-row h2 { margin:0; }
   #hWeekly .seeall { flex:none; min-height:var(--tap); }
-  @media (min-width:1024px) { #hWeekly > button.block { width:auto; padding-left:28px; padding-right:28px; } }
   @media (min-width:1024px) {
     #hBody { display:grid; grid-template-columns:minmax(0, 1fr) 340px; column-gap:var(--s6); row-gap:var(--s6); align-items:start; }
     #hBody > * { grid-column:1 / -1; }
@@ -623,7 +648,8 @@
 
   /* Clinic performance: two or three numbers first, the sources one tap away. */
   .rep-top { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:var(--s3) var(--s5); margin-top:var(--s2); }
-  .rep-top .k { font-size:var(--fs-small); color:var(--sec); }
+  .rep-top > div { min-width:0; }
+  .rep-top .k { font-size:var(--fs-small); color:var(--sec); overflow-wrap:anywhere; }
   .rep-top .v { font-size:28px; line-height:34px; font-weight:650; font-variant-numeric:tabular-nums; }
   .rep-top .s { font-size:12px; color:var(--sec); }
   #wkReport { scroll-margin-top:calc(var(--hdr) + var(--safeT) + 56px); }
@@ -769,7 +795,7 @@
         <div class="small sec mt2" id="dlAllHint"></div>
         <div class="list mt3" id="dlAllBox" hidden></div>
       </div>
-      <p class="small sec mt5" id="dlAllLock" hidden></p>
+      <div class="download-hold mt5" id="dlAllLock" hidden></div>
     </div>
   </section>
 
@@ -790,11 +816,13 @@
           <h1 id="vTitle"></h1>
           <div class="row mt1"><span class="chip" id="vStage"></span><span class="small sec" id="vSub"></span></div>
         </div>
+        <div class="download-hold mt3" role="status" id="dlLock" hidden></div>
         <div class="actbar" id="actbar">
           <button class="primary" id="approve" hidden>Approve</button>
           <button id="askChanges" hidden>Request changes</button>
         </div>
         <p class="sec mt3" id="decideText"></p>
+        <button class="sm mt3" id="holdCheck" hidden>Check again</button>
 
         <!-- Notes at a moment (owner's revision round), or a change request (studio / older flow) -->
         <div class="composer" id="noteForm" hidden>
@@ -829,7 +857,6 @@
             <button id="downloadOrig" hidden>Download original</button>
             <button class="primary" id="share" hidden>Share with clinic</button>
           </div>
-          <div class="lock mt3" id="dlLock" hidden></div>
       <div id="bookLink" class="small sec" hidden></div>
         </div>
 
@@ -875,7 +902,7 @@
     <div class="backbar"><button type="button" id="pickClose" aria-label="Close date picker">
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Close</button></div>
     <h1 id="pickTitle">Choose dates</h1>
-    <p class="sec mt1" id="pickHelp">Tap your preferred date, then a backup if you have one.</p>
+    <p class="sec mt1" id="pickHelp"></p>
     <div class="banner" id="calBanner" hidden></div>
     <div id="calendar"></div>
     <div class="legend">
@@ -903,6 +930,7 @@
     <button class="primary block mt5" id="bookSend">Send request</button>
     <p class="small error mt2" id="bookErr" role="alert"></p>
     <p class="small sec mt2">This is a request, not a booking. Nothing is charged.</p>
+    <p class="small sec mt1" id="reqBalance" hidden></p>
   </section>
 
   <!-- Account -->
@@ -977,24 +1005,23 @@
 
   <!-- My Content Ideas + GENOSIS Weekly (P1, 2026-12-13) -->
   <section class="view" id="tIdeas" hidden>
-    <div class="itabs" role="navigation" aria-label="Ideas"><button type="button" id="iTabWeekly">Weekly<span class="dot" id="iTabDot" hidden></span></button><button type="button" id="iTabSaved" aria-current="page">Saved<span class="n" id="iSavedN" hidden></span></button></div>
-    <h1>My Content Ideas</h1>
-    <p class="sec mt1">Save videos you like from GENOSIS Weekly, pick the ones for your next shoot, and send them to Genosis.</p>
-    <div class="mt4" id="iWeekly"></div>
-    <div class="group">
-      <div class="row between"><h2 style="margin:0">Saved</h2><span class="small sec" id="iCount"></span></div>
+    <div class="itabs" role="navigation" aria-label="Weekly"><button type="button" id="iTabWeekly">Weekly<span class="dot" id="iTabDot" hidden></span></button><button type="button" id="iTabSaved" aria-current="page">Saved<span class="n" id="iSavedN" hidden></span></button></div>
+    <div class="row between"><h1>Saved ideas</h1><span class="small sec" id="iCount"></span></div>
+    <p class="sec mt1" id="iHelp">Choose the ones for your next shoot, then review your request.</p>
+    <div class="mt4">
       <div id="iRequest"></div>
       <div id="iList"></div>
     </div>
+    <div class="group" id="iWeekly"></div>
   </section>
   <div class="pickbar" id="ideaBar" hidden>
     <div class="txt" id="ideaBarText" aria-live="polite"></div>
-    <button class="primary" id="ideaPlan" type="button">Plan my next Content Day</button>
+    <button class="primary" id="ideaPlan" type="button">Review request</button>
   </div>
 
   <!-- One GENOSIS Weekly -->
   <section class="view" id="tWeekly" hidden>
-    <div class="itabs" role="navigation" aria-label="Ideas"><button type="button" id="wTabWeekly" aria-current="page">Weekly</button><button type="button" id="wBack">Saved<span class="n" id="wSavedN" hidden></span></button><span class="wk-wk" id="wWeek"></span></div>
+    <div class="itabs" role="navigation" aria-label="Weekly"><button type="button" id="wTabWeekly" aria-current="page">Weekly</button><button type="button" id="wBack">Saved<span class="n" id="wSavedN" hidden></span></button><span class="wk-wk" id="wWeek"></span></div>
     <h1 class="wk-title">GENOSIS Weekly</h1>
     <div id="wBody" aria-live="polite"></div>
   </section>
@@ -1008,19 +1035,20 @@
   <section class="view" id="tWant" hidden>
     <div class="backbar"><button type="button" id="wantClose"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Close</button></div>
     <h1>A video like this?</h1>
-    <p class="sec mt1">Save it to My Content Ideas and we'll plan it into your next shoot.</p>
+    <p class="sec mt1">Save it, then choose it when you plan your next shoot.</p>
     <div class="card mt4" id="wantCard"></div>
     <label for="wantNote">Note for Genosis (optional)</label>
     <textarea id="wantNote" maxlength="500" placeholder="For example: our injector Mia could host this."></textarea>
-    <button class="primary block mt4" id="wantSave" type="button">Save to My Content Ideas</button>
+    <button class="primary block mt4" id="wantSave" type="button">Save idea</button>
     <div class="small error mt2" id="wantErr"></div>
   </section>
 
   <!-- Plan my next Content Day (focused) -->
   <section class="view" id="tPlan" hidden>
-    <div class="backbar"><button type="button" id="planBack"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Ideas</button></div>
-    <h1 id="planTitle">Plan my next Content Day</h1>
+    <div class="backbar"><button type="button" id="planBack"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Edit selection</button></div>
+    <h1 id="planTitle">Review your request</h1>
     <p class="sec mt1" id="planHelp"></p>
+    <div id="planWhich" hidden><label for="planShoot">Which shoot are these for?</label><select id="planShoot"></select></div>
     <div class="card mt4" id="planIdeas"></div>
     <div id="planDates">
       <label for="planDate">Preferred date (optional)</label>
@@ -1031,7 +1059,7 @@
       <select id="planSlot"><option value="any">Any time</option><option value="morning">Morning</option><option value="midday">Midday</option><option value="afternoon">Afternoon</option></select>
       <div class="hint">A date here is a wish. We confirm the real date with you after the booking steps.</div>
     </div>
-    <label for="planNote">Anything we should know? (optional)</label>
+    <label for="planNote" id="planNoteLabel">Anything we should know? (optional)</label>
     <textarea id="planNote" maxlength="1000" placeholder="Who should be on camera, a promo you're running, rooms we can use…"></textarea>
     <button class="primary block mt4" id="planSend" type="button">Send request</button>
     <div class="small error mt2" id="planErr"></div>
@@ -1043,7 +1071,7 @@
     <h1>Studio</h1>
     <p class="sec mt1">Everything clinics asked for, all clinics. Only Genosis sees this.</p>
     <div class="group" id="stWeekly"><h2>Weekly operations</h2><div class="small sec">This week's research, publication and what clinics did with it. Only Genosis sees this.</div><div id="stWeeklyBody" class="mt3"><div class="skel" style="height:120px"></div></div></div>
-    <div class="group"><h2>Content Day requests</h2><div class="small sec">From My Content Ideas. A request is not a booking until you book it.</div><div class="list" id="stContent"></div></div>
+    <div class="group"><h2>Content Day requests</h2><div class="small sec">From their saved ideas. A request is not a booking until you book it.</div><div class="list" id="stContent"></div></div>
     <div class="group"><h2>Shoot days</h2><div class="list" id="stShoots"></div></div>
     <div class="group"><h2>Change requests</h2><div class="list" id="stRevs"></div></div>
     <div class="group"><h2>Package</h2><div class="list" id="stPkgs"></div></div>
@@ -1074,7 +1102,7 @@
     <button type="button" data-tab="home"><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 01-1 1h-4.5v-5.5h-5V20H5a1 1 0 01-1-1v-8.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 01-1 1h-4.5v-5.5h-5V20H5a1 1 0 01-1-1v-8.5z" fill="currentColor"/></svg><span>Home</span></button>
     <button type="button" data-tab="videos"><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 9.5v5l4-2.5-4-2.5z" fill="currentColor"/></svg><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7A2.5 2.5 0 0118 5.5v13a2.5 2.5 0 01-2.5 2.5h-7A2.5 2.5 0 016 18.5v-13A2.5 2.5 0 018.5 3zm2 6.5v5l4-2.5-4-2.5z" fill="currentColor" fill-rule="evenodd"/></svg><span>Videos</span></button>
     <button type="button" data-tab="shoots"><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5h12a2 2 0 012 2V10H4V7.5a2 2 0 012-2zM4 11.5h16V18a2 2 0 01-2 2H6a2 2 0 01-2-2v-6.5z" fill="currentColor"/><path d="M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Shoots</span></button>
-    <button type="button" data-tab="ideas"><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0012 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 00-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0012 3z" fill="currentColor"/><path d="M9 18h6M10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Ideas</span></button>
+    <button type="button" data-tab="ideas"><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0012 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 00-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0012 3z" fill="currentColor"/><path d="M9 18h6M10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Weekly</span></button>
     <button type="button" data-tab="account"><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.75 20c.6-3.7 3.6-6 7.25-6s6.65 2.3 7.25 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.25" fill="currentColor"/><path d="M4.5 20.5c.5-4 3.6-6.75 7.5-6.75s7 2.75 7.5 6.75z" fill="currentColor"/></svg><span>Account</span></button>
   </nav>
 </div>
@@ -1138,23 +1166,27 @@ let V = null;            // open video
 let STUDIO = null;       // studio data (Genosis only)
 let clinicId = null;     // chosen clinic (studio, or an owner with more than one)
 let route = { view: "home", arg: null }, vFilter = "all", showing = "current", lastSrcKey = "";
-let pick1 = null, pick2 = null, slot = "any", kind = "upgrade", reloadTimer = null, sentReq = null;
+let pick1 = null, pick2 = null, pickEdit = null, pickBefore = null, slot = "any", kind = "upgrade", reloadTimer = null, sentReq = null;
 let payReturn = null, rescheduleId = null;
 const scrollMem = new Map();
 const isStudio = () => !!(ME && ME.studio);
 
 // ---------- small helpers ----------
+// Safari doesn't focus a button that was tapped, so a dialog couldn't give the focus back: remember what was pressed.
+let pressed = null;
+document.addEventListener("pointerdown", (e) => { pressed = e.target.closest?.("button, a, summary") || null; }, true);
+const focusNow = () => (document.activeElement && document.activeElement !== document.body ? document.activeElement : pressed);
 function ask({ title, body = "", ok = "OK", cancel = "Cancel", danger = false, input = null, value = "" }) {
   return new Promise((resolve) => {
-    const sh = $("sheet"), field = $("sheetField"), prev = document.activeElement;
+    const sh = $("sheet"), field = $("sheetField"), prev = focusNow();
     $("sheetTitle").textContent = title; $("sheetBody").textContent = body;
     $("sheetOk").textContent = ok; $("sheetCancel").textContent = cancel; $("sheetCancel").hidden = cancel === null;
     $("sheetOk").className = danger ? "danger" : "primary";
     field.replaceChildren();
     let ta = null;
     if (input !== null) { ta = el(input === "line" ? "input" : "textarea"); ta.id = "sheetInput"; ta.value = value; ta.className = "mt4"; ta.maxLength = 1000; ta.setAttribute("aria-label", title); field.append(ta); }
-    sh.hidden = false; (ta || $("sheetOk")).focus();
-    const done = (v) => { sh.hidden = true; $("sheetOk").onclick = $("sheetCancel").onclick = sh.onclick = null; document.removeEventListener("keydown", esc); if (prev && prev.focus) prev.focus(); resolve(v); };
+    sh.hidden = false; $("vApp").inert = true; (ta || $("sheetOk")).focus();   // the page behind takes no Tab while it asks
+    const done = (v) => { sh.hidden = true; $("vApp").inert = false; $("sheetOk").onclick = $("sheetCancel").onclick = sh.onclick = null; document.removeEventListener("keydown", esc); if (prev && prev.isConnected && prev.focus) prev.focus(); resolve(v); };
     const esc = (e) => { if (e.key === "Escape") done(input !== null ? null : false); };
     document.addEventListener("keydown", esc);
     $("sheetOk").onclick = () => done(input !== null ? ta.value : true);
@@ -1226,7 +1258,39 @@ const ALL_CLINICS = new Set(["me", "studio_home", "confirm_booking", "decline_bo
       "bookings", "close_booking", "cancel_booking_studio", "cancel_request_close", "cancel_request_record", "edit_complete", "charge_balance", "message_handled", "invite_create", "invite_refresh", "collect",
       "content_requests", "content_request_update", "content_request_book", "content_request_brief", "content_request_script"]);
 const STUDIO_WIDE = new Set([...ALL_CLINICS, "weekly_status", "weekly_retry"]);
+// Home is never shown older than what the owner has done. A change (cancel, send, approve, sign...) in flight or finished while
+// Home was being read makes that answer unsafe: it is read again once the change is through, so the caller still gets one. An
+// answer overtaken by a newer one is dropped. (Review B, 2026-12-18: a slow read put "Nothing due today" back over a cancellation.)
+const NOT_HOME = new Set([...VIEW_ACTIONS, "agreements", "download", "download_all", "reference_event", "idea_save", "idea_remove", "idea_note", "weekly_status", "studio_home", "bookings", "content_requests"]);
+let homeAsked = 0, homeTaken = 0, CHANGES = { n: 0, busy: new Set() };   // a new set per clinic (dropClinic)
+const settled = (c) => Promise.race([Promise.allSettled([...c.busy]), new Promise((r) => setTimeout(r, 8000))]);
 async function call(body) {
+  if (body.action === "home") return callHome(body);
+  if (NOT_HOME.has(body.action)) return callNow(body);
+  const c = CHANGES, p = callNow(body), done = () => { c.busy.delete(p); c.n++; };
+  c.n++; c.busy.add(p); p.then(done, done);   // counted as finished before the caller hears of it
+  return p;
+}
+async function callHome(body) {
+  for (let tries = 1; ; tries++) {
+    const c = CHANGES, gen = clinicGen;
+    if (c.busy.size) await settled(c);
+    if (gen !== clinicGen) throw Object.assign(new Error(""), { stale: true });
+    const n = c.n, ticket = ++homeAsked, r = await callNow(body);
+    if (ticket < homeTaken) throw Object.assign(new Error(""), { stale: true });
+    if ((n !== c.n || c.busy.size) && tries < 4) continue;
+    homeTaken = ticket; homeAt = Date.now(); homeDay = localToday();
+    return r;
+  }
+}
+/** A journey answer goes onto the Home that is on screen NOW. (`H.journey = await …` wrote it to the one from before the wait.) */
+const takeJourney = (j) => { if (H) H.journey = j; };
+/** The same for a date request: the answer carries the booking's requests, which Home and Shoots read from H.shoots. */
+const takeRequests = (j) => {
+  takeJourney(j); if (!H || !j.requests) return;
+  const ids = new Set(j.requests.map((r) => r.id)); H.shoots.requests = [...j.requests, ...H.shoots.requests.filter((r) => !ids.has(r.id))];
+};
+async function callNow(body) {
   const now = () => (STUDIO_WIDE.has(body.action) ? accountGen : clinicGen), gen = now();
   let r;
   try { r = await callOnce(body); } catch (e) { if (gen === now()) throw e; }
@@ -1248,7 +1312,7 @@ async function callOnce(body) {
     let j = {}; try { j = await r.json(); } catch (_) {}
     if (stale()) throw expired();
     if (r.status === 401) { sessionStorage.removeItem("genosis-view"); viewEnded(j.error); }
-    if (!r.ok) { const e = new Error(j.error || `Something went wrong (${r.status})`); e.status = r.status; throw e; }
+    if (!r.ok) { const e = new Error(j.error || `Something went wrong (${r.status})`); e.status = r.status; e.body = j; throw e; }
     return j;
   }
   const { data: { session } } = await sb.auth.getSession();
@@ -1271,14 +1335,14 @@ async function callOnce(body) {
     if (current) await sb.auth.signOut();
     if (account === accountGen) show("vSignin");
   }
-  if (!r.ok) { const e = new Error(j.error || `Something went wrong (${r.status})`); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(j.error || `Something went wrong (${r.status})`); e.status = r.status; e.body = j; throw e; }
   return j;
 }
 
 // The demo backend answers like the portal function (same shapes); errors come back as {status, error}.
 async function demoCall(body) {
   const r = await window.GENOSIS_DEMO_BACKEND(clinicId && !["me"].includes(body.action) ? { client_id: clinicId, ...body } : body);
-  if (r.status >= 400) { const e = new Error(r.body.error || "Not available in the demo."); e.status = r.status; throw e; }
+  if (r.status >= 400) { const e = new Error(r.body.error || "Not available in the demo."); e.status = r.status; e.body = r.body; throw e; }
   return r.body;
 }
 function viewEnded(msg) {
@@ -1306,7 +1370,7 @@ function modeBar() {
   const b = el("div", `modebar ${MODE}`); b.id = "modeBar"; b.setAttribute("role", "status");
   b.textContent = MODE === "view" ? "Genosis view · what the owner sees · read-only" : "Sales demo · sample clinic · sample data";
   if (MODE === "demo") {
-    const sw = el("button", "linkbtn", "Switch clinic"); sw.type = "button"; sw.onclick = () => location.reload();   // fresh sample state
+    const sw = el("button", "linkbtn", "Switch clinic"); sw.type = "button"; sw.onclick = () => { history.replaceState(null, "", "#/home"); location.reload(); };   // fresh sample state, from Home
     b.append(document.createTextNode(" · "), sw);
   }
   document.body.prepend(b); document.body.classList.add(`mode-${MODE}`);
@@ -1409,17 +1473,17 @@ function clinicChoices() {
 // last owner's Weekly cards and saved marks; ideas picked for one clinic went along to the other).
 let clinicGen = 0, accountGen = 0;
 function dropClinic() {
-  clinicGen++;
+  clinicGen++; CHANGES = { n: 0, busy: new Set() };
   dismissWeekly();
   ideaQueue = Promise.resolve(); ideaWrites = 0; ideasLoad = null; ideasFailed = false; reviewedIds = null;
   syncPlanButton();
   SAVING.clear(); SAVED_AT.clear(); WK_SAVED_HERE.clear(); FLASH = null;
-  newVideoScreen();
-  H = null; V = null; pick1 = pick2 = null; rescheduleId = null; sentReq = null; vFilter = "all"; slot = "any";
+  newVideoScreen(); dlAllRun++; $("dlAllBox").replaceChildren(); $("dlAllBox").hidden = true;
+  H = null; V = null; pick1 = pick2 = pickEdit = pickBefore = null; rescheduleId = null; sentReq = null; vFilter = "all"; slot = "any";
   $("video").removeAttribute("src"); $("video").removeAttribute("poster"); $("video").load(); lastSrcKey = "";
   IDEAS = null; WL = null; WR = null; HOME_WR = null; WANT = null; SEL.clear(); planKey = null; WK_SAVED = new Set();
   for (const b of ["vList", "hHero", "hPlan", "hPay", "hNext", "hWkLink", "hLatestRail", "hTop", "jCard", "sSummary", "reqList", "hWeekly", "iList", "iWeekly", "iRequest", "wBody",
-    "planIdeas", "billList", "notes", "draftList", "revList"]) $(b)?.replaceChildren();
+    "planIdeas", "billList", "dlLock", "dlAllLock", "notes", "draftList", "revList"]) $(b)?.replaceChildren();
   composer = null;
   for (const b of ["bookNote", "planNote", "noteBody", "revBody", "pkgNote", "pkgVideos", "planDate", "planAlt", "wantNote"]) if ($(b)) $(b).value = "";
   $("hWeekly").hidden = true; $("hSide").hidden = true; HOME_TASK = false;
@@ -1457,7 +1521,7 @@ async function loadHome() {
   const gen = clinicGen;
   HERR = null;
   try { const h = await call({ action: "home" }); if (oldClinic(gen)) return; H = h; }
-  catch (e) { if (oldClinic(gen)) return; HERR = e.message; H = null; }
+  catch (e) { if (oldClinic(gen) || (e.stale && H)) return; HERR = e.message || "Please try again."; H = null; }
   renderAll(); applyRoute(true);
 }
 $("hRetry").onclick = () => { H = null; HERR = null; renderAll(); start(); };
@@ -1485,13 +1549,15 @@ $("clinicBtn").onclick = async () => {
   field.replaceChildren(); const box = el("div", "pickList mt2"); box.setAttribute("role", "radiogroup"); box.setAttribute("aria-label", "Clinic");
   for (const c of list) {
     const b = el("button", "", c.name); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(c.id === clinicId));
-    b.onclick = () => { sh.hidden = true; switchClinic(c.id); };
+    b.onclick = () => { close(false); switchClinic(c.id); };
     box.append(b);
   }
   field.append(box); $("sheetOk").hidden = true; $("sheetCancel").textContent = "Close"; $("sheetCancel").hidden = false;
-  sh.hidden = false; (box.querySelector('[aria-checked="true"]') || box.firstChild).focus();
-  const close = () => { sh.hidden = true; $("sheetOk").hidden = false; $("clinicBtn").focus(); };
-  $("sheetCancel").onclick = close; sh.onclick = (e) => { if (e.target === sh) close(); };
+  const esc = (e) => { if (e.key === "Escape") close(); };
+  const close = (focus = true) => { sh.hidden = true; $("vApp").inert = false; $("sheetOk").hidden = false; document.removeEventListener("keydown", esc); if (focus) $("clinicBtn").focus(); };
+  sh.hidden = false; $("vApp").inert = true; document.addEventListener("keydown", esc);
+  (box.querySelector('[aria-checked="true"]') || box.firstChild).focus();
+  $("sheetCancel").onclick = () => close(); sh.onclick = (e) => { if (e.target === sh) close(); };
 };
 
 // ---------- routes: #/home, #/videos, #/videos/<id>, #/shoots, #/shoots/pick, #/shoots/request, #/account[/plan|billing|agreements|settings], #/studio ----------
@@ -1529,6 +1595,13 @@ function applyRoute(restore) {
   let sec = { home: "tHome", videos: arg ? "tVideo" : "tVideos", shoots: arg === "pick" ? "tPick" : arg === "request" ? "tReq" : "tShoots",
     account: arg ? "tAccSub" : "tAccount", studio: "tStudio",
     ideas: arg === "plan" ? "tPlan" : arg === "want" ? "tWant" : arg && arg.startsWith("w-") ? "tWeekly" : "tIdeas" }[view] || "tHome";
+  // Left the one-date change without "Review dates" (Close, the browser's Back): the request is as it was.
+  if (pickBefore && sec === "tReq") { [pick1, pick2] = pickBefore; pickEdit = pickBefore = null; }
+  // No dates for a booking that is being cancelled, by whatever way in: a link, Back, another tab, a page left open.
+  if (["tPick", "tReq"].includes(sec) && cancelOpen()) {
+    dropPicks(); sec = "tShoots"; route = { view: "shoots", arg: null };
+    history.replaceState(history.state, "", `${location.pathname}${location.search}#/shoots`); lastHash = location.hash;
+  }
   if (sec === "tReq" && !pick1) { sec = "tPick"; history.replaceState(null, "", `${location.pathname}#/shoots/pick`); route = { view: "shoots", arg: "pick" }; }
   for (const s of document.querySelectorAll("section.view")) s.hidden = s.id !== sec;
   const focus = ["tVideo", "tPick", "tReq", "tPlan", "tWant"].includes(sec);
@@ -1538,26 +1611,31 @@ function applyRoute(restore) {
     if (b.dataset.tab === navKey) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   }
   // Leaving the video screen ends it: no more renewals, and answers still on their way are dropped (opened afresh next time).
-  if (sec !== "tVideo") { const v = $("video"); if (!v.paused) v.pause(); if (V) { newVideoScreen(); V = null; lastSrcKey = ""; } }
+  if (sec !== "tVideo") { const v = $("video"); if (!v.paused) v.pause(); if (V) { wipeVideo(); V = null; } }
   if (sec === "tVideo" && arg && (!V || V.id !== arg)) openVideo(arg);
   if (sec === "tVideo") $("vBackLabel").textContent = cameIn() && history.state.from === "home" ? "Home" : "Videos";
   if (sec === "tAccSub") renderAccountSub(arg);
   if (sec === "tPick" || sec === "tReq") renderPicker();
   $("pickBar").hidden = sec !== "tPick";
   document.body.classList.toggle("picking", sec === "tPick");
+  if (["tHome", "tShoots", "tPick", "tReq"].includes(sec)) freshenHome();
   if (sec === "tReq") renderRequestReview();
   if (sec === "tIdeas") loadIdeas();
   if (sec === "tWeekly") openWeekly(arg.slice(2));
   if (sec === "tWant") renderWant();
-  if (sec === "tPlan") renderPlan();
+  if (sec === "tPlan") renderContentDayPlan();
   $("ideaBar").hidden = sec !== "tIdeas" || !SEL.size;
   if (sec !== "tWeekly") $("wkBar").hidden = true;
   if ($("wkDlg").open) { DLG.pushed = false; DLG.from = null; $("wkDlg").close(); }
   if (sec === "tIdeas" && SEL.size) document.body.classList.add("picking");
+  if ($("toast").classList.contains("on")) placeToast();
   const y = restore ? (scrollMem.get(location.hash || "#/home") || 0) : 0;
   requestAnimationFrame(() => window.scrollTo(0, y));
 }
-for (const b of document.querySelectorAll("nav.tabs button")) b.onclick = () => go(b.dataset.tab);
+// Weekly (the tab that was "Ideas") opens this week's issue in one tap. Addresses stay: #/ideas is the saved list, one tap
+// further under "Saved"; with no issue yet the tab opens that page, which says when the first one comes.
+const weeklyHome = () => { const latest = WL && (WL.reports || [])[0]; return latest ? `ideas/w-${latest.week}` : "ideas"; };
+for (const b of document.querySelectorAll("nav.tabs button")) b.onclick = () => go(b.dataset.tab === "ideas" ? weeklyHome() : b.dataset.tab);
 $("avatarBtn").onclick = () => go("account");
 $("studioBtn").onclick = () => go("studio");
 window.addEventListener("scroll", () => $("hdr").classList.toggle("scrolled", window.scrollY > 4), { passive: true });
@@ -1566,7 +1644,17 @@ function renderAll() {
   renderHeader(); renderHome();
   if (!H) return;
   renderVideos(); renderShoots(); renderAccount();
+  // A video opened straight from a link is drawn before Home's booking arrives: its lock gets View balance now, not at the
+  // next renewal minutes later (found 2026-12-18: the button was missing on every reload of a locked video).
+  if (V && !$("tVideo").hidden) drawVideoLock();
+  const J = journeyOf();
+  if (J && cancelOpen(J) && onDateScreen()) applyRoute(false);   // asked to cancel (here or in another tab) with the dates still open
+  // The two places that say "asked to cancel" disagree: the careful one is shown, and Home is asked once more.
+  const mixed = !!J?.money && !!J.money.cancel_asked !== (J.cancel_request?.status === "open");
+  if (!mixed) mixedAsked = ""; else if (mixedAsked !== J.booking.id) { mixedAsked = J.booking.id; refreshHome(); }
 }
+let mixedAsked = "";
+const onDateScreen = () => route.view === "shoots" && ["pick", "request"].includes(route.arg);
 
 // ---------- header ----------
 function renderHeader() {
@@ -1582,7 +1670,7 @@ function renderHeader() {
   const initials = who.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
   $("avatar").textContent = initials || "G";
   // Videos badge: only a real review count.
-  const n = H ? H.videos.filter((v) => v.stage === "needs_review").length : 0;
+  const n = H ? H.videos.filter(toReview).length : 0;
   const vt = document.querySelector('nav.tabs [data-tab="videos"]');
   vt.querySelector(".count")?.remove(); vt.querySelector(".sr")?.remove();
   if (n) vt.append(el("span", "count", String(n)), el("span", "sr", `, ${plural(n, "video")} to review`));
@@ -1600,24 +1688,34 @@ function renderHeader() {
 // ---------- home ----------
 function journeyOf() { return H && H.journey && H.journey.booking ? H.journey : null; }
 const PRE_PAY = ["invited", "onboarding", "agreement", "payment"];
+/** The clinic asked to cancel this booking and Genosis hasn't handled it yet (P1-01/02, 2026-12-18). Not the same as a cancelled
+ *  booking: the money, the date and the agreement are all still there. Every screen asks here, so none offers a payment, a date or
+ *  a second cancellation beside one that says "requested". The server says it twice; either one is enough. */
+function cancelOpen(J = journeyOf()) { return !!J && (!!J.money?.cancel_asked || J.cancel_request?.status === "open"); }
+/** A date request or shoot day of a booking being cancelled. The page is about the newest booking (the journey); an older one's
+ *  cancellation comes as its id in cancel_open (review A2). Any other booking of the clinic goes on as usual. */
+const heldByCancel = (r, J = journeyOf()) => !!(r && r.booking_id) &&
+  (J && r.booking_id === J.booking.id ? cancelOpen(J) : (H?.cancel_open || []).includes(r.booking_id));
+/** An older booking on hold that no date on this screen stands for: one line says so (review N2). */
+const earlierHeld = (next, J = journeyOf()) => !(next && next.held && !cancelOpen(J)) && (H?.cancel_open || []).some((id) => id !== J?.booking.id);
+const EARLIER = `Cancellation requested for your earlier booking. Genosis is reviewing it and will contact you. Questions? Email ${CONTACT}.`;
+const openRequest = (held) => (H ? H.shoots.requests.find((r) => r.status === "requested" && (r.alt_date || r.preferred_date) >= localToday() && heldByCancel(r) === held) || null : null);
 /** The open (unconfirmed) shoot request, if any: the page never asks for the same shoot twice. */
-function pendingRequest() {
-  if (!H) return null;
-  return H.shoots.requests.find((r) => r.status === "requested" && (r.alt_date || r.preferred_date) >= localToday()) || null;
-}
+function pendingRequest() { return openRequest(false); }
 function confirmedNext() {
   const J = journeyOf(), today = localToday();
-  if (J && J.shoot && J.shoot.date >= today) return { date: J.shoot.date, start: J.shoot.start, end: J.shoot.end };
+  if (J && J.shoot && J.shoot.date >= today) return { date: J.shoot.date, start: J.shoot.start, end: J.shoot.end, held: cancelOpen(J) };
   const d = H.shoots.upcoming.find((x) => x >= today);
   if (!d) return null;
   const r = H.shoots.requests.find((x) => x.status === "confirmed" && x.confirmed_date === d);
-  return { date: d, start: r && r.confirmed_start, end: r && r.confirmed_end };
+  return { date: d, start: r && r.confirmed_start, end: r && r.confirmed_end, held: heldByCancel(r) };
 }
 /** Can this clinic request dates right now (and if not, why not)? */
 function canRequest() {
   const J = journeyOf();
   if (!J) return { ok: true };
-  if (J.calendar.can_request) return { ok: true };
+  if (cancelOpen(J)) return { ok: false, why: "cancel" };
+  if (J.calendar?.can_request) return { ok: true };
   if (PRE_PAY.includes(J.booking.stage)) return { ok: false, why: "setup" };
   return { ok: false, why: "booked" };
 }
@@ -1634,14 +1732,14 @@ function cover(v, { overlay = false } = {}) {
 }
 function tile(v, { overlay = false, meta = true } = {}) {
   const b = el("button", "tile"); b.type = "button";
-  const [label] = STAGES[v.stage] || [v.stage];
+  const [label] = onHold(v) ? ["On hold"] : STAGES[v.stage] || [v.stage];
   b.setAttribute("aria-label", `${v.title}, ${label}${v.duration_s ? `, ${clock(v.duration_s)}` : ""}`);
   b.append(cover(v, { overlay }));
-  if (meta) { b.append(el("div", "ttl", v.title), el("div", "st" + (v.stage === "needs_review" ? " todo" : ""), label)); }
+  if (meta) { b.append(el("div", "ttl", v.title), el("div", "st" + (toReview(v) ? " todo" : ""), label)); }
   b.onclick = () => go(`videos/${v.id}`);
   return b;
 }
-function heroText(h1, lead) { const f = document.createDocumentFragment(); f.append(el("h1", "", h1)); if (lead) f.append(el("p", "lead mt1", lead)); return f; }
+function heroText(title, lead, tag = "h1") { const f = document.createDocumentFragment(); f.append(el(tag, "", title)); if (lead) f.append(el("p", "lead mt1", lead)); return f; }
 function heroBtn(label, fn, cls = "primary") { const b = el("button", `${cls} cta`, label); b.type = "button"; b.onclick = fn; return b; }
 
 // Home: GENOSIS Weekly (V3, 2026-12-14). Below anything the clinic has to do (review, sign, pay, shoot day), above its
@@ -1667,12 +1765,9 @@ async function renderHomeWeekly() {
   all.setAttribute("aria-label", `See all of the ${weekLabel(latest.week)} GENOSIS Weekly`);
   all.onclick = () => go(`ideas/w-${latest.week}`);
   head.append(h, all);
-  g.append(head, el("p", "sec small", `${weekLabel(latest.week)} · Ideas picked for your clinic`));
+  const about = el("p", "sec small", weekLabel(latest.week));
+  g.append(head, about);
   const ul = el("ul", "wk-rail"); ul.setAttribute("aria-label", "This week's top ideas"); g.append(ul);
-  const btn = el("button", "mt3 block", latest.unread ? "Explore This Week's Videos" : "Open This Week's Videos"); btn.type = "button";
-  if (latest.unread) btn.classList.add("primary");
-  btn.onclick = () => go(`ideas/w-${latest.week}`);
-  g.append(btn);
   renderHomeSide();
   try {
     if (!HOME_WR || HOME_WR.week !== latest.week) { const w = await call({ action: "weekly_open", week: latest.week, peek: true }); if (oldClinic(gen)) return; HOME_WR = w; }
@@ -1680,7 +1775,10 @@ async function renderHomeWeekly() {
     if (oldClinic(gen) || !ul.isConnected) return;   // a newer render (or another clinic) owns the block now
     // Cached report flags are a fallback only. They predate removals from Saved.
     if (!IDEAS) WK_SAVED = new Set((HOME_WR.picks || []).filter(p => p.saved).map(p => p.video_id));
-    for (const p of (HOME_WR.picks || []).slice(0, 3)) {
+    // The clinic's own treatments first (the report's order within each group); said only when the report itself matched them.
+    const all = HOME_WR.picks || [], own = all.filter(fitsClinic);
+    if (own.length) about.textContent += " · Your treatments first";
+    for (const p of [...own, ...all.filter((c) => !fitsClinic(c))].slice(0, 3)) {
       // Each card keeps its own week, clinic (this screen's) and video: the details open for exactly that one.
       ul.append(wkCard({ ...p, week: latest.week, velocity: null, booking_note: null }, "home"));
     }
@@ -1696,27 +1794,26 @@ function renderHome() {
   if (HERR) { $("hErrorText").textContent = HERR; return; }
   if (!H) return;
   const h = H, J = journeyOf(), today = localToday();
-  const review = h.videos.filter((v) => v.stage === "needs_review");
+  const review = h.videos.filter(toReview);
   const next = confirmedNext(), pend = pendingRequest(), cr = canRequest();
   const hero = $("hHero"); hero.replaceChildren();
   $("hToday").hidden = true; $("hPlan").hidden = true; $("hPlan").replaceChildren();
   let heroIsVideos = false, sideNext = null;
 
   // Shoot today: one short line on top, whatever else is going on.
-  if (next && next.date === today) {
+  if (next && next.date === today && !next.held) {
     $("hToday").hidden = false;
     $("hToday").textContent = `Shoot today${next.start ? ` · ${hm(next.start)}` : ""}${h.clinic.city ? ` · ${h.clinic.city}` : ""}`;
   }
   renderJourney();
+  if (h.cancelled && !J) hero.append(el("div", "banner", `Your booking was cancelled on ${fmtDay(h.cancelled.day)}. Questions? Email ${CONTACT}.`));
   const setup = !!(J && PRE_PAY.includes(J.booking.stage));
 
-  if (setup) {
-    hero.append(heroText(J.booking.stage === "payment" ? "Pay your deposit" : J.booking.stage === "agreement" ? "Review and sign" : "Welcome to Genosis"));
-  } else if (review.length) {
+  const reviewFirst = (tag) => {
     heroIsVideos = true;
     const shootDays = [...new Set(review.map((v) => v.shoot_date).filter(Boolean))];
-    hero.append(heroText(review.length === 1 ? "1 video ready for review" : `${review.length} videos ready for review`,
-      shootDays.length === 1 ? `From your ${short(shootDays[0])} shoot.` : "Watch each one, then approve it or ask for changes."));
+    hero.append(heroText(review.length === 1 ? "Review your video" : `Review ${review.length} videos`,
+      shootDays.length === 1 ? `From your ${short(shootDays[0])} shoot.` : "Watch each one, then approve it or ask for changes.", tag));
     if (review.length === 1) {
       // V4: one video = thumbnail, title, status and the action side by side (no wide empty space).
       const v = review[0], wrap = el("div", "hsingle");
@@ -1728,13 +1825,26 @@ function renderHome() {
     } else {
       const rail = el("div", "rail"); rail.setAttribute("aria-label", "Videos to review");
       for (const v of review) rail.append(tile(v));
-      hero.append(rail, heroBtn("Review videos", () => go(`videos/${review[0].id}`)));
+      hero.append(rail, heroBtn("Review first video", () => go(`videos/${review[0].id}`)));
     }
+  };
+
+  if (cancelOpen(J)) {
+    // Asked to cancel and not handled yet: that comes first, whatever step the booking was on. Finished videos keep their review.
+    hero.append(heroText("Cancellation requested", cancelNote(J)));
+    if (review.length) reviewFirst("h2");
+    if (next) sideNext = nextLine(next);
+    else if (pend) sideNext = nextLine(null, pend);
+  } else if (setup) {
+    hero.append(heroText(J.booking.stage === "payment" ? "Pay your deposit" : J.booking.stage === "agreement" ? "Review and sign" : "Welcome to Genosis"));
+  } else if (review.length) {
+    reviewFirst();
     if (next && next.date !== today) sideNext = nextLine(next);
     else if (pend) sideNext = nextLine(null, pend);
-  } else if (next) {
+  } else if (next && !next.held) {
     hero.append(heroText("Your next shoot", [fmtDay(next.date), next.start ? hm(next.start) : "", h.clinic.city].filter(Boolean).join(" · ")));
-    hero.append(heroBtn("View shoot", () => go("shoots")));
+    const M = J && J.money, owe = !!(M && M.due_now_cents > 0);
+    hero.append(heroBtn("View shoot", () => go("shoots"), owe ? "" : "primary"));   // money due today is the one thing to do
     drawShotPlans($("hPlan"), J); $("hPlan").hidden = !$("hPlan").childElementCount;
   } else if (pend) {
     hero.append(heroText("Shoot requested", `${short(pend.preferred_date)} · Waiting for Genosis to confirm.`));
@@ -1750,7 +1860,7 @@ function renderHome() {
     hero.append(heroBtn("View all videos", () => go("videos")));
   } else if (cr.ok) {
     const first = !h.videos.length && !h.shoots.past.length && !h.shoots.requests.some((r) => r.status === "confirmed");
-    hero.append(heroText(first ? "Plan your first shoot" : "Plan your next shoot", "Pick a preferred date and an optional backup."));
+    hero.append(heroText(first ? "Plan your first shoot" : "Plan your next shoot", "Choose one date. A backup is optional."));
     hero.append(heroBtn("Choose dates", () => startPicking()));
     if (first && !J) {
       const ol = el("ol", "howto"); ol.setAttribute("aria-label", "How it works");
@@ -1760,25 +1870,27 @@ function renderHome() {
       hero.append(ol);
     }
   } else {
-    // Nothing to do right now and no way to book from here: say who to talk to.
-    hero.append(heroText("Your videos will live here", `To plan a shoot, email ${CONTACT} and we'll set it up.`));
+    hero.append(heroText("Your videos will live here", "Save ideas for your next shoot."), heroBtn("Explore ideas", () => go("ideas")));
   }
 
+  if (next && next.held && !sideNext) sideNext = nextLine(next);   // an older booking's date, on hold: kept in sight, never the lead
+  // Another booking still stands: after what it needs, and named apart, so it isn't read as the cancelled one (review A F1).
+  if (h.cancelled && J) hero.append(el("p", "small sec mt3", `Your newer booking was cancelled on ${fmtDay(h.cancelled.day)}. This booking isn’t part of that. Questions? Email ${CONTACT}.`));
   // Latest videos (when the hero isn't already showing covers)
   const lat = $("hLatest"), rail = $("hLatestRail"); rail.replaceChildren();
-  const latest = h.videos.filter((v) => v.stage !== "needs_review").slice(0, 8);
+  const latest = h.videos.filter((v) => !toReview(v)).slice(0, 8);
   lat.hidden = heroIsVideos || !latest.length;
   for (const v of latest) rail.append(tile(v));
   $("hLatestAll").onclick = () => go("videos");
 
   // Balance (Content Day, Brand Film): amount, when and how to pay stay exactly as the server says, now in the summary.
-  const pay = $("hPay"); pay.replaceChildren(); if (J && !setup) drawBalance(pay, J); pay.hidden = !pay.childElementCount;
+  const pay = $("hPay"), wasOpen = !!($("payMore") && $("payMore").open); pay.replaceChildren(); if (J && !setup) drawBalance(pay, J);
+  if (wasOpen && $("payMore")) $("payMore").open = true; pay.hidden = !pay.childElementCount;
   // V4: something to do, a shoot on the calendar or requested, or money owed? Then that leads, with the schedule and money
   // beside it (desktop) or right under it (phone) and a one-tap way to Weekly. Nothing of the kind: GENOSIS Weekly moves up.
   const B = J && J.balance;
-  HOME_TASK = setup || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0);
-  $("hNext").replaceChildren(...(sideNext ? [sideNext] : []));
-  $("hBody").classList.toggle("wkfirst", !HOME_TASK);
+  HOME_TASK = setup || cancelOpen(J) || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0);
+  $("hNext").replaceChildren(...(sideNext ? [sideNext] : []), ...(earlierHeld(next, J) ? [el("div", "banner", EARLIER)] : []));
   renderHomeSide();
 
   // Monthly plan only: "6 of 8 videos delivered".
@@ -1813,7 +1925,7 @@ function renderHome() {
 function nextLine(next, pend) {
   const b = el("button", "nextline"); b.type = "button";
   const t = el("span", "grow");
-  if (next) t.append(el("span", "lbl", "Next shoot"), el("b", "", `${fmtDay(next.date)}${next.start ? `, ${hm(next.start)}` : ""}`));
+  if (next) t.append(el("span", "lbl", next.held ? "Shoot date · cancellation under review" : "Next shoot"), el("b", "", `${fmtDay(next.date)}${next.start ? `, ${hm(next.start)}` : ""}`));
   else t.append(el("span", "lbl", "Shoot requested · waiting to confirm"), el("b", "", short(pend.preferred_date)));
   b.append(t, chev()); b.onclick = () => go("shoots"); return b;
 }
@@ -1823,6 +1935,7 @@ let HOME_TASK = false;
 function renderHomeSide() {
   const wl = $("hWkLink"); wl.replaceChildren(); wl.hidden = false;
   const latest = WL && !isStudio() && (WL.reports || [])[0];
+  $("hBody").classList.toggle("wkfirst", !HOME_TASK && !!latest);   // a Weekly that isn't out yet never goes above the first step
   if (H && HOME_TASK && latest) {
     const b = el("button", "nextline"); b.type = "button"; b.id = "hWeeklyLink";
     const t = el("span", "grow");
@@ -1834,7 +1947,9 @@ function renderHomeSide() {
   // The shortcut is for when the Weekly block itself is out of the first screen (a long setup or several videos to review).
   if (wl.childElementCount) requestAnimationFrame(() => {
     const g = $("hWeekly"); if (!wl.isConnected || g.hidden) return;
-    const below = g.getBoundingClientRect().top + window.scrollY > window.innerHeight - 140;
+    // Where the block would start without this shortcut, against the part of the first screen above the tab bar.
+    const bar = document.querySelector("nav.tabs").getBoundingClientRect(), floor = bar.width >= window.innerWidth ? bar.top : window.innerHeight;
+    const below = g.getBoundingClientRect().top + window.scrollY - (wl.hidden ? 0 : wl.offsetHeight) > floor - 72;
     wl.hidden = !below;
     $("hSide").hidden = !($("hNext").childElementCount || !$("hPay").hidden || below);
   });
@@ -1874,9 +1989,19 @@ function renderAds(a) {
 }
 
 // ---------- videos ----------
+/** Genosis holds this video back from the clinic right now: consent isn't settled (paused) or this version's checks don't pass
+ *  (checking). The server decides; the studio's own view never has either. An open video and a Home tile carry the same marks. */
+const onHold = (v) => !!v && (v.paused === true || v.checking === true);
+const toReview = (v) => v.stage === "needs_review" && !onHold(v);
 const FILTERS = [["all", "All"], ["needs_review", "To review"], ["approved", "Approved"], ["posted", "Posted"]];
-const inFilter = (v, k) => k === "all" || (k === "needs_review" ? v.stage === "needs_review" : k === "approved" ? ["approved", "delivered"].includes(v.stage) : v.stage === k);
+const inFilter = (v, k) => k === "all" || (k === "needs_review" ? toReview(v) : k === "approved" ? ["approved", "delivered"].includes(v.stage) : v.stage === k);
+const downloadReady = (v) => ["approved", "delivered", "posted"].includes(v.stage) && !onHold(v);
 function renderVideos() {
+  // Keep neither links nor pictures for jobs missing from the latest list, including an empty list.
+  for (const x of [...$("dlAllBox").children]) {
+    if (x.dataset.job && !H.videos.some((v) => v.id === x.dataset.job && downloadReady(v) && String(v.version) === x.dataset.version)) x.remove();
+  }
+  $("vList").replaceChildren();
   const has = H.videos.length > 0;
   $("vHas").hidden = !has; $("vEmpty").hidden = has;
   if (!has) return renderVideosEmpty();
@@ -1887,25 +2012,34 @@ function renderVideos() {
     const b = el("button", "", k === "all" ? label : `${label} ${n}`); b.type = "button"; b.setAttribute("aria-pressed", String(vFilter === k));
     b.onclick = () => { vFilter = k; renderVideos(); }; seg.append(b);
   }
-  const list = $("vList"); list.replaceChildren();
+  const list = $("vList");
   const rows = H.videos.filter((v) => inFilter(v, vFilter));
   $("vFilterEmpty").hidden = rows.length > 0;
   for (const v of rows) list.append(tile(v));
   // "Download all" covers every approved video (not just this filter), and only once downloads are open.
-  const done = H.videos.filter((v) => ["approved", "delivered", "posted"].includes(v.stage)).length;
   const B = H.journey && H.journey.balance, locked = !!(B && B.lock && B.cents > 0);
-  $("dlAllWrap").hidden = !done || locked; $("dlAllLock").hidden = !(done && locked);
-  $("dlAll").textContent = `Download all approved videos (${done})`;
-  $("dlAllHint").textContent = "Instagram size (1080p). Includes every approved video, whatever the filter.";
-  $("dlAllLock").textContent = locked ? `Final downloads also need your balance of ${money(B.cents)} paid.` : "";
+  // Only videos of the booking with the open balance are locked by it; the rest stay downloadable (the server decides each one
+  // and lists what it holds back). Review A, 2026-12-18: an old paid video read "Downloads locked" because of the next shoot.
+  const approved = H.videos.filter(downloadReady);
+  const owing = locked ? approved.filter((v) => (H.journey.videos || []).some((x) => x.id === v.id)) : [];
+  const free = approved.length - owing.length;
+  $("dlAllWrap").hidden = !free; $("dlAllLock").hidden = !owing.length;
+  $("dlAll").textContent = `Download all approved videos (${free})`;
+  $("dlAllHint").textContent = "Instagram size (1080p), whatever the filter. Anything on hold is listed with its reason.";
+  if (owing.length) {
+    const mine = owing.find((v) => balanceOpens(H.journey, v.id));
+    drawHold($("dlAllLock"), free ? `${plural(owing.length, "download")} locked` : "Downloads locked", cancelOpen(H.journey) ? CANCEL_LOCK
+      : `Balance ${money(B.cents)}.${mine ? "" : " Check Home for payment status."}`, mine ? mine.id : null);
+  }
 }
 $("vClear").onclick = () => { vFilter = "all"; renderVideos(); };
 function renderVideosEmpty() {
   const box = $("vEmpty"); box.replaceChildren();
   const J = journeyOf(), next = confirmedNext(), pend = pendingRequest(), cr = canRequest();
   const p = (t) => el("p", "sec", t);
-  if (J && J.booking.stage === "editing") box.append(p("We're editing the videos from your shoot. They'll show up here when they're ready for your review."));
-  else if (next) { box.append(p(`After your shoot on ${fmtDay(next.date, { weekday: "long", month: "short", day: "numeric" })}, your edits arrive here for review.`)); box.append(heroBtn("View shoot", () => go("shoots"), "")); }
+  if (cr.why === "cancel" && !pend && (!next || next.held)) { box.append(p("You asked to cancel this booking. Genosis is reviewing it and will contact you.")); box.append(heroBtn("View request", () => go("home"), "")); }
+  else if (J && J.booking.stage === "editing") box.append(p("We're editing the videos from your shoot. They'll show up here when they're ready for your review."));
+  else if (next && !next.held) { box.append(p(`After your shoot on ${fmtDay(next.date, { weekday: "long", month: "short", day: "numeric" })}, your edits arrive here for review.`)); box.append(heroBtn("View shoot", () => go("shoots"), "")); }
   else if (pend) { box.append(p("Once Genosis confirms your shoot date and we've filmed, your edits arrive here.")); box.append(heroBtn("View request", () => go("shoots"), "")); }
   else if (J && PRE_PAY.includes(J.booking.stage)) { box.append(p("Finish setting up your shoot first. Your edits arrive here after we film.")); box.append(heroBtn("Continue setup", () => go("home"), "primary")); }
   else if (cr.ok) { box.append(p("Your edits arrive here after your shoot. Start by choosing a date.")); box.append(heroBtn("Choose dates", () => startPicking())); }
@@ -1915,48 +2049,70 @@ function renderVideosEmpty() {
 // Screen lifetime (2026-12-14, Codex review of 48f26a3): an answer is applied only to the video screen that asked for it
 // and only if nothing newer was applied since. Opening another video, leaving, or the video being taken down starts a
 // new screen, so a slow older answer can't bring a video, its download or its timers back.
-let videoGen = 0, vIssued = 0, vApplied = 0, vInflight = null;
-function newVideoScreen() { videoGen++; clearTimeout(reloadTimer); vInflight = null; dropPendingSrc(); }
+let videoGen = 0, vIssued = 0, vApplied = 0, vInflight = null, vWriting = 0, vAskedAt = 0, vOwed = false;
+function newVideoScreen() { videoGen++; clearTimeout(reloadTimer); vInflight = null; vOwed = false; dropPendingSrc(); }
 async function askVideo(body) {
-  const gen = videoGen, ticket = ++vIssued;
+  const gen = videoGen, ticket = ++vIssued, older = body.action === "version", write = body.action !== "video" && !older;   // an earlier version's file says nothing about the state
+  if (write) vWriting++;
   const stale = () => gen !== videoGen || !V || ticket <= vApplied;
   const gone = () => Object.assign(new Error(""), { stale: true });
   let j;
   try { j = await call(body); }
   catch (e) {
     if (stale()) throw gone();
-    if (e.status) vApplied = ticket;
-    // The video is no longer this clinic's to see (taken down): same as a refused renewal.
-    if (e.status === 404 && body.action !== "version") { closeVideo(); throw gone(); }
+    if (e.status && !older) vApplied = ticket;
+    // The video, or the clinic, is no longer this account's to see: same as a refused renewal.
+    if ((e.status === 404 && !older) || (e.status === 403 && !e.readOnly)) { closeVideo(); throw gone(); }
+    heldBy(e);
     throw e;
-  }
+  } finally { if (write) { vWriting--; setTimeout(videoSeeAgain); } }
   if (stale()) throw gone();
-  vApplied = ticket;
+  if (!older) vApplied = ticket;
+  // On hold now: down at once, before anything is drawn or kept, whichever version is open and whatever this was an answer to.
+  if (!older && onHold(j) && !onHold(V)) enterHold(j);
   return j;
+}
+/** A refusal that says the open video is on hold (a note, an approval, a download, an earlier version asked for): the same as a
+ *  renewal that says so. */
+function heldBy(e) {
+  if (!V || onHold(V) || e.status !== 409 || !onHold(e.body)) return;
+  enterHold(e.body);
+  V = { ...V, paused: e.body.paused === true, checking: e.body.checking === true, consent_note: e.message, checking_note: e.message, video: null, previous: null, older: null,
+    poster: null, comments: [], revisions: [], drafts: [], caption: "", open_versions: [], can_download: false };
+  renderVideo();
 }
 // A new answer for the same video keeps what the viewer chose on this screen (an earlier version opened from a note).
 // The share session stays the one this screen was opened in (2026-12-14, Brian): if Genosis took the video back and shared
 // the same version again meanwhile, an Approve from this screen is refused by the server and the page reopens the video.
 function takeVideo(next) {
-  if (V && next && V.id === next.id && V.older && showing === "older") next.older = V.older;
+  if (V && next && V.id === next.id && V.older && showing === "older") {
+    // Kept only while the server still lists it: an earlier version can be taken back, or fail its checks, by itself.
+    if (!onHold(next) && (Array.isArray(next.open_versions) ? next.open_versions.includes(V.older.render_no) : !!next.video)) next.older = V.older;
+    else if (next.video) toast(`v${V.older.render_no} isn't available anymore. Showing the newest version.`);
+  }
   if (V && next && V.id === next.id && V.share_id && V.video && next.video && V.video.render_no === next.video.render_no) {
     next.share_id = V.share_id;
   }
   V = next;
 }
 
+let formJob = null;
 async function openVideo(id) {
-  newVideoScreen();
+  if (V && V.id !== id) { wipeVideo(); V = null; } else newVideoScreen();   // another video: nothing of the last one stays while this one loads
   const gen = videoGen;
   try {
     const got = await call({ action: "video", job_id: id });   // (a clinic switch starts a new videoGen: dropped below)
     if (parseRoute().arg !== id || gen !== videoGen) return;   // left (or opened another) while loading
+    if (formJob !== id) {
+      $("noteBody").value = ""; $("revBody").value = ""; formJob = id;
+    }
     V = got;
     showing = "current"; lastSrcKey = "";
     $("revForm").hidden = true; $("noteForm").hidden = true; $("noteErr").textContent = "";
     for (const p of PLATFORMS) $(`u_${p}`).value = "";
-    renderVideo();
+    if (onHold(V)) enterHold(V);
     scheduleVideoRefresh(nextRefreshIn(V));
+    renderVideo();
   } catch (e) { if (gen !== videoGen) return; toast(e.message); go("videos", { replace: true }); }
 }
 // Play links last 10 minutes and download links 15 (2026-12-14): renew them well before the shorter one runs out, again
@@ -1971,45 +2127,116 @@ function scheduleVideoRefresh(inSeconds) {
   refreshDue = Date.now() + inSeconds * 1000;
   reloadTimer = setTimeout(refreshVideo, inSeconds * 1000);
 }
-// The video was taken down while it was open (Genosis took its approval back): stop playing and refreshing, and take
-// the video, poster, notes and download buttons off the screen. Links already handed out still run out on their own
-// (play 10 min, download 15 min); the page stops showing and renewing them.
+/** Takes the open video off the screen, whichever version it was: player, address, poster, a renewed address waiting to be swapped
+ *  in, versions, notes, caption, forms and buttons. Answers and callbacks from before are dropped (a new videoGen), so nothing
+ *  late brings it back. Nothing stored is touched, and text being typed stays in its field. Links already handed out still run
+ *  out on their own (play 10 min, download 15 min); the page stops showing and renewing them. */
+function wipeVideo() {
+  newVideoScreen(); showing = "current"; lastSrcKey = ""; composer = revisionOf = null;
+  const vid = $("video");
+  if (document.fullscreenElement === vid) document.exitFullscreen().catch(() => {});
+  vid.pause(); vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); vid.hidden = true;
+  $("novideo").hidden = false; $("novideo").textContent = "";
+  for (const id of ["versions", "download", "downloadOrig", "share", "approve", "askChanges", "actbar", "dlGroup", "bookLink", "dlLock", "noteForm", "revForm", "roundBox", "postSec", "revSec", "notesSec", "captionSec", "holdCheck"]) $(id).hidden = true;
+  placeVideoHead();
+  for (const id of ["versions", "notes", "revList", "draftList"]) $(id).replaceChildren();
+  $("caption").textContent = ""; $("decideText").textContent = "";
+}
+/** The video on screen went on hold: it comes down, with a question still open about it ("Approve v2?" counts as Cancel), the
+ *  download links listed on Videos and its picture on the lists. */
+function enterHold(reason = {}) {
+  wipeVideo(); dlAllRun++; $("dlAllBox").replaceChildren(); $("dlAllBox").hidden = true;
+  if (!$("sheet").hidden && $("sheetCancel").onclick) $("sheetCancel").click();
+  // Invalidate older Home answers even when the next refresh fails. Clear both rendered lists now.
+  homeTaken = ++homeAsked;
+  const row = V && H && H.videos.find((v) => v.id === V.id);
+  if (row) {
+    Object.assign(row, { poster: null, paused: !!reason.paused, checking: !reason.paused });
+    renderVideos(); renderHome(); renderHeader();
+  }
+  refreshHome();
+}
+const HOLD_SECONDS = 60;   // on hold, the server is asked again this often (and on every look): it opens by itself once it may
+function renderHold(d) {
+  if ($("video").hasAttribute("src") || !$("video").hidden) wipeVideo();
+  $("vTitle").textContent = d.title; $("vStage").textContent = "On hold"; $("vStage").className = "chip warn";
+  $("vSub").textContent = d.shoot_date ? `Shot ${short(d.shoot_date)}` : "";
+  $("novideo").hidden = false; $("novideo").textContent = d.paused ? "This video is on hold right now." : "This version is being checked.";
+  $("decideText").textContent = (d.paused ? d.consent_note : d.checking_note) || "Genosis will share it again when it's ready.";
+  $("holdCheck").hidden = false;
+  scheduleVideoRefresh(HOLD_SECONDS);
+}
+$("holdCheck").onclick = async () => {
+  const d = V; $("holdCheck").disabled = true;
+  try { await refreshVideo(); } finally { $("holdCheck").disabled = false; }
+  if (V && d && V.id === d.id && onHold(V)) toast(refreshFails ? "Couldn't check right now. Please try again." : "Still on hold.");
+};
+// The video was taken down while it was open (Genosis took its approval back).
 function closeVideo(msg) {
-  newVideoScreen(); V = null; lastSrcKey = "";
-  const vid = $("video"); vid.pause(); vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); vid.hidden = true;
-  $("novideo").hidden = false; $("novideo").textContent = "This video isn't available right now.";
-  $("versions").replaceChildren(); $("versions").hidden = true;
-  for (const id of ["download", "downloadOrig", "share", "approve", "askChanges", "dlGroup", "noteForm", "revForm", "roundBox", "postSec", "revSec"]) $(id).hidden = true;
-  $("notes").replaceChildren(); $("notesSec").hidden = true; $("revList").replaceChildren(); $("draftList").replaceChildren();
+  enterHold(); V = null;
+  $("novideo").textContent = "This video isn't available right now.";
   $("decideText").textContent = msg || "This video isn't available right now. Genosis will share it again when it's ready.";
   toast("This video was taken down for now.");
-  refreshHome();
 }
 // One renewal at a time: the timer, coming back to the tab and the network coming back share the one in flight.
 function refreshVideo() {
   if (!V || route.arg !== V.id) return Promise.resolve();
-  if (!vInflight) { const mine = renewVideo().finally(() => { if (vInflight === mine) vInflight = null; }); vInflight = mine; }
+  if (!vInflight) { vAskedAt = Date.now(); const mine = renewVideo().finally(() => { if (vInflight === mine) { vInflight = null; videoSeeAgain(); } }); vInflight = mine; }
   return vInflight;
 }
 async function renewVideo() {
-  try {
-    takeVideo(await askVideo({ action: "video", job_id: V.id }));
-    refreshFails = 0;
-    renderVideo();   // same version: the link is renewed without touching playback (renewSrc); a new version loads fresh
-    scheduleVideoRefresh(nextRefreshIn(V));
-  } catch (e) {
+  let next;
+  try { next = await askVideo({ action: "video", job_id: V.id }); }
+  catch (e) {
     if (e.stale) return;
     if (e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) return closeVideo();
     // Offline for a moment or a server hiccup: keep what is on screen and try again soon.
     refreshFails++;
-    scheduleVideoRefresh(Math.min(120, 15 * refreshFails));
+    return scheduleVideoRefresh(Math.min(120, 15 * refreshFails));
   }
+  // Answered. A fault while drawing it is this page's own and is reported as one: it used to count as "offline", and a video the
+  // server had just paused went on playing (2026-12-19 P1-01).
+  refreshFails = 0;
+  const recovered = onHold(V) && !onHold(next);
+  takeVideo(next);
+  if (recovered) refreshHome();
+  scheduleVideoRefresh(nextRefreshIn(V));
+  renderVideo();   // same version: the link is renewed without touching playback (renewSrc); a new version loads fresh
 }
-// A background tab doesn't run its timers on time: catch up when it's looked at again or the network comes back.
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && V && route.arg === V.id && Date.now() >= refreshDue - 60_000) refreshVideo();
-});
+// Looked at again: read again, always, like the review link (2026-12-19 D2: a video open since before a cancellation went on
+// asking for the balance for minutes). Not while a note, a request or an approval is on its way (a renewal that overtook it would
+// make the page drop its answer), and an older renewal still on its way isn't the answer to this look: then once more, after it.
+function videoLookedAt() {
+  if (document.visibilityState !== "visible" || !V || route.arg !== V.id) return;
+  if (vWriting || (vInflight && Date.now() - vAskedAt > 1000)) vOwed = true; else refreshVideo();
+}
+function videoSeeAgain() { if (vOwed && !vWriting && !vInflight) { vOwed = false; videoLookedAt(); } }
+document.addEventListener("visibilitychange", videoLookedAt);
 window.addEventListener("online", () => { if (V && route.arg === V.id && refreshFails) refreshVideo(); });
+/** Home or Shoots left open or come back to (review B, 2026-12-18): "today" and "due now" go stale, so it is read again when it's looked at,
+ *  at most every 30 s (5 s when the owner comes back to the page: they may have cancelled in another tab, and a payment step must
+ *  not stand there; sooner than that, it is read once the 5 s are up, review A1). Never while the owner fills in the setup steps (a redraw would drop what they typed) or a dialog asks. */
+let homeAt = 0, homeDay = "", freshening = 0;
+let freshTimer = 0;
+const cameBack = () => { const wait = 5_000 - (Date.now() - homeAt); clearTimeout(freshTimer); if (wait > 0 && H) freshTimer = setTimeout(() => freshenHome(0), wait); else freshenHome(5_000); };
+async function freshenHome(every = 30_000) {
+  const J = journeyOf(), newDay = homeDay !== localToday();
+  const typing = J && PRE_PAY.includes(J.booking.stage) && J.booking.stage !== "payment";   // the payment step must hear of a cancellation
+  if (!H || !["home", "shoots", ...(route.view === "videos" && !route.arg ? ["videos"] : [])].includes(route.view) || typing || !$("sheet").hidden || $("wkDlg").open) return;
+  if (newDay) renderHome();   // another day already: nothing stays folded on yesterday's word, whatever the read does
+  if ((!newDay && Date.now() - homeAt < every) || (freshening && Math.abs(Date.now() - freshening) < 20_000)) return;
+  const mine = freshening = Date.now(), gen = clinicGen;
+  try {
+    const h = await call({ action: "home" }); if (oldClinic(gen)) return;
+    // The same answer (signed picture addresses aside) changes nothing on screen: focus and open details stay.
+    const plain = (x) => JSON.stringify(x, (k, v) => (k === "poster" || k === "logo_url" ? undefined : v)), same = plain(h) === plain(H);
+    H = h; if (!same || newDay) renderAll();
+  } catch (_) { /* kept as it was; asked again next time */ } finally { if (freshening === mine) freshening = 0; }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") cameBack(); });
+window.addEventListener("online", () => freshenHome());
+// A page that simply stays in view (a tablet at the front desk) has no such event: look at the date once a minute.
+const HOME_TICK = setInterval(() => { if (document.visibilityState === "visible" && H && homeDay !== localToday()) freshenHome(); }, 60_000);
 async function refreshHome() {
   const gen = clinicGen;
   try { const h = await call({ action: "home" }); if (oldClinic(gen)) return; H = h; renderAll(); } catch (_) {}
@@ -2017,6 +2244,9 @@ async function refreshHome() {
 
 function renderVideo() {
   const d = V;
+  if (onHold(d)) return renderHold(d);
+  $("holdCheck").hidden = true;
+  if ((showing === "older" && !d.older) || (showing === "previous" && !d.previous)) showing = "current";   // that version is gone
   $("vTitle").textContent = d.title;
   const [label, cls] = STAGES[d.stage] || [d.stage, ""];
   $("vStage").textContent = label; $("vStage").className = `chip ${cls}`;
@@ -2028,7 +2258,7 @@ function renderVideo() {
   const olderOn = showing === "older" && d.older;
   const seg = $("versions"); seg.replaceChildren(); seg.hidden = !((d.video && d.previous) || olderOn);
   if ((d.video && d.previous) || olderOn) {
-    const opts = [["current", d.video]];
+    const opts = d.video ? [["current", d.video]] : [];
     if (d.previous) opts.push(["previous", d.previous]);
     if (olderOn) opts.push(["older", d.older]);
     for (const [key, item] of opts) {
@@ -2071,10 +2301,8 @@ function renderVideo() {
   const dls = d.downloads || { ig: true, original: false };
   $("download").hidden = !(d.can_download && dls.ig);
   $("downloadOrig").hidden = !(d.can_download && dls.original);
-  const lockNote = !draft && hasVideo && d.consent_ok && !d.can_download ? d.balance_note : null;
-  $("dlLock").hidden = !lockNote; $("dlLock").textContent = lockNote || "";
-  // Consent not settled after it was shared: paused for the owner (2026-12-15 M2, local candidate policy).
-  if (d.paused) $("decideText").textContent = d.consent_note || "";
+  const lockNote = videoLockReason(d);
+  drawVideoLock();
   renderBookingLink(d, studio);
   if (lockNote) $("decideText").textContent = $("decideText").textContent.replace(" Download it and post it when you're ready.", "");
   const unshared = !!d.video && d.shared_render_no !== d.video.render_no;
@@ -2086,7 +2314,7 @@ function renderVideo() {
     $("decideText").textContent = (d.shared_render_no ? `The clinic still sees v${d.shared_render_no}.` : "Not shared with the clinic yet.") +
       (approvedOnScreen ? "" : ` Approve v${d.video.render_no} in the Studio app first.`);
   }
-  $("dlGroup").hidden = $("download").hidden && $("downloadOrig").hidden && $("share").hidden && $("dlLock").hidden &&
+  $("dlGroup").hidden = $("download").hidden && $("downloadOrig").hidden && $("share").hidden &&
     $("bookLink").hidden;
 
   const rl = $("revList"); rl.replaceChildren();
@@ -2121,18 +2349,96 @@ async function openNote(c) {
   if (d.video && d.video.render_no === n) mode = "current";
   else if (d.previous && d.previous.render_no === n) mode = "previous";
   else {
-    try { d.older = await askVideo({ action: "version", job_id: d.id, render_no: n }); mode = "older"; }
-    catch (e) { if (e.stale || V !== d) return; toast(`v${n} isn't available anymore. Showing the newest version.`); mode = "current"; }
-    if (V !== d && V) V.older = d.older;   // a renewal landed meanwhile: keep the opened version on the new answer
+    try {
+      const got = await askVideo({ action: "version", job_id: d.id, render_no: n });
+      // (A renewal may have landed meanwhile: the version goes on the answer that is on screen now, if that one still lists it.)
+      if (!Array.isArray(V.open_versions) || V.open_versions.includes(n)) { V.older = got; mode = "older"; }
+    } catch (e) { if (e.stale || V !== d) return; }
+    if (!mode) { toast(`v${n} isn't available anymore. Showing the newest version.`); mode = "current"; }
   }
   // Its own version: its own second. Gone: the same beat in the newest version (server's now_at_s), else the start.
-  const fallback = mode === "current" && d.video && n !== d.video.render_no;
-  const seek = () => { const vid = $("video"); vid.currentTime = fallback ? (c.now_at_s ?? 0) : c.at_s; vid.pause(); };
+  const fallback = mode === "current" && V.video && n !== V.video.render_no, gen = videoGen;
+  const seek = () => { if (gen !== videoGen) return; const vid = $("video"); vid.currentTime = fallback ? (c.now_at_s ?? 0) : c.at_s; vid.pause(); };
   if (showing !== mode || mode === "older") {
     showing = mode; lastSrcKey = ""; renderVideo();
     $("video").addEventListener("loadedmetadata", seek, { once: true });
   } else seek();
 }
+const CANCEL_LOCK = "On hold while Genosis reviews your cancellation. Please don’t send more money.";
+/** Is this video's balance the one Home shows, still open, with nothing that says "don't pay now"? */
+function balanceOpens(j, videoId) {
+  return !!(j?.booking?.id && j.balance?.lock && j.balance.cents > 0 && !cancelOpen(j) && !j.balance.processing_cents &&
+    j.videos?.some((v) => v.id === videoId));
+}
+/** Why the approved video on screen can't be downloaded (the server's words), or null. */
+function videoLockReason(d) {
+  const open = d.review_state === "draft" || (!isStudio() && d.review_state === "approved" && d.owner_can_change === true);
+  return !open && d.video && d.video.url && d.consent_ok && !d.can_download ? d.balance_note || null : null;
+}
+function drawVideoLock() {
+  const d = V, J = journeyOf(), why = videoLockReason(d);
+  // "Complete your balance" is the wrong thing to ask of a booking the clinic is cancelling.
+  const reason = why === "Complete your balance to download" && (d.cancel_asked || (cancelOpen(J) && J.videos?.some((v) => v.id === d.id))) ? CANCEL_LOCK : why;
+  // Never point an older video at an unrelated booking, or suggest a transfer while one is processing.
+  const pays = reason === "Complete your balance to download" && balanceOpens(journeyOf(), d.id) && !$("hPay").hidden;
+  $("dlLock").hidden = !reason;
+  drawHold($("dlLock"), "Download locked", reason, pays ? d.id : null);
+  placeVideoHead();
+}
+/** A locked download: what is locked, the reason as the server gives it, and View balance only when [videoId]'s own balance
+ *  can be opened. Redrawn only when it changes, so a renewed answer doesn't take the focus off its button. */
+function drawHold(box, title, reason, videoId) {
+  const key = JSON.stringify([title, reason, videoId, videoId && journeyOf()?.booking.id]);
+  if (box.dataset.key === key && box.childElementCount) return;
+  box.dataset.key = key; box.replaceChildren();
+  if (!reason) return;
+  const mark = document.createElement("template");
+  mark.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  box.append(mark.content.firstChild, el("strong", "", title), el("div", "", reason));
+  if (!videoId) { box.append(el("div", "more", `Questions? Email ${CONTACT}.`)); return; }
+  const view = el("button", "", "View balance"); view.type = "button";
+  view.onclick = () => viewBalance(view, videoId);
+  box.append(view);
+}
+async function viewBalance(btn, videoId) {
+  const gen = clinicGen, from = location.hash, asked = journeyOf()?.booking.id;
+  const here = () => !oldClinic(gen) && location.hash === from;
+  btn.disabled = true;
+  try {
+    // The owner may have paid or cancelled since the last Home snapshot. Never direct them to cached instructions.
+    const home = await call({ action: "home" });
+    if (!here()) return;
+    const fresh = home.journey;
+    if (!balanceOpens(fresh, videoId) || fresh.booking.id !== asked) {
+      toast("Payment status changed. Check your booking before sending money.");
+      H = home; renderAll();   // Home must show this answer, not the one that still asked for the money
+      if (V) await refreshVideo();
+      return;
+    }
+    H = home; renderAll(); go("home");
+    requestAnimationFrame(() => {
+      const pay = $("hPay");
+      if (route.view !== "home" || pay.hidden || fresh !== journeyOf()) return;
+      if ($("payMore")) $("payMore").open = true;   // they came to pay: the recipient and memo are open
+      pay.tabIndex = -1; pay.focus({ preventScroll: true }); pay.scrollIntoView({ block: "start" });   // the amount and its deadline first
+    });
+  } catch (err) {
+    if (!err.stale && here()) toast("Couldn’t check the balance. Please try again.", { error: true });
+  } finally { btn.disabled = false; }
+}
+/** Phone and tablet: a locked video leads with its title and the lock, then the video (Design System 1.0: below the player, the
+ *  reason was missed on an iPhone). They move in the page itself, so reading and Tab order agree with the eye; the player is
+ *  never moved, so nothing restarts. Everywhere else the title and lock lead the panel. */
+const ONE_COLUMN = window.matchMedia("(max-width: 1023px)");
+function placeVideoHead() {
+  const lock = $("dlLock"), head = $("vTitle").parentElement, rv = document.querySelector("#tVideo .review"), panel = rv.querySelector(".panel");
+  const up = ONE_COLUMN.matches && !lock.hidden;
+  if ((head.parentElement === rv) === up) return;
+  const had = lock.contains(document.activeElement) ? document.activeElement : null;
+  if (up) rv.prepend(head, lock); else panel.prepend(head, lock);
+  if (had) had.focus({ preventScroll: true });
+}
+ONE_COLUMN.addEventListener("change", placeVideoHead);
 function shownItem(d) {
   if (showing === "previous" && d.previous) return d.previous;
   if (showing === "older" && d.older) return d.older;
@@ -2211,7 +2517,7 @@ function openComposer() {
     $("noteStamp").textContent = `Add ${stamp(vid.currentTime)}`;
     renderVideo(); $("noteBody").focus();
   } else {
-    $("revForm").hidden = false; $("revStamp").textContent = `Add ${stamp(vid.currentTime)}`; renderVideo(); $("revBody").focus();
+    revisionOf = onScreen(); $("revForm").hidden = false; $("revStamp").textContent = `Add ${stamp(vid.currentTime)}`; renderVideo(); $("revBody").focus();
   }
 }
 $("askChanges").onclick = openComposer;
@@ -2235,21 +2541,26 @@ function renderRound(d, on) {
   const n = d.drafts.length;
   $("submitRound").textContent = d.rounds_left > 0 ? `Send ${plural(n, "note")}` : `Send as extra request (${n})`;
 }
+/** The video, version and share session on screen NOW, taken before a dialog or a form asks. The screen is read again behind it
+ *  (coming back to the tab, the 5-minute renewal) and may show a newer version by the time the owner answers: what is sent is
+ *  what they were asked about, and the server refuses it if it is no longer the current one (review A round 2, 2026-12-19). */
+const onScreen = () => ({ job_id: V.id, render_no: V.video.render_no });
+let revisionOf = null;
 /** After a decision: offer the next video still waiting for review (never jumps on its own). */
 async function offerNext(doneMsg) {
   await refreshHome();
-  const rest = H ? H.videos.filter((v) => v.stage === "needs_review" && v.id !== (V && V.id)) : [];
+  const rest = H ? H.videos.filter((v) => toReview(v) && v.id !== (V && V.id)) : [];
   if (!rest.length) { toast(doneMsg); return; }
   if (await ask({ title: doneMsg, body: `${plural(rest.length, "more video")} ${rest.length === 1 ? "is" : "are"} waiting: “${rest[0].title}”.`, ok: "Review next", cancel: "Not now" })) go(`videos/${rest[0].id}`, { replace: true });
 }
 $("submitRound").onclick = async () => {
   if (!V || !V.drafts.length) return;
-  const n = V.drafts.length;
+  const n = V.drafts.length, on = onScreen();
   if (!(await ask(V.rounds_left > 0
     ? { title: `Send ${plural(n, "note")}?`, body: "They go to Genosis together as your revision round for this video. You can't add more to this round after sending.", ok: "Send" }
     : { title: "Send as an extra request?", body: "Your included revision round is used. Genosis will confirm any cost before working on these.", ok: "Send" }))) return;
   $("submitRound").disabled = true;
-  try { V = await askVideo({ action: "submit_revision", job_id: V.id, render_no: V.video.render_no }); renderVideo(); await offerNext("Sent. We'll get on it."); }
+  try { V = await askVideo({ action: "submit_revision", ...on }); renderVideo(); await offerNext("Sent. We'll get on it."); }
   catch (e) { if (!e.stale) toast(`${e.message} Your notes are saved.`); } finally { $("submitRound").disabled = false; }
 };
 $("noteSave").onclick = async () => {
@@ -2268,10 +2579,12 @@ $("noteSave").onclick = async () => {
   finally { $("noteSave").disabled = false; }
 };
 $("share").onclick = async () => {
-  if (!V.video || !(await ask({ title: `Share v${V.video.render_no}?`, body: "The clinic sees this version right away.", ok: "Share" }))) return;
+  if (!V.video) return;
+  const on = onScreen();
+  if (!(await ask({ title: `Share v${on.render_no}?`, body: "The clinic sees this version right away.", ok: "Share" }))) return;
   $("share").disabled = true;
   try {
-    V = await askVideo({ action: "share", job_id: V.id, render_no: V.video.render_no }); renderVideo(); refreshHome();
+    V = await askVideo({ action: "share", ...on }); renderVideo(); refreshHome();
     // The share stands even when its email couldn't be recorded: say so (review A-4/A-8); Share again records it.
     toast(V.mail === "not_queued" ? "Shared, but the clinic's email couldn't be queued. Share again to retry the email." : "Shared");
   }
@@ -2279,28 +2592,38 @@ $("share").onclick = async () => {
 };
 $("approve").onclick = async () => {
   if (!V.video) return;
-  if (!(await ask({ title: `Approve v${V.video.render_no}?`, body: "This version becomes final. Approving doesn't post it anywhere: you post it when you're ready.", ok: "Approve" }))) return;
+  const on = { ...onScreen(), share_id: V.share_id };
+  if (!(await ask({ title: `Approve v${on.render_no}?`, body: "This version becomes final. Approving doesn't post it anywhere: you post it when you're ready." +
+    (balanceOpens(journeyOf(), V.id) ? ` Your balance (${money(journeyOf().balance.cents)}) still has to be paid before you can download it.` : ""), ok: "Approve" }))) return;
   $("approve").disabled = true;
-  try { V = await askVideo({ action: "approve", job_id: V.id, render_no: V.video.render_no, share_id: V.share_id }); renderVideo(); await offerNext("Approved. Thank you!"); }
+  try { V = await askVideo({ action: "approve", ...on }); renderVideo(); await offerNext("Approved. Thank you!"); }
   catch (e) { toast(e.message); if (V && /newer version|updated since you opened/.test(e.message)) openVideo(V.id); }
   finally { $("approve").disabled = false; }
 };
 for (const [btn, variant] of [["download", "ig"], ["downloadOrig", "original"]]) {
   $(btn).onclick = async () => {
-    $(btn).disabled = true;
-    try { const r = await call({ action: "download", job_id: V.id, variant }); location.href = r.url; }
-    catch (e) { toast(e.message); } finally { $(btn).disabled = false; }
+    if (!V) return;
+    const gen = videoGen; $(btn).disabled = true;
+    // A link that arrives after the video came down (or was left) isn't used.
+    try { const r = await call({ action: "download", job_id: V.id, variant }); if (gen === videoGen) location.href = r.url; }
+    catch (e) { if (gen === videoGen) heldBy(e); toast(e.message); } finally { $(btn).disabled = false; }
   };
 }
+let dlAllRun = 0;
 $("dlAll").onclick = async () => {
   $("dlAll").disabled = true;
-  const box = $("dlAllBox");
+  const box = $("dlAllBox"), run = ++dlAllRun;
+  const requested = new Map(H.videos.filter(downloadReady).map((v) => [v.id, v.version]));
   try {
     const r = await call({ action: "download_all" });
+    if (run !== dlAllRun) return toast("Something changed. Press Download all again.");   // a video went on hold meanwhile
     box.replaceChildren(); box.hidden = false;
-    if (!r.files.length) box.append(el("div", "small sec", "Nothing to download yet."));
+    // A newer Home may already have withdrawn a file while this response was in flight.
+    const files = r.files.filter((f) => requested.has(f.job_id) &&
+      H.videos.some((v) => v.id === f.job_id && downloadReady(v) && v.version === requested.get(f.job_id)));
+    if (!files.length) box.append(el("div", "small sec", "Nothing to download yet."));
     else box.append(el("div", "small sec", "Tap each to save (links work for 15 minutes)."));
-    for (const f of r.files) { const it = el("div", "item"); const a = el("a", "btn sm", f.title); a.href = f.url; a.setAttribute("download", f.name); it.append(a); box.append(it); }
+    for (const f of files) { const it = el("div", "item"); it.dataset.job = f.job_id; it.dataset.version = String(requested.get(f.job_id)); const a = el("a", "btn sm", f.title); a.href = f.url; a.setAttribute("download", f.name); it.append(a); box.append(it); }
     for (const h of r.held) { const it = el("div", "item"); it.append(el("div", "grow", h.title), el("span", "small sec", h.reason)); box.append(it); }
   } catch (e) { toast(e.message); } finally { $("dlAll").disabled = false; }
 };
@@ -2308,7 +2631,7 @@ $("revCancel").onclick = () => { $("revForm").hidden = true; renderVideo(); };
 $("revSend").onclick = async () => {
   const body = $("revBody").value.trim(); if (!body) return toast("Tell us what to change");
   $("revSend").disabled = true;
-  try { V = await askVideo({ action: "revision", job_id: V.id, render_no: V.video.render_no, body }); $("revForm").hidden = true; $("revBody").value = ""; renderVideo(); toast("Sent. We'll get on it."); refreshHome(); }
+  try { V = await askVideo({ action: "revision", ...(revisionOf?.job_id === V.id ? revisionOf : onScreen()), body }); $("revForm").hidden = true; $("revBody").value = ""; renderVideo(); toast("Sent. We'll get on it."); refreshHome(); }
   catch (e) { if (!e.stale) toast(`${e.message} Your text is still here.`); } finally { $("revSend").disabled = false; }
 };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText(V.caption || ""); toast("Caption copied"); } catch (_) { toast("Select the caption and copy it"); } };
@@ -2323,11 +2646,22 @@ $("posted").onclick = async () => {
 
 // ---------- shoots ----------
 const REQ_CHIP = { requested: ["Requested", "warn"], confirmed: ["Confirmed", "accent"], declined: ["Not possible", "neg"] };
-function startPicking(reschedule = null) { rescheduleId = reschedule; pick1 = pick2 = null; calMonth = null; go("shoots/pick"); }
+function dropPicks() { rescheduleId = null; pick1 = pick2 = pickEdit = pickBefore = null; $("bookNote").value = ""; slot = "any"; }
+function startPicking(reschedule = null) { rescheduleId = reschedule; pick1 = pick2 = pickEdit = pickBefore = null; calMonth = null; go("shoots/pick"); }
 function renderShoots() {
   const J = journeyOf(), today = localToday(), box = $("sSummary"); box.replaceChildren();
   const pend = pendingRequest(), next = confirmedNext(), cr = canRequest();
   const conf = H.shoots.requests.filter((r) => r.status === "confirmed" && r.confirmed_date >= today);
+  const asked = cancelOpen(J), heldReq = openRequest(true);
+  if (earlierHeld(next, J)) box.append(el("div", "banner", EARLIER));
+  if (asked) drawCancelStatus(box, J);   // first: it decides what can be done with everything under it
+  if (heldReq) {
+    const rc = el("div", "received");
+    rc.append(el("h2", "", "Date request on hold"),
+      el("div", "", `${fmtDay(heldReq.preferred_date)}${heldReq.alt_date ? ` · Backup ${short(heldReq.alt_date)}` : ""}`),
+      el("div", "sec mt1", "Genosis won’t confirm a date while it reviews your cancellation."));
+    box.append(rc);
+  }
   // Request just sent (or still open): say so plainly, from the server's own record.
   if (pend) {
     const rc = el("div", "received");
@@ -2343,21 +2677,22 @@ function renderShoots() {
     const row = el("div", "shootrow" + (pend ? " mt5" : ""));
     row.append(el("div", "small sec", next.date === today ? "Today" : "Confirmed"), el("div", "when", fmtDay(next.date, { weekday: "long", month: "long", day: "numeric" })),
       el("div", "sec", [next.start ? `${hm(next.start)}${next.end ? ` – ${hm(next.end)}` : ""}` : "Start time to be confirmed", H.clinic.city].filter(Boolean).join(" · ")));
+    if (next.held && !asked) row.append(el("div", "banner", `Cancellation requested. Genosis is reviewing it and will contact you. Questions? Email ${CONTACT}.`));
     const acts = el("div", "row mt3");
-    const ct = J && J.change_terms, asked = J && J.cancel_request && J.cancel_request.status === "open";
-    if (J && J.shoot && J.shoot.date === next.date && !asked && ct) { const ch = el("button", "sm", "Change date"); ch.onclick = () => startPicking(J.shoot.request_id); acts.append(ch); }
-    if (r && !asked) { const c = el("button", "quiet danger sm", J && r.booking_id ? "Cancel booking" : "Cancel shoot"); c.onclick = () => cancelReq(r); acts.append(c); }
+    const ct = J && J.change_terms, held = next.held;
+    if (J && J.shoot && J.shoot.date === next.date && !held && ct) { const ch = el("button", "sm", "Change date"); ch.onclick = () => startPicking(J.shoot.request_id); acts.append(ch); }
+    if (r && !held) { const c = el("button", "quiet danger sm", J && r.booking_id ? "Cancel booking" : "Cancel shoot"); c.onclick = () => cancelReq(r); acts.append(c); }
     if (acts.childElementCount) row.append(acts);
-    if (ct && !asked) row.append(el("div", "small sec mt2", ct.kind === "free" ? `Free date changes left: ${ct.free_left} (7 or more days before, Eastern time).`
+    if (ct && !held) row.append(el("div", "small sec mt2", ct.kind === "free" ? `Free date changes left: ${ct.free_left} (7 or more days before, Eastern time).`
       : ct.kind === "needs_genosis" ? "You've used your 2 free date changes. Another change needs Genosis's OK in writing."
       : ct.kind === "late_once" ? `Less than 7 days to go: you can move it once, to a date on or before ${fmtDay(ct.latest_date, { month: "short", day: "numeric", year: "numeric" })}.`
       : `A change now needs Genosis's OK (same day, or your late change is used). For illness, weather or a building problem, send the request and contact ${CONTACT}.`));
     box.append(row);
     if (J) { const plans = el("div", "mt3"); drawShotPlans(plans, J); if (plans.childElementCount) box.append(plans); }
   }
-  if (!pend && !next) {
+  if (!pend && (!next || next.held) && !asked) {
     if (cr.ok) {
-      box.append(el("p", "sec", "No shoot on the calendar yet. Pick a preferred date and an optional backup; Genosis confirms the day and time."));
+      box.append(el("p", "sec", "Choose a date. We’ll confirm the day and time."));
       box.append(heroBtn("Choose dates", () => startPicking()));
     } else if (cr.why === "setup") {
       box.append(el("p", "sec", "You can choose dates once your agreement and payment are done."));
@@ -2365,20 +2700,21 @@ function renderShoots() {
     } else if (J && J.shoot && J.shoot.date < today && J.shoot.request_id && J.booking.stage === "editing" && !(J.videos || []).length && !J.balance?.edit_complete) {
       box.append(el("p", "sec", "Your shoot is done. We're editing your videos."));
       const ch = el("button", "quiet sm", "Shoot didn't happen? Choose a new date"); ch.onclick = () => startPicking(J.shoot.request_id); box.append(ch);
-    } else box.append(el("p", "sec", J && J.booking.stage === "editing" ? "Your shoot is done. We're editing your videos." : `To plan another shoot, email ${CONTACT}.`));
+    } else if (J?.booking.stage === "editing") box.append(el("p", "sec", "Your shoot is done. We're editing your videos."));
+    else box.append(heroBtn("View shoot ideas", () => go("ideas")));
   }
-  drawCancelStatus(box, J);
-  if (J && J.cancel_terms && !next && !(J.cancel_request && J.cancel_request.status === "open") && !PRE_PAY.includes(J.booking.stage)) {
+  if (!asked) drawCancelStatus(box, J);
+  if (J && J.cancel_terms && (!next || next.held) && !asked && !PRE_PAY.includes(J.booking.stage)) {
     const c = el("button", "quiet danger sm mt3", "Cancel booking"); c.onclick = () => cancelAgreement(J); box.append(c);
   }
   // Earlier and closed requests
   const list = $("reqList"); list.replaceChildren();
-  const older = H.shoots.requests.filter((r) => r.status !== "cancelled" && r !== pend && !(r.status === "confirmed" && next && r.confirmed_date === next.date));
+  const older = H.shoots.requests.filter((r) => r.status !== "cancelled" && r !== pend && r !== heldReq && !(r.status === "confirmed" && next && r.confirmed_date === next.date));
   $("sPast").hidden = !older.length;
   for (const r of older) {
     const it = el("div", "item"), left = el("div", "grow");
     const when = r.status === "confirmed" ? fmtDay(r.confirmed_date, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : `${short(r.preferred_date)}${r.alt_date ? ` or ${short(r.alt_date)}` : ""}`;
-    const [label, cls] = r.status === "confirmed" && r.confirmed_date < today ? ["Done", ""] : (REQ_CHIP[r.status] || [r.status, ""]);
+    const [label, cls] = r.status === "confirmed" && r.confirmed_date < today ? ["Done", ""] : heldByCancel(r, J) ? ["Cancellation requested", "warn"] : (REQ_CHIP[r.status] || [r.status, ""]);
     left.append(el("div", "", when)); if (r.studio_note) left.append(el("div", "small sec", `Genosis: ${r.studio_note}`));
     it.append(left, el("span", `chip ${cls}`, label)); list.append(it);
   }
@@ -2394,7 +2730,11 @@ let busyCancel = false;
 async function cancelReq(r) {
   if (busyCancel) return;
   const J = journeyOf();
-  if (r.status === "confirmed" && J && r.booking_id) return cancelAgreement(J);
+  if (r.status === "confirmed" && J && r.booking_id) {
+    if (r.booking_id === J.booking.id) return cancelAgreement(J);
+    // A shoot day of an earlier booking: its own terms, never those of the newest booking this page is about.
+    try { return await cancelAgreement(await call({ action: "journey", booking_id: r.booking_id })); } catch (e) { toast(e.message); return; }
+  }
   const pending = r.status !== "confirmed";
   const body = pending
     ? (r.replaces_id ? "Your current confirmed date stays as it is." : "Genosis hasn't confirmed this date yet.") + "\nYour agreement and your payments stay as they are."
@@ -2426,26 +2766,34 @@ function cancelText(q) {
 }
 async function cancelAgreement(J) {
   if (busyCancel) return;
-  const q = J.cancel_terms;
+  if (cancelOpen(J)) { toast("You already asked to cancel this booking. Genosis will contact you."); return; }
+  const q = J.cancel_terms, shown = () => journeyOf()?.booking.id === J.booking.id;
   if (!q) { toast(`Please contact Genosis at ${CONTACT}.`); return; }
   if (!(await ask({ title: "Cancel your booking?", body: cancelText(q), ok: "Send cancellation request", cancel: "Keep my booking", danger: true }))) return;
   busyCancel = true;
   try {
-    H.journey = await call({ action: "cancel_agreement", booking_id: J.booking.id, refund_min_cents: q.refund_min_cents });
+    const after = await call({ action: "cancel_agreement", booking_id: J.booking.id, refund_min_cents: q.refund_min_cents });
+    if (shown()) takeJourney(after); else { if (H) H.cancel_open = [...(H.cancel_open || []), J.booking.id]; refreshHome(); }
     renderAll(); toast("Cancellation request received");
   } catch (e) {
     // Not sent (or the terms changed at midnight Eastern): say so and show what the server has now. Never a false "sent".
     toast(e.message);
-    try { H.journey = await call({ action: "journey", booking_id: J.booking.id }); renderAll(); } catch (_) {}
+    if (shown()) try { takeJourney(await call({ action: "journey", booking_id: J.booking.id })); renderAll(); } catch (_) {}
   } finally { busyCancel = false; }
 }
+/** What "requested" means, the same on every screen: when it came, that it is being looked at, what doesn't change by itself and
+ *  whom to ask. A refund is mentioned only when money was paid, then or since (a transfer already on its way). */
+function cancelNote(J) {
+  const c = J.cancel_request?.status === "open" ? J.cancel_request : null;
+  const at = c && new Date(c.received_at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return `${at ? `Received ${at} ET. ` : ""}Genosis is reviewing your request and will contact you${c && (c.refund_max_cents > 0 || J.money?.confirmed_cents > 0) ? `, and starts any refund by ${fmtDay(c.start_refund_by, { weekday: "long", month: "short", day: "numeric" })}` : ""}. ` +
+    `Your booking isn’t cancelled yet. Questions, or want to keep it? Email ${CONTACT}.`;
+}
 function drawCancelStatus(box, J) {
-  const c = J && J.cancel_request; if (!c) return;
-  const at = new Date(c.received_at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const open = cancelOpen(J); if (!open && !(J && J.cancel_request)) return;
   const d = el("div", "banner");
-  d.append(el("b", "", c.status === "open" ? "Cancellation requested. " : "Cancellation request reviewed. "), document.createTextNode(c.status === "open"
-    ? `Received ${at} ET. Genosis will contact you${c.refund_max_cents > 0 ? ` and start any refund by ${fmtDay(c.start_refund_by, { weekday: "long", month: "short", day: "numeric" })}` : ""}. To undo it, contact ${CONTACT}.`
-    : `Genosis has handled your request. Questions: ${CONTACT}.`));
+  d.append(el("b", "", open ? "Cancellation requested. " : "Cancellation request reviewed. "),
+    document.createTextNode(open ? cancelNote(J) : `Genosis has handled your request. Questions: ${CONTACT}.`));
   box.append(d);
 }
 
@@ -2454,7 +2802,9 @@ function renderPicker() {
   if (!H) return;
   const s = H.shoots, J = journeyOf(), today = localToday();
   const cr = canRequest(), preview = !cr.ok && !rescheduleId;
-  $("pickTitle").textContent = rescheduleId ? "Choose a new date" : "Choose dates";
+  $("pickTitle").textContent = pickEdit === "pick1" ? "Change preferred date" : pickEdit ? "Change backup date" : rescheduleId ? "Choose a new date" : "Choose dates";
+  $("pickHelp").textContent = pickEdit === "pick1" ? "Tap the new date. Everything else in your request stays." : pickEdit ? "Tap the new backup, or tap the current one to remove it. Everything else stays."
+    : "Tap one date. Tap another to add a backup (optional).";
   $("calBanner").hidden = !preview && !rescheduleId;
   // A late change (1-6 days' notice) may only go to a date within 60 days of the current one (2026-12-17). Declared before
   // the banner uses it (independent review B F1: it was read before its declaration and every Change date crashed).
@@ -2501,7 +2851,10 @@ function renderPicker() {
     b.disabled = !can;
     if (can) b.onclick = () => {
       // First tap = preferred, second = backup (not a range). Tapping a picked day clears it.
-      if (day === pick1) { pick1 = pick2; pick2 = null; }
+      // From the review only one of the two is being changed: the other keeps its day (tapping the other one swaps them).
+      if (pickEdit === "pick1") { if (day === pick2) pick2 = pick1; pick1 = day; }
+      else if (pickEdit === "pick2") { if (day === pick1) toast("That's your preferred date. Tap another day for the backup."); else pick2 = day === pick2 ? null : day; }
+      else if (day === pick1) { pick1 = pick2; pick2 = null; }
       else if (day === pick2) pick2 = null;
       else if (!pick1) pick1 = day;
       else pick2 = day;
@@ -2516,9 +2869,17 @@ function renderPicker() {
   else $("pickBarText").append(el("span", "sec", preview ? "Dates open after payment" : "Tap your preferred date"));
   $("pickGo").disabled = !pick1;
 }
-$("pickClose").onclick = () => { pick1 = pick2 = null; rescheduleId = null; go("shoots", { replace: true }); };
-$("pickGo").onclick = () => { if (pick1) go("shoots/request"); };
-$("reqBack").onclick = () => { if (cameIn()) history.back(); else go("shoots/pick", { replace: true }); };
+$("pickClose").onclick = () => {
+  if (pickBefore) return history.back();   // applyRoute puts the dates back
+  pick1 = pick2 = pickEdit = null; rescheduleId = null; go("shoots", { replace: true }); };
+$("pickGo").onclick = () => { if (!pick1) return; if (pickBefore) { pickEdit = pickBefore = null; history.back(); } else go("shoots/request"); };
+// Changing one date starts from the review; Close there gives the review back with the dates it had.
+// It is a step of its own in the history, so a phone's back swipe does the same as Close.
+function backToDates(edit = null) {
+  if (edit) { pickEdit = edit; pickBefore = [pick1, pick2]; calMonth = null; return go("shoots/pick"); }
+  if (cameIn()) history.back(); else go("shoots/pick", { replace: true });
+}
+$("reqBack").onclick = () => backToDates();
 function renderRequestReview() {
   if (!H || !pick1) return;
   const J = journeyOf(), kv = $("reqKv"); kv.replaceChildren();
@@ -2526,30 +2887,49 @@ function renderRequestReview() {
   const row = (k, vtxt, btn) => { const r = el("div", "kv"); r.append(el("div", "k", k), el("div", "", vtxt)); if (btn) r.append(btn); else r.append(el("span")); kv.append(r); };
   const addr = J && J.onboarding && J.onboarding.shoot_address;
   row("Clinic", [H.clinic.name, addr || H.clinic.city].filter(Boolean).join(" · "));
-  const ch = el("button", "quiet sm", "Change"); ch.type = "button"; ch.onclick = () => $("reqBack").click();
-  row("Preferred", fmtDay(pick1, { weekday: "long", month: "short", day: "numeric" }), ch);
-  row("Backup", pick2 ? fmtDay(pick2, { weekday: "long", month: "short", day: "numeric" }) : "None");
+  const change = (which, word, name) => { const b = el("button", "quiet sm", word); b.type = "button"; b.setAttribute("aria-label", name); b.onclick = () => backToDates(which); return b; };
+  row("Preferred", fmtDay(pick1, { weekday: "long", month: "short", day: "numeric" }), change("pick1", "Change", "Change preferred date"));
+  row("Backup", pick2 ? fmtDay(pick2, { weekday: "long", month: "short", day: "numeric" }) : "None", pick2 ? change("pick2", "Change", "Change backup date") : change("pick2", "Add", "Add a backup date"));
   const ss = $("slotSeg"); ss.replaceChildren();
   for (const [k, label] of SLOTS) { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", String(slot === k)); b.onclick = () => { slot = k; renderRequestReview(); }; ss.append(b); }
   $("bookSend").textContent = rescheduleId ? "Send new date" : "Send request";
+  const M = J && J.money; $("reqBalance").hidden = !(M && M.balance_cents > 0 && M.balance_rule === "before_shoot");
+  if (!$("reqBalance").hidden) $("reqBalance").textContent = `Your balance (${money(M.balance_cents)}) is due by 5:00 p.m. ET the day before your confirmed shoot.`;
 }
 $("bookSend").onclick = async () => {
   if (!pick1 || $("bookSend").disabled) return;
   $("bookSend").disabled = true; $("bookErr").textContent = "";
+  const J = journeyOf(), gen = clinicGen;
   try {
-    const J = journeyOf();
     const body = { preferred_date: pick1, alt_date: pick2, time_slot: slot, note: $("bookNote").value.trim() };
-    if (J) {
-      await call(rescheduleId ? { action: "reschedule", booking_id: J.booking.id, request_id: rescheduleId, ...body }
-        : { action: "request_shoot", booking_id: J.booking.id, ...body });
-      H = await call({ action: "home" });
-    } else H = await call({ action: "book", ...body });
-    rescheduleId = null; pick1 = pick2 = null; $("bookNote").value = ""; slot = "any";
+    if (J) takeRequests(await call(rescheduleId ? { action: "reschedule", booking_id: J.booking.id, request_id: rescheduleId, ...body }
+      : { action: "request_shoot", booking_id: J.booking.id, ...body }));
+    else H = await call({ action: "book", ...body });
+    // Sent. From here nothing may offer it again, whatever the next read of Home does (late, overtaken or failed: review B round 3).
+    rescheduleId = null; pick1 = pick2 = pickEdit = pickBefore = null; $("bookNote").value = ""; slot = "any";
     sentReq = (pendingRequest() || {}).id || null;
-    renderAll(); go("shoots", { replace: true });
+    renderAll();
+    if (route.view === "shoots" && ["pick", "request"].includes(route.arg)) go("shoots", { replace: true });   // gone elsewhere meanwhile: stay there
+    if (J) refreshHome();
   } catch (e) {
     // Keep the dates and the note; say what happened (a taken day sends them back to the calendar).
+    if (oldClinic(gen)) return;
     $("bookErr").textContent = e.message;
+    if (J && e.status === 409) {
+      // Refused because the booking isn't what this screen was opened with (cancellation asked in another tab or by email, another
+      // booking now): show what it is, and don't leave a Send button that can only be refused again.
+      try { const h = await call({ action: "home" }); if (oldClinic(gen)) return; H = h; }
+      catch (_) {
+        if (oldClinic(gen)) return;
+        // Home can't be read: the refusal itself said why.
+        if (e.body?.cancel_requested && journeyOf()?.booking.id === J.booking.id) takeJourney({ ...J, zelle: null, money: { ...J.money, cancel_asked: true, due_now_cents: 0 } });
+      }
+      if (cancelOpen() || journeyOf()?.booking.id !== J.booking.id) {
+        $("bookErr").textContent = ""; dropPicks();
+        if (onDateScreen()) go("shoots", { replace: true });
+        renderAll(); toast(e.message, { error: true }); return;
+      }
+    }
     if (/already booked|already has that date|has passed|Pick a date/i.test(e.message)) { try { H = await call({ action: "home" }); } catch (_) {} pick2 = null; pick1 = null; toast("That day just filled up. Pick another."); go("shoots/pick", { replace: true }); }
   } finally { $("bookSend").disabled = false; }
 };
@@ -2561,9 +2941,8 @@ function renderAccount() {
   $("accSub").textContent = [H.clinic.city, ME && ME.email].filter(Boolean).join(" · ");
   const list = $("accList"); list.replaceChildren();
   const p = H.package;
-  const planSub = p.included !== null && p.included !== undefined ? `${p.name || "Monthly plan"} · ${plural(p.included, "video")} a month`
-    : J ? `${J.booking.package.name} · one-time` : "No plan yet";
-  const rows = [["plan", "Plan", planSub], ["billing", "Billing", "Payments, receipts and invoices"], ["agreements", "Agreements", "What you signed"], ["settings", "Settings", "Clinic details and password"]];
+  const rows = [["billing", "Billing", "Payments, receipts and invoices"], ["agreements", "Agreements", "What you signed"], ["settings", "Settings", "Clinic details and password"]];
+  if (p.included != null) rows.unshift(["plan", "Plan", `${p.name || "Monthly plan"} · ${plural(p.included, "video")} a month`]);
   for (const [k, t, s] of rows) {
     const b = el("button", "item"); b.type = "button";
     const left = el("div", "grow"); left.append(el("div", "", t), el("div", "small sec", s));
@@ -2574,12 +2953,12 @@ function renderAccount() {
 function renderAccountSub(sub) {
   if (!H) return;
   for (const [k, id] of [["plan", "accPlan"], ["billing", "accBilling"], ["agreements", "accAgreements"], ["settings", "accSettings"]]) $(id).hidden = k !== sub;
-  if (sub === "plan") renderPlan();
+  if (sub === "plan") renderPackagePlan();
   if (sub === "billing") loadBilling();
   if (sub === "agreements") loadAgreements();
 }
 $("accBack").onclick = () => { if (cameIn()) history.back(); else go("account", { replace: true }); };
-function renderPlan() {
+function renderPackagePlan() {
   const p = H.package, J = journeyOf(), monthly = p.included !== null && p.included !== undefined;
   $("pName").textContent = monthly ? (p.name || "Monthly plan") : J ? J.booking.package.name : "No plan yet";
   $("pChip").hidden = !monthly; $("pBarWrap").hidden = !monthly; $("pMonth").hidden = !monthly;
@@ -2592,9 +2971,9 @@ function renderPlan() {
   } else $("pLine").textContent = J ? `${money(J.booking.price_cents)} · one shoot` : "";
   // Requests for more/fewer videos belong to a monthly plan; one-time packages ask by email.
   $("pChange").hidden = !monthly; $("pOneTime").hidden = monthly;
-  $("pOneTimeText").textContent = `Want to book another Content Day or change something? Email ${CONTACT} and we'll sort it out with you.`;
+  $("pOneTimeText").textContent = `For your next shoot, choose videos in Ideas. For help, email ${CONTACT}.`;
   const ks = $("kindSeg"); ks.replaceChildren();
-  for (const [k, [label]] of Object.entries(KINDS)) { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", String(kind === k)); b.onclick = () => { kind = k; renderPlan(); }; ks.append(b); }
+  for (const [k, [label]] of Object.entries(KINDS)) { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", String(kind === k)); b.onclick = () => { kind = k; renderPackagePlan(); }; ks.append(b); }
   $("kindHelp").textContent = KINDS[kind][1];
   $("pkgVideosLabel").textContent = kind === "extra" ? "How many extra videos" : "Videos per month";
   const list = $("pkgList"); list.replaceChildren();
@@ -2611,7 +2990,7 @@ $("pkgSend").onclick = async () => {
   const n = $("pkgVideos").value.trim(), note = $("pkgNote").value.trim();
   if (!n && !note) return toast("Add a number or a note");
   $("pkgSend").disabled = true;
-  try { H = await call({ action: "package_request", kind, monthly_videos: n ? Number(n) : null, note }); $("pkgVideos").value = ""; $("pkgNote").value = ""; renderPlan(); toast("Sent. We'll be in touch."); }
+  try { H = await call({ action: "package_request", kind, monthly_videos: n ? Number(n) : null, note }); $("pkgVideos").value = ""; $("pkgNote").value = ""; renderPackagePlan(); toast("Sent. We'll be in touch."); }
   catch (e) { toast(e.message); } finally { $("pkgSend").disabled = false; }
 };
 const stripeUrl = (u) => typeof u === "string" && /^https:\/\/([a-z0-9-]+\.)*stripe\.com\//.test(u);
@@ -2624,6 +3003,11 @@ async function loadBilling() {
     if (!r.bookings.length && !r.payments.length) list.append(el("div", "empty", "No payments yet."));
     for (const bk of r.bookings) {
       const it = el("div", "item stack"); const left = el("div", "grow");
+      if (bk.cancel_asked || (cancelOpen() && journeyOf().booking.id === bk.id)) {   // what was paid stays; nothing is "due"
+        left.append(el("div", "", bk.package), el("div", "small sec", `Paid ${money(bk.paid_cents)}`),
+          el("div", "small sec", `Cancellation requested. Please don’t send ${bk.paid_cents > 0 ? "more" : "any"} money.`));
+        it.append(left); list.append(it); continue;
+      }
       // "Paid in full" only once the money is in (an abandoned full-payment page used to show it with $0 paid).
       left.append(el("div", "", `${bk.package} · ${bk.cents <= 0 && bk.paid_cents > 0 ? "Paid in full" : bk.option === "full" ? "Pay in full" : bk.option === "split" ? "Deposit + balance" : "Not chosen yet"}`),
         el("div", "small sec", `Paid ${money(bk.paid_cents)} · Remaining ${money(bk.cents)}`),
@@ -2704,7 +3088,15 @@ function renderJourney() {
   // themselves, and only the owner may sign and pay. Saved details then show as done, with the owner's next step.
   const staffWait = isStudio() && (b.stage === "invited" || b.stage === "onboarding") && !!(J.onboarding && J.onboarding.completed_at);
   const step = staffWait ? 1 : b.step;
-  const steps = $("jSteps"); steps.replaceChildren();
+  const steps = $("jSteps"); steps.replaceChildren(); steps.hidden = cancelOpen(J);
+  if (cancelOpen(J)) {   // no steps to continue, nothing to pay: what was booked, what was received, and the texts
+    const card = $("jCard"); card.replaceChildren();
+    drawCancelMoney(card, J, `${b.package.name} · ${money(b.price_cents)}`);
+    for (const doc of [J.before_pay, J.policy].filter(Boolean)) {
+      const d = el("details", "more"), t = el("div", "doc"); renderMd(t, stripTitle(doc.body)); d.append(el("summary", "", doc.title), t); card.append(d);
+    }
+    return;
+  }
   ["Details", "Sign", "Payment", "Dates"].forEach((t, i) => {
     const d = el("div", i < step ? "done" : i === step ? "on" : ""); d.setAttribute("role", "listitem");
     if (i === step) d.setAttribute("aria-current", "step");
@@ -2744,16 +3136,17 @@ function drawShotPlans(card, J) {
     if (sc && sc.caption) box.append(el("div", "small sec", `Caption: ${sc.caption}`));
     if (p.owner_status === "approved") box.append(el("span", "chip accent mt3", "You approved this plan"));
     else if (p.owner_status === "changes") box.append(el("span", "chip warn mt3", "Changes sent"), el("div", "small sec mt2", p.owner_comment || ""));
+    else if (cancelOpen(J)) box.append(el("div", "small sec mt3", "On hold while Genosis reviews your cancellation."));
     else {
       box.append(el("div", "small sec mt3", "Please approve it, or tell us what to change, at least 72 hours before the shoot."));
       const r2 = el("div", "row mt3");
       const ok = el("button", "primary", "Approve plan");
-      ok.onclick = async () => { try { H.journey = await call({ action: "shot_plan_answer", plan_id: p.id, status: "approved" }); renderAll(); toast("Approved. See you at the shoot!"); } catch (e) { toast(e.message); } };
+      ok.onclick = async () => { try { takeJourney(await call({ action: "shot_plan_answer", plan_id: p.id, status: "approved" })); renderAll(); toast("Approved. See you at the shoot!"); } catch (e) { toast(e.message); } };
       const no = el("button", "", "Ask for changes");
       no.onclick = async () => {
         const c = await ask({ title: "What would you like changed?", body: "Genosis gets this right away and updates the plan.", ok: "Send", input: "text" });
         if (!c || !c.trim()) return;
-        try { H.journey = await call({ action: "shot_plan_answer", plan_id: p.id, status: "changes", comment: c.trim() }); renderAll(); toast("Sent to Genosis"); } catch (e) { toast(e.message); }
+        try { takeJourney(await call({ action: "shot_plan_answer", plan_id: p.id, status: "changes", comment: c.trim() })); renderAll(); toast("Sent to Genosis"); } catch (e) { toast(e.message); }
       };
       r2.append(ok, no); box.append(r2);
     }
@@ -2764,7 +3157,6 @@ function drawShotPlans(card, J) {
 function drawDetails(card, J, onDone) {
   const o = J.onboarding || {};
   card.replaceChildren();
-  if (!onDone) card.append(el("h2", "", "A few details"), el("p", "small sec", "So we plan the right shoot. You can change them later."));
   const req = new Set(J.onboarding_required || []);
   const field = (k, label, max, ph, ac, box) => {
     const l = el("label", "", label); l.htmlFor = `ob_${k}`;
@@ -2775,19 +3167,32 @@ function drawDetails(card, J, onDone) {
     box.append(l, i);
   };
   for (const d of DETAILS) if (req.has(d[0])) field(...d, card);
-  const more = el("details", "more mt4"); const ms = el("summary", "", "More about your clinic (optional)"); const mb = el("div", "doc");
+  // Explicit, one-time copy. No overwriting a draft or silently linking the two fields.
+  if (req.has("treatments") && req.has("services_to_film")) {
+    const source = $("ob_treatments"), target = $("ob_services_to_film");
+    const same = el("button", "quiet sm", "Use main treatments");
+    same.type = "button";
+    const sync = () => { same.hidden = !source.value.trim() || !!target.value.trim(); };
+    same.onclick = () => {
+      if (!target.value.trim()) target.value = source.value.trim();
+      sync(); target.focus();
+    };
+    source.oninput = target.oninput = sync;
+    target.after(same); sync();
+  }
+  const more = el("details", "more mt4"); const ms = el("summary", "", "Clinic preferences (optional)"); const mb = el("div", "doc");
   for (const d of DETAILS) if (!req.has(d[0])) field(...d, mb);
   more.append(ms, mb); if (onDone || DETAILS.some((d) => !req.has(d[0]) && o[d[0]])) more.open = true;
   card.append(more);
   const row = el("div", "row mt5");
-  const save = el("button", "primary" + (onDone ? "" : " block"), onDone ? "Save details" : "Continue");
+  const save = el("button", "primary" + (onDone ? "" : " block"), onDone || isStudio() ? "Save details" : "Review agreement");
   save.onclick = async () => {
     const body = { action: "onboarding_save", complete: true };
     for (const [k] of DETAILS) body[k] = $(`ob_${k}`).value.trim();
     const missing = DETAILS.filter(([k]) => req.has(k) && !body[k]);
     if (missing.length) { toast(`Please fill in ${missing.map((m) => m[1].toLowerCase()).join(", ")}.`); $(`ob_${missing[0][0]}`).focus(); return; }
     save.disabled = true;
-    try { H.journey = await call(body); toast("Saved"); if (onDone) onDone(); else { renderAll(); window.scrollTo(0, 0); } } catch (e) { toast(e.message); } finally { save.disabled = false; }
+    try { takeJourney(await call(body)); toast("Saved"); if (onDone) onDone(); else { renderAll(); window.scrollTo(0, 0); } } catch (e) { toast(e.message); } finally { save.disabled = false; }
   };
   row.append(save);
   if (onDone) { const x = el("button", "", "Cancel"); x.onclick = onDone; row.append(x); }
@@ -2852,7 +3257,7 @@ function drawSign(card, J) {
     go_.disabled = true;
     // `shown`: the texts this page put on screen (all three), so the server knows the owner saw what they sign (2026-12-17).
     const shown = ["service", ...(J.policy ? ["policy"] : []), ...(J.before_pay ? ["payment"] : [])];
-    try { H.journey = await call({ action: "sign", booking_id: J.booking.id, template_id: a.id, shown, typed_name: n.value.trim(), agreed: cb.checked }); renderAll(); toast("Signed. Next: payment"); window.scrollTo(0, 0); }
+    try { takeJourney(await call({ action: "sign", booking_id: J.booking.id, template_id: a.id, shown, typed_name: n.value.trim(), agreed: cb.checked })); renderAll(); toast("Signed. Next: payment"); window.scrollTo(0, 0); }
     catch (e) { toast(e.message); ready(); }
   };
   card.append(l, n, chk, note, go_);
@@ -2917,26 +3322,45 @@ function drawPay(card, J) {
   card.append(g, el("div", "small sec center mt2", "Card, Apple Pay or US bank account, on Stripe."));
 }
 
-/** The money lines (2026-12-17): total, what Genosis has recorded, what is needed now, the balance and its deadline, and the
- *  next step, all from the server (J.money), so the page and Genosis count the same. Never "late": a transfer can be in the
- *  bank before it is recorded. */
-function drawMoney(card, J) {
+/** The money lines (2026-12-17; order by Design System 1.0: what is needed now, the balance and its deadline, then what Genosis
+ *  has recorded and the total), all from the server (J.money), so the page and Genosis count the same. Never "late": a transfer
+ *  can be in the bank before it is recorded. */
+function drawMoney(card, J, { next = true, rest = false } = {}) {
   const m = J.money; if (!m) return;
-  const box = el("div", "money mt3");
-  const row = (k, v) => { const r = el("div", "kv"); r.append(el("div", "k", k), el("div", "", v), el("span")); box.append(r); };
-  row("Total", money(m.total_cents) + (m.service_credit_cents ? ` (after a ${money(m.service_credit_cents)} credit)` : ""));
-  row("Payments confirmed", money(m.confirmed_cents));
-  row("Due now", m.due_now_cents ? money(m.due_now_cents) : "Nothing right now");
+  const box = el("div", "money mt2");
+  const row = (k, v, sub) => { const r = el("div", "kv"), val = el("div", "", v); if (sub) val.append(el("span", "small sec", sub)); r.append(el("div", "k", k), val); box.append(r); };
+  if (!rest) row("Due now", m.due_now_cents ? money(m.due_now_cents) : "Nothing right now");
   // After a cancellation request no balance deadline is shown next to "don't send more money" (review B round 5, B5-N1).
-  if (m.confirmed_cents > 0 && m.balance_cents > 0 && !m.cancel_asked) {
-    row("Balance", `${money(m.balance_cents)} · ${m.balance_rule === "before_shoot"
-      ? (m.balance_deadline ? `due by ${m.balance_deadline.time}, ${fmtDay(m.balance_deadline.day, { weekday: "long", month: "short", day: "numeric" })}` : "due by 5:00 p.m. ET the day before your confirmed shoot")
-      : "due before final delivery"}`);
-  }
-  card.append(box, el("p", "mt2", m.next));
-  if (m.deadline_passed && m.balance_cents > 0) {
+  if (m.confirmed_cents > 0 && m.balance_cents > 0 && !cancelOpen(J) && !(rest && m.due_now_cents === m.balance_cents)) row("Balance", money(m.balance_cents), balanceWhen(m));
+  row("Payments confirmed", money(m.confirmed_cents));
+  row("Total", money(m.total_cents), m.service_credit_cents ? `after a ${money(m.service_credit_cents)} credit` : "");
+  card.append(box);
+  if (next) card.append(el("p", "mt2", m.next));
+  if (m.deadline_passed && m.balance_cents > 0 && !cancelOpen(J)) {
     card.append(el("p", "small sec", "Not recorded yet. If you've already sent it, please don't send it again: we record transfers by the end of the next business day. If your date was confirmed after this deadline, Genosis agrees a payment time with you in writing."));
   }
+}
+/** The money of a booking being cancelled: what Genosis has recorded, and that nothing more is to be sent. */
+function drawCancelMoney(card, J, title) {
+  const m = J.money || {}, moving = J.balance?.processing_cents > 0;
+  card.append(el("h2", "", title), el("p", "mt2", `Please don’t send ${m.confirmed_cents > 0 ? "more" : "any"} money while Genosis reviews your cancellation.`),
+    el("p", "small sec mt1", moving ? "A bank payment is still processing. Please don’t send it again." : `Already sent a transfer? Don’t send it again. Tell us at ${CONTACT}.`));
+  drawMoney(card, J, { next: false, rest: true });
+}
+const balanceWhen = (m) => m.balance_rule !== "before_shoot" ? "due before final delivery"
+  : m.balance_deadline ? `due ${fmtDay(m.balance_deadline.day)} by ${m.balance_deadline.time}` : "due by 5:00 p.m. ET the day before your confirmed shoot";
+/** What Home may fold (Design System 1.0). "calm" only when the server says nothing is due, the deadline is still ahead, no money
+ *  is on its way, nobody asked to cancel and the recipient is in place (the demo takes no money at all). Anything else, a state
+ *  this page doesn't know included, stays fully open. */
+function payState(J) {
+  const m = J.money, B = J.balance; if (!m || !B) return "open";
+  if (B.processing_cents > 0) return B.processing_cents >= B.cents ? "processing" : "open";
+  if (m.due_now_cents !== 0 || m.deadline_passed || !(m.balance_cents > 0) || !(m.confirmed_cents > 0)) return "open";
+  // The server starts saying "due now" 3 days before the shoot (2 before the deadline). A page that can't ask it again must not
+  // keep "nothing due" into those days, nor on a later day than the one it was read on.
+  if (homeDay !== localToday() || (m.balance_deadline && daysUntil(m.balance_deadline.day) <= 2)) return "open";
+  if (B.lock && J.videos && J.videos.some((v) => ["approved", "delivered", "posted"].includes(v.review_state))) return "open";   // paying now is what opens it
+  return MODE === "demo" || (J.zelle && J.zelle.ready) ? "calm" : "open";
 }
 /** Where to send a Zelle payment: only as Genosis set and checked it on the server (address and the name the bank shows).
  *  Missing or not valid: a stop warning and nothing to copy. Payment details never come by email or text. */
@@ -2958,6 +3382,7 @@ function drawZelleTo(card, J) {
   line("Send by Zelle to", z.to, true);
   line("Name your bank should show", z.name, false);
   line("Memo (every transfer)", z.ref, true);
+  box.append(el("p", "small mt2", "Already sent it? Don’t pay again while we confirm your transfer."));
   box.append(el("p", "small sec mt1", `If your bank shows a different name, or anyone asks you to pay somewhere else, stop and contact us at ${CONTACT}. No patient information in the memo, please.`));
   card.append(box); return true;
 }
@@ -2966,17 +3391,17 @@ function drawZelleTo(card, J) {
 function drawZelle(card, J) {
   const m = J.money || {}, rule = (J.booking.package || {}).balance_due;
   drawMoney(card, J);
-  if (J.zelle?.ready && m.full_cents !== null && m.full_cents !== undefined && !m.cancel_asked) {
-    card.append(el("p", "small mt2", `Send ${m.confirmed_cents > 0 ? "the rest of the deposit" : "the deposit"} of ${money(m.due_now_cents)} now and the rest ${rule === "before_shoot" ? "by 5:00 p.m. ET the day before your confirmed shoot" : "before final delivery"}, or send the full ${money(m.full_cents)} now. Paying doesn't book a date: once your deposit is recorded, you request dates and your shoot is booked when Genosis confirms one.`));
+  if (J.zelle?.ready && m.full_cents !== null && m.full_cents !== undefined) {
+    card.append(el("p", "small mt2", `Send ${m.confirmed_cents > 0 ? "the rest of the deposit" : "the deposit"} of ${money(m.due_now_cents)} now and the rest ${rule === "before_shoot" ? "by 5:00 p.m. ET the day before your confirmed shoot" : "before final delivery"}, or send the full ${money(m.full_cents)} now. Payment doesn’t reserve a date. Once we record your deposit, request a date here. We’ll confirm your booking.`));
   }
-  if (!m.cancel_asked) drawZelleTo(card, J);
+  drawZelleTo(card, J);
   // A signed agreement can be cancelled even before the first transfer.
-  if (J.cancel_terms && !(J.cancel_request && J.cancel_request.status === "open")) {
+  if (J.cancel_terms) {
     const c = el("button", "quiet danger sm mt3", "Cancel booking"); c.onclick = () => cancelAgreement(J); card.append(c);
   }
   if (J.cancel_request) drawCancelStatus(card, J);
   if (J.before_pay) {
-    const d = el("details", "more mt3"); d.open = !m.cancel_asked; const sm = el("summary", "", J.before_pay.title); const b = el("div", "doc"); renderMd(b, stripTitle(J.before_pay.body));
+    const d = el("details", "more mt3"); d.open = true; const sm = el("summary", "", J.before_pay.title); const b = el("div", "doc"); renderMd(b, stripTitle(J.before_pay.body));
     d.append(sm, b); card.append(d);
   }
   if (J.policy) {
@@ -2987,19 +3412,48 @@ function drawZelle(card, J) {
 
 function drawBalance(card, J) {
   const B = J.balance;
+  if (cancelOpen(J)) return drawCancelMoney(card, J, "Payments");
   if (!B || B.cents <= 0) return;
   const n = B.next, auto = !!(n && n.auto);
   const soon = !!(n && n.on && daysUntil(n.on) <= 3) || !!(n && (n.when === "now" || n.when === "before_download"));
+  const zelle = J.pay_by === "zelle" || !J.payments_ready, state = zelle ? payState(J) : "open";
+  if (state === "calm") {
+    card.append(el("h2", "", "Nothing due today"), el("div", "sec", `${money(J.money.balance_cents)} ${balanceWhen(J.money)}`));
+    if (DEMO) card.append(el("div", "small sec mt1", "Demo only · No payment will be taken."));
+    const d = el("details", "fold"); d.id = "payMore"; d.append(el("summary", "", "View payment details"));
+    drawMoney(d, J, { next: !DEMO }); if (!DEMO) drawZelleTo(d, J);
+    card.append(d);
+    return;
+  }
+  // Money due: the amount, its deadline, the next step and where to send it, in that order; the breakdown after them.
+  const m = J.money;
+  if (zelle && state === "open" && m && m.due_now_cents > 0 && J.zelle && J.zelle.ready) {
+    const when = balanceWhen(m);
+    card.append(el("h2", "", `${money(m.due_now_cents)} due now`), el("div", "sec", when[0].toUpperCase() + when.slice(1)), el("p", "mt2", m.next));
+    drawZelleTo(card, J); drawMoney(card, J, { next: false, rest: true });
+    if (B.lock && J.videos && J.videos.length) card.append(el("div", "small sec mt1", "You can watch, comment and approve now. Final downloads also need the balance paid."));
+    return;
+  }
   const line = el("div", "row between");
   line.append(el("h2", "", `Balance ${money(B.cents)}`));
-  card.append(line, el("div", "small sec", n && !(J.money && J.money.cancel_asked) ? nextLabel(n) : ""));
+  card.append(line, el("div", "small sec", n ? nextLabel(n) : ""));
+  if (state === "processing") {
+    card.append(el("p", "mt2", "Your bank payment is processing. Please don’t send it again. We’ll update this once it clears."));
+    drawMoney(card, J, { next: false, rest: true });
+    return;
+  }
   if (B.lock && J.videos && J.videos.length) card.append(el("div", "small sec mt1", "You can watch, comment and approve now. Final downloads also need the balance paid."));
   // Zelle booking (or card not open): the money lines and where to send it, no button (2026-12-15 F1, 2026-12-17).
-  if (J.pay_by === "zelle" || !J.payments_ready) {
-    drawMoney(card, J);
+  if (zelle) {
+    if (state === "open" && m && !m.due_now_cents && !m.deadline_passed && J.zelle && J.zelle.ready) {
+      // Not due yet, but a finished video waits for it: they may pay now, so say where, without "nothing due".
+      card.append(el("p", "mt2", m.next)); drawZelleTo(card, J); drawMoney(card, J, { next: false, rest: true });
+      return;
+    }
+    drawMoney(card, J, { rest: !(J.zelle && J.zelle.ready) });
     // Where to send it whenever a balance is open, not only when it is "due now" (independent review B round 2, N2: the F3
     // change hid the recipient and memo between the deposit and 3 days before the shoot).
-    if (J.money && J.money.balance_cents > 0 && !J.money.cancel_asked) drawZelleTo(card, J);
+    if (J.money && J.money.balance_cents > 0) drawZelleTo(card, J);
     return;
   }
   // Automatic charge on file: nothing to do. Otherwise the button shows when it's due (or as a quiet option before).
@@ -3026,7 +3480,7 @@ const TYPE_LABELS = { trend_comedy: "Trend & Comedy", cute_satisfying: "Cute & S
   offer_booking: "Offer & Booking", membership_retention: "Membership & Retention" };
 const TREAT_LABELS = { neurotoxin: "Botox", filler: "Filler", facial: "Facial", laser_energy: "Laser / RF", microneedling: "Microneedling",
   skin_booster: "Skin booster", body: "Body", skincare: "Skincare", surgery: "Surgery" };
-const SLOT_LABELS = { trending_now: "Trending Now", for_your_clinic: "For Your Clinic", booking_idea: "Booking Idea", something_new: "Something New" };
+const SLOT_LABELS = { trending_now: "Trending now", for_your_clinic: "For your clinic", booking_idea: "Booking idea", something_new: "Something new" };
 const PLAT = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube" };
 const REQ_STATUS = { requested: ["Request sent", "accent"], reviewing: ["Genosis is reviewing", "accent"], booked: ["Booking ready", ""],
   added: ["Added to your shoot", ""], declined: ["Declined", "neg"], cancelled: ["Cancelled", ""] };
@@ -3046,7 +3500,7 @@ function ideaCard(v, o = {}) {
   const b = el("div", "body");
   const treat = (v.treatments || []).slice(0, 2).map((t) => TREAT_LABELS[t] || t).join(", ");
   if (o.thumb && hook && v.available !== false) b.append(el("div", "hk", hook));
-  b.append(el("div", "ttl", [TYPE_LABELS[v.content_type] || "Video", treat].filter(Boolean).join(" · ")));
+  b.append(el("div", "ttl", [treat, TYPE_LABELS[v.content_type] || "Video"].filter(Boolean).join(" · ")));
   // Numbers as published in that Weekly ("At publication"); newer public counts only on their own line, with their date.
   const asOf = v.as_of ? `At publication (${short(dayOf(v.as_of))}): ` : "";
   const counts = [v.views !== null && v.views !== undefined ? `${num(v.views)} views` : "", v.outlier ? `${v.outlier}× usual` : ""].filter(Boolean).join(" · ");
@@ -3074,7 +3528,7 @@ function ideaCard(v, o = {}) {
   } else if (v.available === false || !v.url) {
     links.append(el("span", "small sec", "This post isn't available anymore."), ...(o.extra || []));
   } else {
-    const watch = el("a", "", "Watch Reference"); watch.href = v.url; watch.target = "_blank"; watch.rel = "noopener noreferrer";
+    const watch = el("a", "", "Watch reference"); watch.href = v.url; watch.target = "_blank"; watch.rel = "noopener noreferrer";
     links.append(watch, ...(o.extra || []));
   }
   b.append(links);
@@ -3148,7 +3602,7 @@ function savedCount() {
   const latest = WL && (WL.reports || [])[0];
   if ($("iTabDot")) $("iTabDot").hidden = !(latest && latest.unread);
 }
-$("iTabWeekly").onclick = () => { const latest = WL && (WL.reports || [])[0]; if (latest) go(`ideas/w-${latest.week}`); else $("iWeekly").scrollIntoView({ block: "nearest" }); };
+$("iTabWeekly").onclick = () => { if (weeklyHome() !== "ideas") go(weeklyHome()); else $("iWeekly").scrollIntoView({ block: "nearest" }); };
 $("iTabSaved").onclick = () => window.scrollTo({ top: 0 });
 $("wTabWeekly").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
 function renderIdeas() {
@@ -3161,7 +3615,7 @@ function renderIdeas() {
       card.append(el("h2", "", "GENOSIS Weekly"), el("p", "sec", "Your first report arrives on a Tuesday: what's working in med spa video, and five ideas picked for your clinic."));
     } else {
       const h = el("h2", ""); if (latest.unread) h.append(el("span", "dot")); h.append(document.createTextNode("GENOSIS Weekly"));
-      const open = el("button", latest.unread ? "primary mt3" : "mt3", latest.unread ? "Read this week's report" : "Open this week's report");
+      const open = el("button", latest.unread ? "primary mt3" : "mt3", "Open this week's issue");
       open.onclick = () => go(`ideas/w-${latest.week}`);
       card.append(h, el("p", "sec", `${weekLabel(latest.week)} · ${plural(latest.ideas, "idea")} for your clinic`), open);
       if (WL.reports.length > 1) {
@@ -3186,11 +3640,14 @@ function renderIdeas() {
   }
   if (!IDEAS) { if (!ideasFailed) list.append(el("div", "empty", "Loading…")); return; }
   $("iCount").textContent = IDEAS.ideas.length ? plural(IDEAS.ideas.length, "saved idea") : "";
-  const open = IDEAS.open_request;
+  const open = IDEAS.open_request; $("iHelp").hidden = !!open || !IDEAS.ideas.length;
   if (open) {
     const c = el("div", "banner");
+    // The shoot this request was sent for, not "the next one" (2026-12-19 F7).
+    const to = open.shoot, state = to ? to.state : ideasHeld() ? "held" : "ok";
     c.textContent = open.kind === "add_to_shoot"
-      ? `We have your request to add ${plural(open.items.length, "idea")} to your next shoot. Genosis will confirm.`
+      ? `We have your request to add ${plural(open.items.length, "idea")} to your ${to?.shoot_date ? `${short(to.shoot_date)} shoot` : "next shoot"}. ${
+        state === "held" ? "It’s on hold while Genosis reviews your cancellation." : state === "gone" ? "That shoot isn’t open any more. Genosis will contact you." : "Genosis will confirm."}`
       : `Your Content Day request (${plural(open.items.length, "idea")}) is with Genosis. We'll reach out to set it up.`;
     rq.append(c);
   }
@@ -3225,6 +3682,28 @@ function renderIdeas() {
   renderIdeaBar();
 }
 
+/** Ideas would go to the very booking being cancelled: there is no other shoot for them. They stay saved; nothing is sent. The
+ *  server says so by booking (IDEAS.shoot, 2026-12-19); Home may know of a cancellation sooner. A server from before names the
+ *  shoot by its day only. */
+function ideasHeld() {
+  const J = journeyOf(), n = IDEAS && IDEAS.next, S = IDEAS && IDEAS.shoot;
+  if (!n || n.kind !== "add_to_shoot") return false;
+  if (S) return S.held || (!S.choices.length && heldByCancel(S, J));
+  return (cancelOpen(J) && (n.shoot_date || null) === (J.shoot?.date || null)) ||
+    (!!n.shoot_date && (H?.shoots.requests || []).some((r) => r.status === "confirmed" && r.confirmed_date === n.shoot_date && heldByCancel(r, J)));
+}
+/** The shoot the review is about: { booking_id, shoot_date, ... }, null for a new Content Day, undefined while one of several has
+ *  still to be picked. */
+let planPick = null, planTarget = null;
+function shootForIdeas() {
+  if (IDEAS?.next?.kind !== "add_to_shoot") return null;
+  const S = IDEAS.shoot;
+  if (!S) return { shoot_date: IDEAS.next.shoot_date };   // a server from before: it names no booking
+  return S.choices.length ? S.choices.find((x) => x.booking_id === planPick) : S;
+}
+// Two bookings without a date can be made on one day: the booking reference (the same GEN- code as in the payment memo) tells them apart.
+const bookRef = (x) => `GEN-${x.booking_id.slice(0, 6).toUpperCase()}`;
+const shootName = (x) => x.shoot_date ? `${fmtDay(x.shoot_date)}${x.start ? `, ${hm(x.start)}` : ""}` : `${bookRef(x)}, booked ${short(x.booked_on)} (no date yet)`;
 function renderIdeaBar() {
   const on = route.view === "ideas" && !route.arg && SEL.size > 0;
   $("ideaBar").hidden = !on; if (on) requestAnimationFrame(syncBarH);
@@ -3232,10 +3711,15 @@ function renderIdeaBar() {
   if (!IDEAS) return;
   const add = IDEAS.next && IDEAS.next.kind === "add_to_shoot";
   const b = el("b", "", plural(SEL.size, "idea") + " picked");
-  $("ideaBarText").replaceChildren(b, document.createTextNode(add ? "For the shoot you have booked" : "For your next Content Day"));
-  $("ideaPlan").textContent = add ? "Add to my next shoot" : "Plan my next Content Day";
+  $("ideaBarText").replaceChildren(b, document.createTextNode(ideasHeld() ? "On hold: cancellation requested"
+    : IDEAS.shoot?.choices.length ? "Choose the shoot next" : add ? `For your ${IDEAS.next.shoot_date ? `${short(IDEAS.next.shoot_date)} shoot` : "booked shoot"}` : "For your next Content Day"));
+  $("ideaPlan").textContent = IDEAS.open_request ? "Request sent" : "Review request";
 }
-$("ideaPlan").onclick = () => { planKey = crypto.randomUUID(); $("planDone").hidden = true; go("ideas/plan"); };
+function beginIdeaReview() {
+  if (!SEL.size || ideasLoad || ideasFailed || ideaWrites || IDEAS?.open_request) return;
+  planKey = crypto.randomUUID(); planPick = null; $("planDone").hidden = true; go("ideas/plan");
+}
+$("ideaPlan").onclick = beginIdeaReview;
 
 // ---------- GENOSIS Weekly V2: video rails ----------
 const SVG = {
@@ -3245,8 +3729,10 @@ const SVG = {
   prev: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   next: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+/** The report itself matched this post to a treatment the clinic lists. Nothing else counts as "for your clinic". */
+const fitsClinic = (c) => c.fit === "your_services";
 const svg = (k) => { const t = document.createElement("template"); t.innerHTML = SVG[k]; return t.content.firstChild; };
-const SHOWN_SECTIONS = 6;
+const SHOWN_SECTIONS = 3;
 const WK_TONE = { picks: "forest", this_week: "forest", trending: "ink", high_performing: "slate", for_your_clinic: "sage", faq: "walnut",
   education: "walnut", before_after: "stone", cute_satisfying: "mauve", trend_comedy: "ochre", testimonials: "slate", walkthrough: "sage",
   booking_ideas: "clay", behind_scenes: "olive", something_new: "ink", inspiration: "stone", home: "forest" };
@@ -3295,46 +3781,34 @@ function wkFacts(c) {
 function wkCard(c, section) {
   const v = c.video, f = wkFacts(c);
   const li = el("li", "wk-card"); li.dataset.v = c.video_id;
-  const still = v.available !== false && v.still;
   // Tone follows the post's confirmed format (so a rail isn't one color), else its rail.
-  const tone = wkTone(c, section);
-  const cover = el("button", `wk-cover t-${section} tone-${tone}${still ? " still" : ""}${v.available === false ? " off" : ""}`); cover.type = "button";
+  const tone = wkTone(c, section), off = v.available === false, ref = c.fit === "market_reference";
+  const cover = el("button", `wk-cover t-${section} tone-${tone}${off ? " off" : ""}`); cover.type = "button";
   cover.dataset.v = c.video_id;
-  cover.setAttribute("aria-label", `${v.available === false ? "No longer available" : f.hook} ${f.topic}. ${f.src}${f.mult ? `, ${f.mult} the account's usual views${f.early ? " (early signal)" : ""}` : ""}. Open details${v.embed ? " and play" : ""}`);
-  if (still) {
-    // YouTube's own cover, linked from YouTube (not stored by us). If it fails, the editorial cover stays.
-    const img = el("img", "bg"); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer"; img.src = v.still;
-    img.onerror = () => { img.remove(); cover.classList.remove("still"); };
-    cover.append(img);
-  }
+  cover.setAttribute("aria-label", `${off ? "No longer available" : f.hook} ${f.topic}. ${ref ? "Market reference. " : ""}${f.src}${f.mult ? `, ${f.mult} the account's usual views${f.early ? " (early signal)" : ""}` : ""}. Open details${v.embed ? " and play" : ""}`);
   const confirmed = !c.type_status || c.type_status === "confirmed";
+  // Design System 1.0: the cover is always our own type (a platform's picture has no clear right to be a clinic's cover):
+  // where it's from, whether it's only a market reference, the hook, play. What it's about and its numbers are under it.
   cover.append(el("div", "kind", PLAT[v.platform] || ""));
-  const mid = el("div", "mid");
-  // V4: the hook leads in large type; the format (only when confirmed) and treatment are a short line under it.
-  if (v.available !== false) mid.append(el("div", "hook", f.hook));
-  mid.append(el("div", "topic", v.available === false ? "No longer available"
-    : [confirmed && v.content_type ? f.type : "", f.treat].filter(Boolean).join(" · ") || "Med spa video"));
-  const foot = el("div", "foot");
-  // "16× usual" in words on the card itself, so its meaning reads on a phone too (a tooltip never shows on touch).
-  if (f.mult) { const m = el("span", `mult${f.early ? " early" : ""}`, f.mult); m.append(el("small", "", f.early ? "usual · early" : "usual")); foot.append(m); }
-  if (v.views) foot.append(el("span", "views", `${num(v.views)} views`));
-  cover.append(mid);
-  if (foot.childElementCount) cover.append(foot);
-  if (v.available !== false) { const pl = el("span", "play"); pl.append(svg("play")); cover.append(pl); }
+  if (ref) cover.append(el("span", "ref", "Market reference"));
+  const mid = el("div", "mid"); mid.append(el("div", "hook", off ? "No longer available" : f.hook)); cover.append(mid);
+  if (!off) { const pl = el("span", "play"); pl.append(svg("play")); cover.append(pl); }
   cover.onclick = () => wkOpen(c, section, cover);
   const save = el("button", "wk-save"); save.type = "button"; save.dataset.v = c.video_id;
   save.disabled = v.available === false && !WK_SAVED.has(c.video_id);
   save.onclick = () => wkSave(c, section);
   paintSave(save, WK_SAVED.has(c.video_id) ? "saved" : "unsaved", f.topic);
   const meta = el("div", "wk-meta");
-  if (c._label) meta.append(el("div", "small", c._label));   // its category, inside "More ideas this week"
+  if (c._label) meta.append(el("div", "small sec", c._label));   // its category, inside "More ideas this week"
+  meta.append(el("div", "what", [f.treat, confirmed && v.content_type ? f.type : ""].filter(Boolean).join(" · ") || "Med spa video"));
+  if (v.views) meta.append(el("div", "views", `${num(v.views)} views`));
+  // "16× usual views" in words, so its meaning reads on a phone too (a tooltip never shows on touch).
+  if (f.mult) meta.append(el("div", "mult", `${f.mult} usual views`));
   meta.append(el("div", "src", who(v)));
   const g = c.growth || c.velocity;
   if (g && g.gained > 0) meta.append(el("div", "grow", `+${num(g.gained)} views in ${Math.round(g.hours / 24 * 10) / 10} days`));
   if (f.early) meta.append(el("span", "wk-note", "Early signal"));
-  if (c.fit === "market_reference") meta.append(el("span", "wk-note", "Market reference"));
   if (!confirmed) meta.append(el("span", "wk-note", c.type_status === "unclassified" ? "Format not confirmed yet" : "Format to confirm"));
-  if (still) meta.append(el("span", "wk-note", "Cover: " + (PLAT[v.platform] || "platform")));
   if (v.sample) meta.append(el("span", "wk-note", "Sample post"));
   else if (v.available !== false && !v.embed) meta.append(el("span", "wk-note", "Opens on " + (PLAT[v.platform] || "the platform")));
   li.append(cover, save, meta);
@@ -3393,8 +3867,8 @@ async function wkSave(c, section, { quiet = false, view = false } = {}) {
     paintAllSaves(c.video_id, "saved");
     wkBar();
     const inDlg = $("wkDlg").open && $("wkDlg").dataset.v === c.video_id;
-    if (inDlg && st) st.textContent = "Saved to My Content Ideas.";
-    else if ($("wkBar").hidden && !quiet) toast("Saved to My Content Ideas");
+    if (inDlg && st) st.textContent = "Saved.";
+    else if ($("wkBar").hidden && !quiet) toast("Idea saved");
     return true;
   } catch (e) {
     if (e.stale) return false;   // another clinic by now: nothing of this one is on screen
@@ -3405,8 +3879,18 @@ async function wkSave(c, section, { quiet = false, view = false } = {}) {
     return false;
   } finally { if (!oldClinic(gen)) SAVING.delete(c.video_id); }
 }
-/** The next-step buttons named "Add to My Next Shoot" / "Plan My Next Content Day" (the bar, and the plan block at the end of
- *  the Weekly): Saved, with this visit's saves already picked. With a request open they only show it (review S2, R1). */
+/** The next-step button (the bar and the plan block) is named after where it goes: "View request" when one is open; "Review
+ *  request" when a shoot is booked and the selection is exactly this visit's saves; else "Choose ideas", the saved list.
+ *  toSavedPicked() asks the server again and falls back to the list if anything changed meanwhile. */
+function weeklyStep() {
+  const next = IDEAS && IDEAS.next, picks = new Set((IDEAS?.ideas || []).filter((i) => SEL.has(i.id)).map((i) => i.video_id));
+  if (IDEAS && IDEAS.open_request) return { label: "View request", line: "Request sent" };
+  const day = next && next.kind === "add_to_shoot" && !ideasHeld() && !IDEAS.shoot?.choices.length && next.shoot_date ? next.shoot_date : null;
+  const match = day && !ideasFailed && WK_SAVED_HERE.size && [...picks].every((id) => WK_SAVED_HERE.has(id));
+  return { label: match ? "Review request" : "Choose ideas", line: day ? `${short(day)} shoot` : "Not sent yet" };
+}
+/** Carries this visit’s picks into review for a booked shoot, otherwise into Saved. With a request open it only shows it
+ *  (review S2, R1). */
 async function toSavedPicked() {
   const gen = clinicGen, visit = weeklyVisit;
   // Include saves started before the tap, even when the last response is in flight.
@@ -3417,27 +3901,38 @@ async function toSavedPicked() {
     if (oldClinic(gen) || visit !== weeklyVisit) return;
   } while (pending !== ideaQueue);
   if (IDEAS && !IDEAS.open_request) for (const i of IDEAS.ideas) if (WK_SAVED_HERE.has(i.video_id)) SEL.add(i.id);
+  // Booked shoot only. Skip the redundant list if the selection and destination still match after a fresh read.
+  const next = IDEAS?.next;
+  const picks = IDEAS?.ideas.filter(i => SEL.has(i.id)) || [];
+  const booked = IDEAS?.shoot?.booking_id;
+  if (next?.kind === "add_to_shoot" && !ideasHeld() && !IDEAS.shoot?.choices.length && next.shoot_date && picks.length && picks.length === WK_SAVED_HERE.size &&
+      picks.every(i => WK_SAVED_HERE.has(i.video_id)) && !ideasLoad && !ideasFailed && !ideaWrites && !IDEAS.open_request) {
+    const revision = ideaRevision;
+    await loadIdeas();
+    if (oldClinic(gen) || visit !== weeklyVisit) return;
+    if (revision === ideaRevision && !ideasLoad && !ideasFailed && !ideaWrites && !IDEAS.open_request &&
+        IDEAS.next?.kind === next.kind && IDEAS.next.shoot_date === next.shoot_date && IDEAS.shoot?.booking_id === booked && !ideasHeld() &&
+        picks.length === SEL.size && picks.every(i => SEL.has(i.id))) {
+      beginIdeaReview(); // normal review only, never sends the request
+      return;
+    }
+  }
   go("ideas");
 }
 /** "View saved idea": the Saved list in Ideas, with that idea brought into view. */
 let FLASH = null;
 function viewSavedIdea(id) { FLASH = id; go("ideas"); }
 
-/** The bar after a save: this visit's saves and the total kept apart, and the one next step that fits
- *  (request open / shoot booked / plan a day). The bar's text is the polite announcement; no toast on top of it. */
+/** The bar after a save: how many this visit, for which shoot, and the one next step. The bar's text is the polite
+ *  announcement; no toast on top of it. The plan block's button at the end of the page always says the same. */
 function wkBar() {
-  const bar = $("wkBar");
-  const savedHere = WK_SAVED_HERE.size;
+  const bar = $("wkBar"), savedHere = WK_SAVED_HERE.size, step = weeklyStep();
+  if ($("wkPlanGo")) $("wkPlanGo").textContent = step.label;
   if (!WR || !savedHere || document.querySelector("#tWeekly[hidden]")) { bar.hidden = true; return; }
-  const open = IDEAS && IDEAS.open_request, next = IDEAS && IDEAS.next;
-  const total = IDEAS && IDEAS.ideas ? IDEAS.ideas.length : 0;
-  $("wkBarText").replaceChildren(el("b", "", `${plural(savedHere, "idea")} saved`),
-    document.createTextNode(`${total > savedHere ? ` · ${total} in My Content Ideas.` : ""}${open ? " Your request is with Genosis." : next && next.kind === "add_to_shoot" ? " Add them to your booked shoot." : " Pick them for your next shoot."}`));
-  const go2 = $("wkBarGo");
-  go2.textContent = open ? "View My Request" : next && next.kind === "add_to_shoot" ? "Add to My Next Shoot" : "Plan My Next Content Day";
-  // S2 (review 2026-12-16): the bar's button carries the ideas saved on this visit into Saved, already picked, so its
-  // name is what it does next ("Add to My Next Shoot" / "Plan My Next Content Day"). With a request open it only shows it.
-  go2.onclick = toSavedPicked;
+  $("wkBarText").replaceChildren(el("b", "", `${plural(savedHere, "idea")} saved`), document.createTextNode(step.line));
+  $("wkBarGo").textContent = step.label;
+  // Selection and destination are checked again before entering review.
+  $("wkBarGo").onclick = toSavedPicked;
   bar.hidden = false; syncBarH();
 }
 
@@ -3466,7 +3961,7 @@ function wkOpen(c, section, from = null) {
   const week = c.week || (WR && WR.week) || null;
   if (d.open) d.close();
   box.replaceChildren(); d.dataset.v = c.video_id;
-  DLG.from = from || (document.activeElement !== document.body ? document.activeElement : null);
+  DLG.from = from || focusNow();
   const off = v.available === false, saved = WK_SAVED.has(c.video_id);
   // Top: close, what it is, save.
   const top = el("div", "dlg-top");
@@ -3477,7 +3972,7 @@ function wkOpen(c, section, from = null) {
   // here keeps the double-tap guard, so the second tap of a quick double tap doesn't leave the details.
   const savedAtOpen = WK_SAVED.has(c.video_id);
   sv.onclick = () => wkSave(c, section, { view: savedAtOpen });
-  top.append(x, el("div", "what", [PLAT[v.platform], off ? "" : [f.type, f.treat].filter(Boolean).join(" · ")].filter(Boolean).join(" · ")), sv);
+  top.append(x, el("div", "what", [PLAT[v.platform], off ? "" : [f.treat, f.type].filter(Boolean).join(" · ")].filter(Boolean).join(" · ")), sv);
   const grid = el("div", "dlg-grid"), media = el("div", "dlg-media"), info = el("div", "dlg-info");
   const frame = el("div", "wk-frame");
   if (!off && v.embed) {
@@ -3586,11 +4081,10 @@ $("wkDlg").addEventListener("close", () => {
   if (back) back.focus({ preventScroll: false });
 });
 
-function wkRail(sec, cards, n) {
+function wkRail(sec, cards) {
   const wrap = el("section", "wk-sec"); const hid = `wk-${sec.key}`;
   const row = el("div", "row between");
   const h = el("h2", ""); h.id = hid;
-  if (n) h.append(el("span", "num", String(n).padStart(2, "0")));
   h.append(document.createTextNode(sec.label));
   const arrows = el("div", "wk-arrows");
   const prev = el("button", "", ""); prev.type = "button"; prev.append(svg("prev")); prev.setAttribute("aria-label", `Previous in ${sec.label}`);
@@ -3678,51 +4172,61 @@ async function openWeekly(week) {
   if (WL) { const r = WL.reports.find((x) => x.week === week); if (r && r.unread) { r.unread = false; WL.unread = Math.max(0, WL.unread - 1); renderHeader(); } }
 
   box.replaceChildren();
-  // V4 header: the name and week (above), one line for this clinic, and the way to its own results. The posting week and
-  // the 14-day analysis are different windows: the week is said here, the analysis inside "How we picked these".
+  // Header: the name and week (above), the posting week, how the videos were picked (one link, opened in place) and the way to
+  // the clinic's own results. The posting week and the 14-day analysis are different windows: the second is said inside.
   const T = WR.trends, sec0 = (WR.sections || [])[0];
   const W = WR.window || (sec0 && sec0.window);
   $("wWeek").textContent = `Week of ${short(week)}`;
-  const clinic = $("clinicName").textContent.trim();
-  const forLine = [W ? `Posts ${short(W.from)}–${short(W.to)}` : "", `Picked for ${clinic || "your clinic"}`].filter(Boolean).join(" · ");
-  const fl = el("p", "wk-sub wk-line", forLine); fl.title = forLine; box.append(fl);
   const sub = el("p", "wk-sub wk-for");
   const P0 = WR.performance;
   const howFacts = [W ? `This week means posts from ${short(W.from)} to ${short(W.to)}, the 7 days before this issue.` : "",
     T && T.collected_through ? `Data collected through ${short(T.collected_through)}.` : ""].filter(Boolean).join(" ");
   const how = el("details", "wk-how"); how.id = "wkHow";
-  how.append(el("summary", "", "How we picked these"));
+  const hs = el("summary", "", "Hide how we picked");
+  how.append(hs);
   const hd = el("div", "doc");
   if (howFacts) hd.append(el("p", "", howFacts));
-  hd.append(el("p", "", "Each video is compared with its own account's usual views (“16× usual”). We pick the strongest public reactions in med spa video, then the ones that fit the treatments your clinic lists. Posts about other treatments are marked Market reference."));
+  hd.append(el("p", "", "Each video is compared with its own account's usual views (“16× usual views”). We pick the strongest public reactions in med spa video, then the ones that fit the treatments your clinic lists. Posts about other treatments are marked Market reference."));
   if (T && T.headline) hd.append(el("p", "", `14-day trend (${short(T.from)}–${short(T.to)}, a separate window): ${T.headline}`));
   hd.append(el("p", "small sec", "Public numbers when we checked. We don't know other clinics' bookings or revenue."));
   how.append(hd);
   const lk = (label, fn) => { const b = el("button", "lk", label); b.type = "button"; b.onclick = fn; return b; };
-  sub.append(lk("How we picked these", () => { how.open = true; how.scrollIntoView({ behavior: "smooth", block: "start" }); how.querySelector("summary").focus({ preventScroll: true }); }));
-  if (P0 && (P0.organic || P0.paid)) sub.append(document.createTextNode(" · "), lk("Your results ↓", () => { const r = $("wkReport"); if (r) { r.scrollIntoView({ behavior: "smooth", block: "start" }); r.querySelector("h2")?.focus({ preventScroll: true }); } }));
-  box.append(sub);
-  // Rails: this week's picks (the email's videos) first, then the sections; extra sections behind "More sections".
+  const howBtn = lk("How we picked these", () => { how.open = !how.open; if (how.open) hs.focus({ preventScroll: true }); });
+  howBtn.setAttribute("aria-controls", "wkHow"); howBtn.setAttribute("aria-expanded", "false");
+  how.addEventListener("toggle", () => { howBtn.setAttribute("aria-expanded", String(how.open)); if (!how.open && (document.activeElement === hs || document.activeElement === document.body)) howBtn.focus({ preventScroll: true }); });
+  if (W) sub.append(el("span", "", `Posts ${short(W.from)}–${W.from.slice(0, 7) === W.to.slice(0, 7) ? Number(W.to.slice(8)) : short(W.to)}`));
+  sub.append(howBtn);
+  if (P0 && (P0.organic || P0.paid)) sub.append(lk("Your results ↓", () => { const r = $("wkReport"); if (r) { r.scrollIntoView({ behavior: "smooth", block: "start" }); r.querySelector("h2")?.focus({ preventScroll: true }); } }));
+  box.append(sub, how);
+  // Rails (Design System 1.0): the posts the report matched to this clinic's treatments first, then the rest of its picks as the
+  // market's, in the report's own order. Nothing is re-scored, dropped or repeated; a card still saves under the pick or section
+  // it came from. Extra sections stay behind "More sections".
+  const picks = WR.picks.map((p) => ({ ...p, velocity: null, booking_note: null, _section: "picks" }));
+  const ownSec = (WR.sections || []).find((x) => x.key === "for_your_clinic");
+  const own = [...picks.filter(fitsClinic), ...(ownSec ? ownSec.cards.filter(fitsClinic).map((c) => ({ ...c, _section: "for_your_clinic" })) : [])];
+  const rest = picks.filter((c) => !fitsClinic(c)), market = own.length > 0 || rest.some((c) => c.fit === "market_reference");
   const rails = [];
-  const wk = WR.window ? `${short(WR.window.from)}–${short(WR.window.to)}` : "";
-  if (WR.picks.length) rails.push([{ key: "picks", label: "Top picks this week", blurb: "" },
-    WR.picks.map((p) => ({ ...p, velocity: null, booking_note: null }))]);
-  for (const sx of WR.sections || []) if (sx.cards.length) rails.push([sx, sx.cards]);
+  if (own.length) rails.push([{ key: "own", label: "For your clinic", blurb: "" }, own]);
+  if (rest.length) rails.push([{ key: "picks", label: market ? "Across med spas" : "Top picks this week",
+    blurb: !market ? "" : own.length || (WR.sections || []).some((x) => x.cards.some(fitsClinic)) ? "This week’s standouts, whatever the treatment." : "Nothing this week matched your treatments. Use these for the format." }, rest]);
+  for (const sx of WR.sections || []) {
+    const cards = sx === ownSec ? sx.cards.filter((c) => !fitsClinic(c)) : sx.cards;
+    if (cards.length) rails.push([sx, cards]);
+  }
   // Codex 12-14: one-card rails repeated down the page. A rail needs 3+ videos to stand alone; rails of 1-2 are put
   // together in one "More ideas this week" rail (each card keeps its own category). No video is repeated or padded in.
   if (rails.length) {
     const alone = [], few = [];
-    for (const r of rails) (r[0].key === "picks" || r[1].length >= 3 ? alone : few).push(r);
+    for (const r of rails) (["own", "picks"].includes(r[0].key) || r[1].length >= 3 ? alone : few).push(r);
     if (few.length >= 2) {
       const merged = few.flatMap(([sx, cs]) => cs.map((c) => ({ ...c, _section: sx.key, _label: sx.label })));
       rails.splice(0, rails.length, ...alone, [{ key: "more", label: "More ideas this week", blurb: few.map(([sx]) => sx.label).join(" · ") }, merged]);
     }
   }
   if (!rails.length) box.append(el("p", "empty mt4", "Not enough strong videos this week. We'd rather show nothing than filler."));
-  const shown = rails.slice(0, SHOWN_SECTIONS).map(([sx, cs], i) => wkRail(sx, cs, i + 1));
+  const shown = rails.slice(0, SHOWN_SECTIONS).map(([sx, cs]) => wkRail(sx, cs));
   if (shown.length) box.append(shown[0]);
-  // Under the top picks: a way to each other rail actually in this issue (never an empty or made-up category), and how
-  // the videos were picked.
+  // Under the first rail: a way to each other rail actually in this issue (never an empty or made-up category).
   const jumps = el("div", "wk-jump"); jumps.setAttribute("role", "navigation"); jumps.setAttribute("aria-label", "Sections in this issue");
   shown.slice(1).forEach((secEl, i) => {
     const [sx] = rails[i + 1];
@@ -3731,11 +4235,10 @@ async function openWeekly(week) {
     jumps.append(b);
   });
   if (jumps.childElementCount) box.append(jumps);
-  box.append(how);
   for (const r of shown.slice(1)) box.append(r);
   if (rails.length > SHOWN_SECTIONS) {
     const more = el("button", "block wk-more", `More sections (${rails.length - SHOWN_SECTIONS})`); more.type = "button";
-    more.onclick = () => { more.replaceWith(...rails.slice(SHOWN_SECTIONS).map(([sx, cs], i) => wkRail(sx, cs, SHOWN_SECTIONS + i + 1))); };
+    more.onclick = () => { const added = rails.slice(SHOWN_SECTIONS).map(([sx, cs]) => wkRail(sx, cs)); more.replaceWith(...added); added[0].querySelector(".wk-cover")?.focus({ preventScroll: true }); };
     box.append(more);
   }
   for (const sx of WR.inspiration || []) {
@@ -3755,7 +4258,7 @@ async function openWeekly(week) {
     g4.append(el("p", "sec", open ? "Your Content Day request is with Genosis. We'll reach out to set it up."
       : PL.cta === "add" && PL.booked_date ? `Your next shoot is on ${fmtDay(PL.booked_date, { weekday: "short", month: "short", day: "numeric" })}. Add the ideas you save to it.`
       : "Save the videos you like, then pick them for your next shoot."));
-    const b = el("button", "primary block mt3", open ? "View My Request" : PL.cta === "add" ? "Add to My Next Shoot" : PL.cta === "plan" ? "Plan My Next Content Day" : "See My Content Ideas");
+    const b = el("button", "primary block mt3", weeklyStep().label); b.type = "button"; b.id = "wkPlanGo";
     b.onclick = toSavedPicked; g4.append(b); box.append(g4);
   }
 }
@@ -3862,7 +4365,7 @@ async function renderWant() {
   $("wantCard").replaceChildren(ideaCard(WANT.video, { slot: WANT.slot, reason: WANT.reason, idea: WANT.idea }));
   $("wantSave").hidden = false;
   $("wantSave").disabled = !!WANT.saved;
-  $("wantSave").textContent = WANT.saved ? "Already in My Content Ideas" : "Save to My Content Ideas";
+  $("wantSave").textContent = WANT.saved ? "Already saved" : "Save idea";
 }
 $("wantSave").onclick = async () => {
   if (!WANT) return;
@@ -3870,30 +4373,56 @@ $("wantSave").onclick = async () => {
   try {
     await writeIdeas({ action: "idea_save", video_id: WANT.video.video_id, week: WANT.week, slot: WANT.slot, note: $("wantNote").value });
     localStorage.removeItem("genosis-want"); $("wantNote").value = "";
-    toast("Saved to My Content Ideas"); go("ideas", { replace: true });
+    toast("Idea saved"); go("ideas", { replace: true });
   } catch (e) { if (e.stale) { $("wantSave").disabled = false; return; } $("wantErr").textContent = e.message; $("wantSave").disabled = false; }
 };
 $("wantClose").onclick = () => { localStorage.removeItem("genosis-want"); go("ideas", { replace: true }); };
 
-function renderPlan() {
+function renderContentDayPlan() {
   if (!IDEAS || !SEL.size) { if (!$("planDone").hidden) return; return go("ideas", { replace: true }); }
   const add = IDEAS.next && IDEAS.next.kind === "add_to_shoot";
-  $("planTitle").textContent = add ? "Add to my next shoot" : "Plan my next Content Day";
-  const pkg = IDEAS.next && IDEAS.next.package;
-  $("planHelp").textContent = add
-    ? `We'll add these to your shoot${IDEAS.next.shoot_date ? ` on ${fmtDay(IDEAS.next.shoot_date, { weekday: "short", month: "short", day: "numeric" })}` : ""}. No new booking or payment.`
+  const pkg = IDEAS.next && IDEAS.next.package, held = ideasHeld(), S = IDEAS.shoot, to = planTarget = shootForIdeas();
+  const many = add && !held && !!S?.choices.length;
+  $("planWhich").hidden = !many;
+  if (many) {
+    const opt = (v, t) => { const o = el("option", "", t); o.value = v; return o; };
+    $("planShoot").replaceChildren(opt("", "Choose a shoot"), ...S.choices.map((x) => opt(x.booking_id, shootName(x))));
+    $("planShoot").value = to ? to.booking_id : "";
+  }
+  const others = !held && S?.on_hold.length ? ` Your ${S.on_hold.map(short).join(" and ")} shoot${S.on_hold.length > 1 ? "s aren’t" : " isn’t"} part of this: Genosis is reviewing the cancellation.` : "";
+  $("planHelp").textContent = held ? `You asked to cancel this booking, so nothing can be added to its shoot right now. Your ideas stay saved.${S?.waiting ? " Your other booking has no shoot date yet. Once Genosis confirms it, review your ideas and send them for that day." : ""} Questions? Email ${CONTACT}.`
+    : add
+    ? `${!to ? "You have more than one shoot booked. Choose which one these are for." : to.shoot_date || !to.booked_on
+      ? `We'll add these to your shoot${to.shoot_date ? ` on ${fmtDay(to.shoot_date)}${to.start ? ` at ${hm(to.start)}` : ""}` : ""}.`
+      : `We'll add these to the Content Day you booked on ${short(to.booked_on)} (${many ? `${bookRef(to)}, ` : ""}no shoot date yet).`} No new booking or payment.${others}`
     : `${IDEAS.next.after_current ? "Your last shoot's videos are still in editing, so this is for the Content Day after that. " : ""}` +
       `Genosis reviews your ideas and sets up your next Content Day${pkg ? ` (${pkg.name}, ${money(pkg.price_cents)})` : ""}. Nothing is charged now: the agreement, deposit and date come next, the same as last time.`;
   $("planDates").hidden = add;
+  for (const id of ["planHelp", "planIdeas", "planNoteLabel", "planNote", "planBack"]) $(id).hidden = false;
+  $("planTitle").textContent = "Review your request";
   const picked = IDEAS.ideas.filter(i => SEL.has(i.id));
   reviewedIds = picked.map(i => i.id);
   const box = $("planIdeas"); box.replaceChildren(el("h3", "", plural(picked.length, "idea")));
   for (const i of picked) box.append(ideaCard(i.video, { note: i.note }));
-  $("planErr").textContent = ""; $("planSend").hidden = false; $("planSend").disabled = false;
+  for (const id of ["planNoteLabel", "planNote"]) $(id).hidden = held;
+  $("planErr").textContent = ""; $("planSend").hidden = held; $("planSend").disabled = to === undefined;
+}
+$("planShoot").onchange = () => { planPick = $("planShoot").value || null; renderContentDayPlan(); $("planShoot").focus(); };
+/** Refused because of the shoot (moved, cancelled, being cancelled, another one booked): read again and show what is true now,
+ *  with the reason. Nothing is sent by itself. */
+async function reviewAgain(msg, cancelled) {
+  const gen = clinicGen;
+  await loadIdeas(); refreshHome();
+  if (oldClinic(gen) || $("tPlan").hidden) return;
+  if (planPick && !IDEAS?.shoot?.choices.some((x) => x.booking_id === planPick)) planPick = null;
+  renderContentDayPlan();
+  if (!$("tPlan").hidden) $("planErr").textContent = ideasHeld() || ideasFailed || !cancelled ? msg
+    : "You asked to cancel the shoot you picked, so nothing was sent. Check the shoot above, then send again.";
 }
 $("planBack").onclick = () => go("ideas");
 $("planSend").onclick = async () => {
   const add = IDEAS.next && IDEAS.next.kind === "add_to_shoot";
+  if (ideasHeld()) return renderContentDayPlan();
   if (!reviewedIds?.length || reviewedIds.length !== SEL.size || reviewedIds.some(id => !SEL.has(id)) ||
       ideasLoad || ideasFailed || ideaWrites || IDEAS.open_request) {
     $("planErr").textContent = "Your saved ideas changed. Go back and review your selection before sending.";
@@ -3901,16 +4430,34 @@ $("planSend").onclick = async () => {
   }
   const body = { action: "content_day_request", idea_ids: reviewedIds.slice(), request_key: planKey || (planKey = crypto.randomUUID()),
     time_slot: $("planSlot").value, note: $("planNote").value };
+  // Exactly the shoot on this screen, named (2026-12-19 F7): the server stores the ideas for it, or nothing.
+  const now = shootForIdeas();
+  if (now === undefined || (now?.booking_id ?? null) !== (planTarget?.booking_id ?? null) || (now?.shoot_date ?? null) !== (planTarget?.shoot_date ?? null)) {
+    renderContentDayPlan(); $("planErr").textContent = "Your booked shoot changed. Check the shoot above, then send again."; return;
+  }
+  // A server from before names no booking: nothing is sent that it would have to guess (P1-02). booking_id null = a new Content Day,
+  // shoot_date null = booked, no date yet; both are said, never left out.
+  if (IDEAS.shoot === undefined) { $("planErr").textContent = "Genosis is updating the portal. Reload this page in a minute, then send again. Your ideas are still saved."; return; }
+  body.booking_id = now ? now.booking_id : null; if (now) body.shoot_date = now.shoot_date ?? null;
   if (!add) { if ($("planDate").value) body.preferred_date = $("planDate").value; if ($("planAlt").value) body.alt_date = $("planAlt").value; }
   $("planSend").disabled = true; $("planErr").textContent = "";
   try {
     const r = await call(body);   // a retry after a dropped connection sends the same key: the same request comes back
     ideaRevision++; setIdeas(r); SEL.clear(); planKey = null;
-    const d = $("planDone"); d.replaceChildren(el("h3", "", "Request sent"),
-      el("p", "sec mt1", r.request.kind === "add_to_shoot" ? "We'll add these ideas to your shoot and confirm with you." : "Genosis will reach out to set up your next Content Day. Nothing has been booked or charged yet."));
-    const back = el("button", "mt3", "Back to my ideas"); back.onclick = () => go("ideas"); d.append(back);
+    // Sent: the form goes, so it can't be read as still waiting to be sent.
+    for (const id of ["planHelp", "planIdeas", "planNoteLabel", "planNote", "planDates", "planWhich", "planBack"]) $(id).hidden = true;
+    $("planTitle").textContent = "Request sent"; window.scrollTo(0, 0);
+    const d = $("planDone"); d.replaceChildren(
+      el("p", "", r.request.kind === "add_to_shoot" ? `We'll add these ideas to your ${r.request.shoot?.shoot_date ? `${short(r.request.shoot.shoot_date)} ` : ""}shoot and confirm with you.` : "Genosis will reach out to set up your next Content Day. Nothing has been booked or charged yet."));
+    const back = el("button", "mt3", "View saved ideas"); back.onclick = () => go("ideas"); d.append(back);
     d.hidden = false; $("planSend").hidden = true; $("planNote").value = "";
-  } catch (e) { if (e.stale) { $("planSend").disabled = false; return; } $("planErr").textContent = e.message; $("planSend").disabled = false; }
+  } catch (e) {
+    if (e.stale) { $("planSend").disabled = false; return; }
+    $("planErr").textContent = e.message; $("planSend").disabled = false;
+    if (e.body?.cancel_requested || e.body?.target_changed) {   // sending the same again can only be refused again (review N5)
+      $("planSend").hidden = true; await reviewAgain(e.message, e.body.cancel_requested);
+    }
+  }
 };
 
 // Weekly operations (V3, 2026-12-14): research health, each clinic's publication (reason, last success, preview, safe
@@ -4067,11 +4614,13 @@ function renderStudio() {
         bk.onclick = async () => { if (await ask({ title: "Book a repeat Content Day?", body: "Makes the booking at the repeat price. The clinic signs, pays the deposit and picks the date in the portal, as usual. Nothing is charged now.", ok: "Book" })) studioCall({ action: "content_request_book", id: r.id }, "Booked: the clinic can sign and pay in the portal"); };
         it.append(bk);
       }
-      if (r.can_add) {
-        const ad = el("button", "primary sm", `Add to ${r.next_shoot_date ? fmtDay(r.next_shoot_date, { month: "short", day: "numeric" }) + " shoot" : "the booked shoot"}`);
-        ad.onclick = () => studioCall({ action: "content_request_update", id: r.id, status: "added", studio_note: "" }, "Added to the shoot");
+      // One button per shoot these ideas can go to, each naming its own; a request sent for a shoot has only that one (F7).
+      for (const to of r.can_add ? r.add_to || [{ shoot_date: r.next_shoot_date }] : []) {
+        const ad = el("button", "primary sm", `Add to ${to.shoot_date ? `${short(to.shoot_date)} shoot` : (r.add_to || []).length > 1 ? `${bookRef(to)} (no date yet)` : "the booked shoot"}`);
+        ad.onclick = () => studioCall({ action: "content_request_update", id: r.id, status: "added", studio_note: "", ...(to.booking_id ? { booking_id: to.booking_id } : {}) }, "Added to the shoot");
         it.append(ad);
       }
+      if (r.stuck) left.append(el("p", "small mt2", r.stuck));
       const dc = el("button", "quiet danger sm", "Decline");
       dc.onclick = async () => { const why = await ask({ title: "Decline this request?", body: "Short note for the clinic (optional).", ok: "Decline", danger: true, input: "text" }); if (why !== null) studioCall({ action: "content_request_update", id: r.id, status: "declined", studio_note: why }, "Declined"); };
       it.append(dc);
@@ -4197,7 +4746,10 @@ async function loadStudioBookings() {
         const at = new Date(cr.received_at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
         left.append(el("div", "banner", `Cancellation requested ${at} ET (${cr.days_before === null ? "no confirmed date" : `${cr.days_before} days before ${cr.shoot_date}`}). ` +
           `Paid ${money(cr.paid_cents)}. Refund at least ${money(cr.refund_min_cents)}, at most ${money(cr.refund_max_cents)}` +
-          `${cr.kind === "full" ? "" : " (keep only documented net loss, up to the deposit)"}. Start the refund by ${cr.start_refund_by}.${cr.reason ? ` Reason: ${cr.reason}` : ""}`));
+          `${cr.kind === "full" ? "" : " (keep only documented net loss, up to the deposit)"}. Start the refund by ${cr.start_refund_by}.${cr.reason ? ` Reason: ${cr.reason}` : ""}` +
+          (cr.received_total_cents == null ? "" : cr.received_total_cents === cr.paid_cents ? (cr.refunded_cents > 0 ? ` Already refunded: ${money(cr.refunded_cents)}. Check before you send more.` : "")
+            : cr.received_total_cents - cr.refunded_cents === cr.paid_cents ? ""   // refunded before they asked: already in these amounts
+            : ` The money changed since they asked. Received in all: ${money(cr.received_total_cents)}. Already refunded: ${money(cr.refunded_cents)}. Check these before you send or record a refund.`)));
         const h = el("button", "sm", "Mark handled");
         h.onclick = async () => {
           const note = await ask({ title: "Cancellation handled?", body: "Only after the refund was sent and recorded (Payments & refunds) and the booking cancelled, or the clinic withdrew it. Add a short note.", ok: "Mark handled", input: "line" });
@@ -4247,7 +4799,7 @@ async function loadStudioBookings() {
         it.append(b);
       }
       // Only where the server can take a card: a Zelle booking has no payment link (the app hides it the same way).
-      if (bk.balance_cents > 0 && bk.deposit === "paid" && bk.can_collect_card !== false) {
+      if (bk.balance_cents > 0 && bk.deposit === "paid" && bk.can_collect_card !== false && !cr) {
         const b = el("button", "quiet sm", "Payment link");
         b.onclick = async () => { try { const x = await call({ action: "collect", booking_id: bk.id, kind: "balance" }); await navigator.clipboard.writeText(x.url).catch(() => {}); await ask({ title: "Payment link (copied)", ok: "Done", cancel: null, input: "line", value: x.url }); } catch (e) { toast(e.message); } };
         it.append(b);

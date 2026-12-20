@@ -116,7 +116,7 @@ let data = null, showing = "current", reloadTimer = null, refreshDue = 0, refres
 // Screen lifetime (2026-12-14, Codex review of 48f26a3): every answer is applied only to the screen that asked for it,
 // and only if nothing newer was applied since. Closing (withdrawn) starts a new screen, so a slow older answer can't
 // bring the video or the download back.
-let screenGen = 0, issued = 0, applied = 0, inflight = null;
+let screenGen = 0, issued = 0, applied = 0, inflight = null, writing = 0, askedAt = 0, owed = false;
 
 function clock(s) {
   s = Math.max(0, s || 0);
@@ -133,7 +133,7 @@ async function call(body) {
     body: JSON.stringify({ t: token, ...body }) });
   let j = {};
   try { j = await r.json(); } catch (_) {}
-  if (!r.ok) { const e = new Error(j.error || `Something went wrong (${r.status})`); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(j.error || `Something went wrong (${r.status})`); e.status = r.status; e.body = j; throw e; }
   return j;
 }
 // The server said no to this link now (turned off, expired, video taken down): 4xx except "too many requests".
@@ -141,28 +141,48 @@ const refused = (e) => e && e.status >= 400 && e.status < 500 && e.status !== 42
 // call() for this screen: an answer (or refusal) that arrives after the screen closed or after a newer answer was
 // applied is dropped (thrown as a silent error: catch blocks toast "" which shows nothing).
 async function ask(body) {
-  const gen = screenGen, ticket = ++issued;
+  const gen = screenGen, ticket = ++issued, write = body.action !== "view";
+  if (write) writing++;
   const stale = () => gen !== screenGen || closed || ticket <= applied;
   const gone = () => Object.assign(new Error(""), { stale: true });
   let j;
   try { j = await call(body); }
   catch (e) { if (stale()) throw gone(); if (e.status) applied = ticket; throw e; }
+  finally { if (write) { writing--; setTimeout(seeAgain); } }
   if (stale()) throw gone();
   applied = ticket;
+  if ((onHold(j) && !onHold(data)) || j.newer_version) wipe();
   return j;
 }
+/** Genosis holds this video back right now: consent isn't settled (paused) or this version's checks don't pass (checking). */
+const onHold = (d) => !!d && !d.video && (d.paused === true || d.checking === true);
+/** Takes the video off the screen, whichever version was open: player, address, poster, a renewed address waiting to be swapped in,
+ *  versions, notes, caption, download, forms. Answers from before are dropped (a new screenGen), so nothing late brings it back.
+ *  Nothing stored is touched; a note being typed stays in its field. Links already handed out still run out on their own. */
+function wipe() {
+  screenGen++; clearTimeout(reloadTimer); dropPendingSrc(); lastSrcKey = ""; showing = "current";
+  const vid = $("video");
+  if (document.fullscreenElement === vid) document.exitFullscreen().catch(() => {});
+  vid.pause(); vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); vid.hidden = true;
+  $("novideo").hidden = false; $("versions").replaceChildren(); $("notes").replaceChildren();
+  const dl = $("download"); dl.hidden = true; dl.removeAttribute("href");
+  $("noteForm").hidden = true; $("noteBtn").disabled = true; $("approve").hidden = true;
+  $("captionSec").hidden = true; $("caption").textContent = ""; $("postSec").hidden = true;
+}
+/** A refusal that says this video is on hold (a note or an approval sent from an open page): the same as a renewal saying so. */
+function heldBy(e) {
+  if (e.status !== 409 || !onHold(e.body) || !data || onHold(data)) return;
+  wipe(); data = { ...data, paused: !!e.body.paused, checking: !!e.body.checking, consent_ok: false, consent_note: e.message, video: null, previous: null, comments: [], caption: "", owner_approved: false, approved_by: null };
+  render();
+}
+const HOLD_SECONDS = 60;   // on hold, the server is asked again this often (and on every look)
 
 // This link was withdrawn while the page was open (2026-12-14): stop playing and refreshing, and take the video, its
 // poster, the notes and the download off the screen. Links already handed out still run out on their own (play 10 min,
 // download 15 min); the page stops showing and renewing them.
 function closeReview(msg) {
-  closed = true; screenGen++; clearTimeout(reloadTimer); dropPendingSrc(); data = null; lastSrcKey = "";
-  const vid = $("video"); vid.pause(); vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); vid.hidden = true;
-  $("novideo").hidden = false; $("novideo").textContent = "This video isn't available any more.";
-  $("versions").replaceChildren();
-  const dl = $("download"); dl.hidden = true; dl.removeAttribute("href");
-  $("notes").replaceChildren(); $("noteForm").hidden = true; $("noteBtn").disabled = true;
-  $("captionSec").hidden = true; $("postSec").hidden = true;
+  closed = true; wipe(); data = null;
+  $("novideo").textContent = "This video isn't available any more.";
   fail(msg || "This review link was turned off. Ask Genosis for a new one.");
 }
 function fail(msg) {
@@ -176,6 +196,8 @@ function fail(msg) {
 
 function render() {
   const d = data;
+  if (showing === "previous" && !d.previous) showing = "current";   // that version is gone
+  if (onHold(d)) scheduleRefresh(HOLD_SECONDS);
   $("spa").textContent = d.spa_name || "Genosis";
   $("title").textContent = d.title || "Your video";
   const v = d.video ? `v${d.video.render_no}` : "";
@@ -200,26 +222,34 @@ function render() {
   const lines = {
     draft: d.video ? "Waiting for your review. Watch it, leave notes at the exact second, or approve it."
       : d.checking ? "This version is still being checked. We'll have it ready soon." : "The video is not up yet.",
-    approved: d.approved_by === "owner" ? `You approved v${d.approved_render_no}. Download it and post when ready.` : `Approved (v${d.approved_render_no}).`,
-    delivered: `Delivered (v${d.approved_render_no}). Download it and post when ready.`,
+    approved: d.approved_by === "owner" ? `You approved v${d.approved_render_no}.` : `Approved (v${d.approved_render_no}).`,
+    delivered: `Delivered (v${d.approved_render_no}).`,
     posted: "Posted. Thank you!",
   };
   $("status").textContent = d.state !== "done" && d.state !== "needs_check" ? "This video is still being edited." : (lines[state] || "");
   $("status").classList.remove("error");
-  // A newer version this link wasn't made for (2026-12-13): say so instead of "not up yet".
-  if (d.newer_version) $("status").textContent = d.consent_note;
+  // A newer version this link wasn't made for (2026-12-13), or consent not settled: say so instead of "not up yet".
+  if (d.newer_version || (d.paused && d.consent_note)) $("status").textContent = d.consent_note;
   if (d.video && d.consent_ok === false) $("status").textContent += ` ${d.consent_note}`;
-  if (d.video && state !== "draft" && d.balance_note) $("status").textContent += ` ${d.balance_note}.`;
+  // The approval stands whatever happens to the file. "Download it" is said only next to a link; without one, the server's
+  // reason and nothing else (2026-12-19 D2: an unpaid booking read "Download it and post when ready. Complete your balance").
+  else if (state !== "draft" && lines[state] && ["done", "needs_check"].includes(d.state)) {
+    const sentence = (t) => ` ${t}${/[.!?]$/.test(t) ? "" : "."}`, posted = state === "posted";
+    $("status").textContent += !d.video ? (d.checking && !posted ? " This version is still being checked. We'll have it ready soon." : "")
+      : d.balance_note ? sentence(d.balance_note) : posted ? ""
+      : d.video.download ? " Download it and post when ready."
+      : " The download isn’t available right now. Reload this page in a minute, or contact Genosis.";
+  }
   const canApprove = state === "draft" && d.video && showing === "current" && d.consent_ok !== false;
   $("approve").hidden = !canApprove;
   $("approve").textContent = d.video ? `Approve v${d.video.render_no}` : "Approve";
   const dl = $("download");
   dl.hidden = !(d.video && d.video.download && state !== "draft");
-  if (!dl.hidden) dl.href = d.video.download;
+  if (!dl.hidden) dl.href = d.video.download; else dl.removeAttribute("href");
 
   // Notes
   const box = $("notes"); box.replaceChildren();
-  if (!d.comments.length) {
+  if (!d.comments.length && !onHold(d)) {
     const p = document.createElement("div"); p.className = "hint";
     p.textContent = "No notes yet. Pause the video where something should change and tap Add a note.";
     box.append(p);
@@ -248,7 +278,7 @@ function render() {
 
   // Posted
   // After the clinic's own approval of this version only (2026-12-14: delivered/posted don't stand in for it).
-  $("postSec").hidden = d.owner_approved !== true;
+  $("postSec").hidden = onHold(d) || d.owner_approved !== true;
   for (const p of PLATFORMS) { const i = $(`u_${p}`); if (!i.value && d.posted_urls[p]) i.value = d.posted_urls[p]; }
   $("posted").textContent = state === "posted" ? "Update links" : "Mark as posted";
 }
@@ -291,7 +321,7 @@ function setVideoOnce() {
   if (!item || !item.url) {
     vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); vid.hidden = true;
     $("novideo").hidden = false;
-    $("novideo").textContent = "The video is not up yet. You will get a message when it is.";
+    $("novideo").textContent = d.paused ? "This video is on hold right now." : d.checking ? "This version is being checked." : "The video is not up yet. You will get a message when it is.";
     $("noteBtn").disabled = true;
     return;
   }
@@ -315,28 +345,34 @@ function nextRefreshIn(d) {
 // One renewal at a time: the timer, coming back to the tab and the network coming back share the one in flight.
 function refresh() {
   if (closed || !data) return Promise.resolve();
-  if (!inflight) inflight = renewNow().finally(() => { inflight = null; });
+  if (!inflight) { askedAt = Date.now(); inflight = renewNow().finally(() => { inflight = null; seeAgain(); }); }
   return inflight;
 }
 async function renewNow() {
-  try {
-    data = await ask({ action: "view" });
-    refreshFails = 0;
-    render();     // same version: the link is renewed without touching playback (renewSrc); a new version loads fresh
-    scheduleRefresh(nextRefreshIn(data));
-  } catch (e) {
+  let next;
+  try { next = await ask({ action: "view" }); }
+  catch (e) {
     if (e.stale) return;
     if (refused(e)) return closeReview(e.message);
     // Offline for a moment or a server hiccup: keep what is on screen (its links may still be good) and try again soon.
     refreshFails++;
-    scheduleRefresh(Math.min(120, 15 * refreshFails));
+    return scheduleRefresh(Math.min(120, 15 * refreshFails));
   }
+  // Answered: a fault while drawing it is this page's own, never "offline" (2026-12-19 P1-01).
+  refreshFails = 0; data = next;
+  scheduleRefresh(nextRefreshIn(data));
+  render();     // same version: the link is renewed without touching playback (renewSrc); a new version loads fresh
 }
-// A tab left in the background doesn't run its timers on time: catch up as soon as it is looked at again or the
-// network comes back.
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && data && !closed && Date.now() >= refreshDue - 60_000) refresh();
-});
+// Looked at again: ask again, always (2026-12-19 D2: a page open since before a cancellation went on asking for the balance
+// for up to five minutes). Not while a note or an approval is on its way (a renewal that overtook it would make the page
+// drop its answer), and an older renewal still on its way isn't the answer to this look: then once more, right after it.
+function lookedAt() {
+  if (document.visibilityState !== "visible" || !data || closed) return;
+  if (writing || (inflight && Date.now() - askedAt > 1000)) owed = true; else refresh();
+}
+function seeAgain() { if (owed && !writing && !inflight) { owed = false; lookedAt(); } }
+document.addEventListener("visibilitychange", lookedAt);
+window.addEventListener("pageshow", (e) => { if (e.persisted) lookedAt(); });   // the browser's Back brought the page back as it was
 window.addEventListener("online", () => { if (data && !closed && refreshFails) refresh(); });
 
 async function load() {
@@ -344,8 +380,8 @@ async function load() {
   try {
     closed = false; screenGen++;
     data = await ask({ action: "view" });
-    render();
     scheduleRefresh(nextRefreshIn(data));
+    render();
   } catch (e) { if (e.stale) return; if (refused(e) && data) closeReview(e.message); else fail(e.message); }
 }
 
@@ -368,9 +404,15 @@ $("noteSave").onclick = async () => {
   localStorage.setItem("genosis_author", author);
   $("noteSave").disabled = true;
   try {
-    data = await ask({ action: "comment", at_s: Number($("noteForm").dataset.at || 0), body, author });
+    const result = await ask({ action: "comment", at_s: Number($("noteForm").dataset.at || 0), body, author });
+    // A late note is saved on the pinned version. Its receipt is not a new video view.
+    if (result.newer_version) {
+      $("noteBody").value = ""; closeReview(result.consent_note);
+      return toast(`Note sent on v${result.saved_on}.`);
+    }
+    data = result;
     $("noteForm").hidden = true; $("noteBody").value = ""; render(); toast("Note sent");
-  } catch (e) { if (!e.stale && (e.status === 403 || e.status === 404)) return closeReview(e.message); toast(e.message); }
+  } catch (e) { if (!e.stale) heldBy(e); if (!e.stale && (e.status === 403 || e.status === 404)) return closeReview(e.message); toast(e.message); }
   finally { $("noteSave").disabled = false; }
 };
 $("approve").onclick = async () => {
@@ -378,7 +420,7 @@ $("approve").onclick = async () => {
   if (!confirm(`Approve v${data.video.render_no}? Genosis will treat this version as final.`)) return;
   $("approve").disabled = true;
   try { data = await ask({ action: "approve", render_no: data.video.render_no }); render(); toast("Approved"); }
-  catch (e) { if (e.stale) return; if (e.status === 403 || e.status === 404) return closeReview(e.message); toast(e.message); if (/newer version/.test(e.message)) load(); }
+  catch (e) { if (e.stale) return; heldBy(e); if (e.status === 403 || e.status === 404) return closeReview(e.message); toast(e.message); if (/newer version/.test(e.message)) load(); }
   finally { $("approve").disabled = false; }
 };
 $("copy").onclick = async () => {
@@ -391,7 +433,7 @@ $("posted").onclick = async () => {
   for (const v of Object.values(urls)) if (!v.startsWith("https://")) return toast("Links start with https://");
   $("posted").disabled = true;
   try { data = await ask({ action: "posted", urls }); render(); toast("Saved"); }
-  catch (e) { if (!e.stale && (e.status === 403 || e.status === 404)) return closeReview(e.message); toast(e.message); }
+  catch (e) { if (!e.stale) heldBy(e); if (!e.stale && (e.status === 403 || e.status === 404)) return closeReview(e.message); toast(e.message); }
   finally { $("posted").disabled = false; }
 };
 window.addEventListener("hashchange", () => location.reload());
