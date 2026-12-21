@@ -717,10 +717,11 @@
       <div id="joinDetails">
       <label for="joinOwner">Your name</label>
       <input required id="joinOwner" autocomplete="name" maxlength="60">
-      <label for="joinClinic">Clinic name</label>
-      <input required id="joinClinic" autocomplete="organization" maxlength="80">
-      <label for="joinEmail">Email</label>
-      <input required id="joinEmail" type="email" autocomplete="email" autocapitalize="none" maxlength="200">
+      <div class="card mt4">
+        <div class="small sec">Clinic</div><div id="joinClinic" style="overflow-wrap:anywhere"></div>
+        <div class="small sec mt3">Your email</div><strong id="joinEmail" style="overflow-wrap:anywhere"></strong>
+      </div>
+      <p class="small sec mt3">Your agreement and receipts go to this email. If it’s wrong, ask the studio for a new code.</p>
       </div>
       <button id="joinSubmit" class="primary block mt4" type="submit">Continue</button>
     </form>
@@ -1200,10 +1201,14 @@
     <div class="group">
       <div id="stPending" class="list"></div>
       <h2>New client invite</h2>
-      <p class="small sec">The owner registers on their phone. Each code expires after 7 days.</p>
+      <p class="small sec">The owner registers on their phone. Each code works once, within 24 hours.</p>
       <label for="invPkg">Package</label>
       <select id="invPkg"><option value="content_day">First Content Day — $997</option><option value="content_day_repeat">Content Day — $1,750</option><option value="brand_film">Brand Film — from $3,500</option><option value="content_partner" disabled>Content Partner — not open yet</option></select>
-      <button class="primary mt4" id="invSend">Next</button>
+      <label for="invName">Med spa name</label>
+      <input id="invName" maxlength="80" autocomplete="off">
+      <label for="invEmail">Owner email</label>
+      <input id="invEmail" type="email" maxlength="200" autocomplete="off" autocapitalize="none">
+      <button class="primary mt4" id="invSend">Create QR</button>
       <div id="invOut" hidden class="mt3">
         <div id="invCode"></div>
         <div class="row mt3"><button id="invCopy">Copy link</button><button id="invShare">Share…</button></div>
@@ -1501,8 +1506,7 @@ const qrNames = { content_day:"First Content Day", content_day_repeat:"Content D
 const contentDayScope = "4 edited reels · Up to 4 hours";
 const qrTerms = { content_day:"$997 · 2 edited reels · Up to 2 hours", content_day_repeat:"$1,750 per shoot\n"+contentDayScope,
   brand_film:"From $3,500 · Final price by written proposal", content_partner:"$1,500 per month\n"+contentDayScope+"\n1 shoot a month · 3 months · No setup fee" };
-const joinStore = "genosis-join-pending";
-let joinToken = "", joinCode = "";
+let joinToken = "", joinCode = "", joinEmail = "";
 function showJoin(title, message) {
   show("vJoin");
   $("joinTitle").textContent = title; $("joinSub").textContent = message;
@@ -1630,7 +1634,6 @@ async function partnerCheckout(id, choice, entry = "resume") {
 $("joinHome").onclick = () => { history.replaceState(null, "", location.pathname); start(); };
 async function registerOwner(data) {
   const result = await call({action:"qr_register", ...data});
-  localStorage.removeItem(joinStore);
   clinicId = result.client_id;
   localStorage.setItem("genosis_portal_clinic", clinicId);
   history.replaceState(null, "", location.pathname);
@@ -1647,56 +1650,46 @@ async function registerOwner(data) {
 $("joinForm").onsubmit = async e => {
   e.preventDefault();
   if ($("joinSubmit").disabled || $("joinForm").hidden) return;
-  if (!$("joinOwner").value.trim() || !$("joinClinic").value.trim()) {
-    $("joinErr").textContent = "Enter your name and clinic name.";
-    return;
-  }
-  const email = $("joinEmail").value.trim().toLowerCase();
-  const data = {token:joinToken,email,owner_name:$("joinOwner").value.trim(),clinic_name:$("joinClinic").value.trim()};
+  const owner_name = $("joinOwner").value.trim();
+  if (!owner_name) { $("joinErr").textContent = "Enter your name."; return; }
+  const data = {token:joinToken,owner_name};
   $("joinSubmit").disabled = true; $("joinErr").textContent = "";
   try {
     const {data:{session}} = await sb.auth.getSession();
-    if (session?.user?.email?.toLowerCase() === email && session.user.email_confirmed_at) return await registerOwner(data);
-    // Public sign-up is off: the server mails the one-time link, only while this QR is open. The details stay in this
-    // browser, so the link alone (opened anywhere else) registers nothing.
-    const r = await fetch(FUNCTION_URL,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
-      body:JSON.stringify({action:"qr_verify",token:joinToken,email})});
-    const answer = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(answer.error || "Couldn’t send the email. Try again.");
-    const pending = JSON.stringify({data, until:Date.now()+15*60*1000});
-    localStorage.setItem(joinStore, pending);
-    setTimeout(() => { if(localStorage.getItem(joinStore)===pending) localStorage.removeItem(joinStore); },15*60*1000);
-    showJoin("Check your email", "Open the verification link on this phone in the same browser to finish registering.");
+    if (session?.user?.email?.toLowerCase() !== joinEmail || !session.user.email_confirmed_at) {
+      // Public sign-up is off: an open QR signs in the owner the studio typed. A retry finds the session above.
+      const r = await fetch(FUNCTION_URL,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+        body:JSON.stringify({action:"qr_start",token:joinToken})});
+      const answer = await r.json().catch(() => ({}));
+      if (r.status === 409) {
+        showJoin("Sign in first", answer.error);
+        $("joinHome").hidden = false;
+        return;
+      }
+      if (!r.ok) throw new Error(answer.error || "Couldn’t start your registration. Try again.");
+      const {error} = await sb.auth.verifyOtp({token_hash:answer.token_hash, type:answer.type});
+      if (error) throw new Error("Couldn’t sign you in. Try again.");
+    }
+    await registerOwner(data);
   } catch(e) { $("joinErr").textContent = e.message; }
   finally { $("joinSubmit").disabled = false; }
 };
 async function joinRoute(hash) {
   const token = hash.get("join"), partner = hash.get("partner");
-  const verify = hash.get("verify");
-  try {
-    const saved = JSON.parse(localStorage.getItem(joinStore) || "null");
-    if (saved && saved.until < Date.now()) localStorage.removeItem(joinStore);
-  } catch { localStorage.removeItem(joinStore); }
-  if (!token && !partner && !verify) return false;
+  if (!token && !partner) return false;
   showJoin("Your registration","Checking your details…");
   try {
     if (partner) {
       await partnerJourney(partner, !hash.has("cancelled") && !hash.has("resume"));
-    } else if (verify) {
-      history.replaceState(null,"",location.pathname);   // the one-time code leaves the address bar
-      const saved = JSON.parse(localStorage.getItem(joinStore) || "null");
-      const {error} = await sb.auth.verifyOtp({token_hash:verify, type:hash.get("type")==="invite" ? "invite" : "recovery"});
-      if (error) throw new Error("That link has expired or was already used. Scan the invite again.");
-      if (!saved) throw new Error("Your email is confirmed. Scan the invite again in this browser to finish.");
-      await registerOwner(saved.data);
     } else {
       const response = await fetch(FUNCTION_URL,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
         body:JSON.stringify({action:"qr_preview",token})});
       const r=await response.json();
       if(!response.ok || !Object.hasOwn(qrNames,r.package_code)) throw new Error(r.error || "Invite unavailable.");
-      joinToken=token; joinCode=r.package_code;
+      joinToken=token; joinCode=r.package_code; joinEmail=r.owner_email;
       showJoin(qrNames[joinCode],qrTerms[joinCode]);
       $("joinForm").reset();
+      $("joinClinic").textContent = r.clinic_name; $("joinEmail").textContent = joinEmail;
       $("joinForm").hidden = false;
       history.replaceState(null, "", location.href);
       window.scrollTo(0,0);
@@ -1817,7 +1810,7 @@ function dropClinic() {
 function dropAccount() {
   draftQR = null;
   $("invOut").hidden = true;
-  $("invCode").replaceChildren();
+  $("invCode").replaceChildren(); $("invName").value = $("invEmail").value = "";
   $("invCopy").onclick = $("invShare").onclick = null;
   accountGen++; dropClinic(); STUDIO = ME = null; clinicId = null; HERR = null; scrollMem.clear(); }
 /** An answer for a clinic that isn't the one on screen any more (switched, or signed out, while it was on its way). */
@@ -4893,7 +4886,7 @@ function renderStudio() {
   if(S.pending_invites_error) pending.append(el("p","small error","Couldn’t load pending invites."));
   for(const r of S.pending_invites || []) {
     const time=new Date(r.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-    const item=el("div","item","Pending · "+time+" · "+qrNames[r.package_code]);
+    const item=el("div","item","Pending · "+time+" · "+(r.clinic_name ? r.clinic_name+" · " : "")+qrNames[r.package_code]);
     const remaining=Date.parse(r.expires_at)-Date.now();
     if(remaining>0){pending.append(item);setTimeout(()=>item.remove(),remaining);}
   }
@@ -5171,7 +5164,7 @@ async function loadStudioBookings() {
   } catch (e) { if (e.stale) return; box.replaceChildren(el("div", "small error", e.message)); }
 }
 let draftQR;
-$("invPkg").onchange = () => { draftQR = null; $("invOut").hidden = true; };
+for (const f of ["invPkg","invName","invEmail"]) $(f).oninput = () => { draftQR = null; $("invOut").hidden = true; };
 /** Content Partner is compare-only until its payments exist: the server says when it opens. */
 function partnerOption() {
   const o = $("invPkg").querySelector('[value="content_partner"]'), open = !!(STUDIO && STUDIO.partner_open);
@@ -5179,8 +5172,10 @@ function partnerOption() {
   if (!open && o.selected) { $("invPkg").value = "content_day"; draftQR = null; }
 }
 $("invSend").onclick = async () => {
-  const generation = accountGen;
-  $("invSend").disabled = $("invPkg").disabled = true;
+  const generation = accountGen, clinic_name = $("invName").value.trim(), owner_email = $("invEmail").value.trim();
+  if (!clinic_name) return toast("Add the med spa name.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner_email)) return toast("Check the owner's email.");
+  $("invSend").disabled = $("invPkg").disabled = $("invName").disabled = $("invEmail").disabled = true;
   $("invOut").hidden = true;
   try {
     if (!window.qrcode) await new Promise((resolve,reject) => {
@@ -5191,20 +5186,20 @@ $("invSend").onclick = async () => {
     if(generation !== accountGen) return;
     draftQR ||= btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
     const token=draftQR;
-    const r=await call({action:"qr_create",package_code:$("invPkg").value,token});
+    const r=await call({action:"qr_create",package_code:$("invPkg").value,token,clinic_name,owner_email});
     const link=new URL(location.pathname,location.origin);
     link.hash="join="+token;
     const qr=window.qrcode(0,"M"); qr.addData(link.href); qr.make();
     const img=new Image(); img.alt="Scan to register for "+qrNames[r.package_code]; img.width=230;
-    img.src=qr.createDataURL(6,24); $("invCode").replaceChildren(img);
+    img.src=qr.createDataURL(6,24); $("invCode").replaceChildren(img, el("div","small sec",clinic_name+" · "+owner_email));
     $("invCopy").onclick = async () => { try { await navigator.clipboard.writeText(link.href); toast("Link copied"); } catch { toast("Scan the QR code instead."); } };
     $("invShare").onclick = () => navigator.share ? navigator.share({url:link.href}).catch(()=>{}) : toast("Use Copy link.");
     $("invOut").hidden = false; draftQR=null;
     STUDIO=await call({action:"studio_home"}); renderStudio();
   } catch(e) { toast(e.message); }
-  finally { $("invSend").disabled = $("invPkg").disabled = false; }
+  finally { $("invSend").disabled = $("invPkg").disabled = $("invName").disabled = $("invEmail").disabled = false; }
 };
-window.addEventListener("hashchange", () => { if (/(^|[#&])(invite|reset|join|verify)=/.test(location.hash)) location.reload(); });
+window.addEventListener("hashchange", () => { if (/(^|[#&])(invite|reset|join)=/.test(location.hash)) location.reload(); });
 // Another tab signed in as someone else: this tab starts over as that person instead of mixing the two.
 let uid = null;
 sb.auth.onAuthStateChange((event, session) => {
