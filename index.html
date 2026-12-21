@@ -760,7 +760,7 @@
       </div>
     </form>
     <p class="small error mt3" id="joinErr" role="alert"></p>
-    <button id="joinPay" class="primary block mt4" hidden>Continue to test checkout</button>
+    <button id="joinPay" class="primary block mt4" hidden>Continue to Stripe</button>
     <button id="joinHome" class="quiet block mt3" hidden>Open portal</button>
   </div>
 </main>
@@ -1527,14 +1527,13 @@ async function partnerJourney(id, returning = false) {
 function presentPartner(id,s) {
   const details=s.stage==="details", sign=s.stage==="agreement", pay=s.stage==="payment";
   if(!details && !sign && !pay){
-    showJoin("Content Partner",s.stage==="scheduled"?"Test schedule set for three monthly payments of $1,500. It ends automatically.":"Test payment of $4,500 received.");
+    showJoin("Content Partner",partnerDone(s.choice)+(s.test?" · Test mode":""));
     $("joinHome").hidden=false;
     return;
   }
   // Returning owners resume their signed plan without signing or choosing again.
   if(pay && s.choice) return partnerCheckout(id,s.choice,"cancelled");
-  const legacy=pay && !s.choice && s.version==="partner-test-v1";
-  showJoin(details?"Shoot details":"Review and sign","Content Partner · Test mode");
+  showJoin(details?"Shoot details":"Review and sign","Content Partner"+(s.test?" · Test mode":""));
   const form=$("partnerForm"), submit=$("partnerSubmit");
   form.reset();
   form.hidden=false;
@@ -1548,7 +1547,7 @@ function presentPartner(id,s) {
     step.append(el("i"),document.createTextNode(title));
     steps.append(step);
   });
-  for(const [name,visible] of [["partnerDetails",details],["partnerSign",sign],["payChoice",sign||legacy]]){
+  for(const [name,visible] of [["partnerDetails",details],["partnerSign",sign],["payChoice",sign]]){
     $(name).disabled=$(name).hidden=!visible;
   }
   for(const field of ["shoot_address","treatments","services_to_film"])form.elements[field].value=s.details?.[field]||"";
@@ -1563,10 +1562,9 @@ function presentPartner(id,s) {
     $("partnerIdentity").textContent=[s.clinic,s.email,s.details.shoot_address].join(" · ");
     renderMd($("partnerTerms"),stripTitle(s.terms));
   }
-  if(legacy)$("joinTitle").textContent="Resume signed agreement";
   $("editPartner").hidden=!sign;
   $("editPartner").onclick=()=>presentPartner(id,{...s,stage:"details"});
-  submit.textContent=details?"Review agreement":legacy?"Continue to Stripe":"Sign & continue to Stripe";
+  submit.textContent=details?"Review agreement":"Sign & continue to Stripe";
   let saving=false;
   const ready=()=>{submit.disabled=saving || sign &&
     !($("partnerName").value.trim().length>=2 && $("partnerAgree").checked && form.elements.choice.value);};
@@ -1586,7 +1584,6 @@ function presentPartner(id,s) {
       }
       const choice=form.elements.choice.value;
       if(!choice)throw new Error("Choose a payment plan.");
-      if(legacy)return partnerCheckout(id,choice);
       const signed=await call({action:"partner_sign",id,typed_name:$("partnerName").value,
         agree:$("partnerAgree").checked,version:s.version,revision:s.details.revision,choice});
       if(signed.stage!=="payment" || signed.choice!==choice)return presentPartner(id,signed);
@@ -1594,9 +1591,13 @@ function presentPartner(id,s) {
     }catch(e){$("joinErr").textContent=e.message;saving=false;$("editPartner").disabled=false;ready();}
   };
 }
+const partnerDone = choice => choice === "monthly"
+  ? "Your first $1,500 payment is in. Two more follow, one a month, then billing stops."
+  : "Your $4,500 payment is in. No other charges follow.";
 async function partnerCheckout(id, choice, entry = "resume") {
+  let waits = 0;
   const term = choice === "monthly" ? "$1,500 / month × 3 months" : choice === "upfront" ? "$4,500 upfront" : "Registration saved";
-  const summary = term + " · Test mode only";
+  const summary = term;
   showJoin("Content Partner", summary);
   const pay = $("joinPay"), home = $("joinHome");
   const offerRetry = () => {
@@ -1608,7 +1609,7 @@ async function partnerCheckout(id, choice, entry = "resume") {
     pay.disabled = true;
     pay.hidden = home.hidden = true;
     $("joinErr").textContent = "";
-    $("joinSub").textContent = checkOnly ? "Checking your test payment…" : "Opening Stripe test checkout…";
+    $("joinSub").textContent = checkOnly ? "Checking your payment…" : "Opening Stripe…";
     try {
       const r = await call({action:"partner_checkout", id, choice});
       if (r.state === "open") {
@@ -1617,10 +1618,16 @@ async function partnerCheckout(id, choice, entry = "resume") {
         location.replace(r.url);
         return;
       }
-      if (!["scheduled", "paid"].includes(r.state)) throw new Error("Unable to verify checkout.");
+      if (r.state === "processing") {
+        // Stripe finished; its confirmation reaches Genosis within moments. Never a second checkout.
+        if (++waits < 8) { $("joinSub").textContent = "Confirming your payment…"; await new Promise(x => setTimeout(x, 2000)); return proceed(true); }
+        $("joinSub").textContent = "Stripe is still confirming your payment. Don’t pay again. Check back in a few minutes.";
+        home.hidden = false;
+        return;
+      }
+      if (r.state !== "active") throw new Error("Unable to verify checkout.");
       home.hidden = false;
-      $("joinSub").textContent = r.state === "scheduled" ?
-        "Test schedule set for three monthly payments of $1,500. It ends automatically." : "Test payment of $4,500 received.";
+      $("joinSub").textContent = partnerDone(choice);
     } catch (e) {
       if (e.stale) return;
       offerRetry();
