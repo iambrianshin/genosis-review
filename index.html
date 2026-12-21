@@ -684,11 +684,86 @@
   #packageGuide [hidden] { display:none!important }
   @media(prefers-color-scheme:dark){ #packageGuide[open]{ --pg-card:#292c26; --pg-fg:#f5f3ec; --pg-sub:#c2c5bb; --pg-tray:#272a24; --line:#484a44; background:#0b0d0a; padding:0 12px 15px; border-radius:20px } #packageGuide .cycle [aria-pressed=true] {background:#62685d} #packageGuide i {background:#494e44} }
   @media(prefers-reduced-motion:reduce){ #packageGuide .offers button {transition:none} }
+  #vJoin .auth { padding-top:calc(4vh + var(--safeT));max-width:440px;color:#111 }
+  #joinTitle:focus { outline:none }
+  #joinSub { white-space:pre-line;font-size:15px }
+  #vJoin input:not([type=radio],[type=checkbox]) { min-height:46px }
+  #vJoin button { border-radius:28px; min-height:52px }
+  #partnerForm fieldset { min-width:0; margin:0; padding:0; border:0 }
+  #partnerForm textarea { min-height:72px; display:block }
+  #partnerForm .card { margin-top:var(--s3) }
+  #partnerForm .doc { overflow-wrap:anywhere }
+  #partnerForm h2 { margin-bottom:var(--s2) }
+  #partnerForm .check { align-items:flex-start }
+  #partnerForm .steps { margin-top:var(--s3) }
+  #partnerForm #payChoice { margin:22px 0 0; padding:0; border:0 }
+  #payChoice legend { font-size:19px;font-weight:600;letter-spacing:-.02em }
+  #payChoice label { display:flex;align-items:center;gap:12px;padding:15px 14px;margin:10px 0;border:1px solid var(--line2);background:var(--surface);border-radius:16px;cursor:pointer }
+  #payChoice label:has(:checked) { border:2px solid #111; padding:14px 13px }
+  #payChoice input:checked { background:var(--gold);border-color:var(--gold) }
+  #payChoice input:checked::after { content:"✓"; display:block; text-align:center; line-height:19px; color:black }
+  #invCode { text-align:center }
 </style>
 </head>
 <body>
 
 <!-- Sign in: most owners come in by link or 6-digit code, so the code comes first. -->
+<main id="vJoin" hidden>
+  <div class="auth">
+    <div class="wordmark">Genosis</div>
+    <h1 class="mt3" id="joinTitle" tabindex="-1">Your registration</h1>
+    <p class="sec mt2" id="joinSub" aria-live="polite">Checking your invite…</p>
+    <form id="joinForm" hidden>
+      <div id="joinDetails">
+      <label for="joinOwner">Your name</label>
+      <input required id="joinOwner" autocomplete="name" maxlength="60">
+      <label for="joinClinic">Clinic name</label>
+      <input required id="joinClinic" autocomplete="organization" maxlength="80">
+      <label for="joinEmail">Email</label>
+      <input required id="joinEmail" type="email" autocomplete="email" autocapitalize="none" maxlength="200">
+      </div>
+      <button id="joinSubmit" class="primary block mt4" type="submit">Continue</button>
+    </form>
+    <form id="partnerForm" hidden>
+      <div class="steps" id="partnerSteps" role="list" aria-label="Your steps"></div>
+      <div class="card">
+      <fieldset id="partnerDetails" disabled hidden>
+        <label for="partnerAddress">Shoot address</label>
+        <input id="partnerAddress" required name="shoot_address" maxlength="300" autocomplete="street-address">
+        <label for="partnerTreatments">Main treatments</label>
+        <textarea id="partnerTreatments" required name="treatments" maxlength="500"></textarea>
+        <label for="partnerServices">Services you'd like filmed</label>
+        <textarea id="partnerServices" required name="services_to_film" maxlength="500"></textarea>
+      </fieldset>
+      <fieldset id="partnerSign" disabled hidden>
+        <h2>Content Partner Agreement</h2>
+        <div id="partnerSummary" class="doc"></div>
+        <details class="more" id="partnerFull">
+          <summary>Read the full agreement</summary>
+          <div class="doc" id="partnerIdentity"></div>
+          <div class="doc" id="partnerTerms"></div>
+        </details>
+        <label for="partnerName">Type your full name to sign</label>
+        <input id="partnerName" autocomplete="name" required minlength="2" maxlength="80">
+        <label class="check"><input type="checkbox" id="partnerAgree" required>I have read and agree to the Content Partner Agreement.</label>
+        <div class="small sec mt3">Typing your name and tapping the button is your electronic signature. A copy stays under Account › Agreements.</div>
+      </fieldset>
+      <fieldset id="payChoice" hidden disabled>
+        <legend>Payment plan</legend>
+        <label><input name="choice" type="radio" required value="monthly">$1,500 / month × 3 months</label>
+        <label><input name="choice" type="radio" required value="upfront">Pay $4,500 upfront</label>
+        <p class="small sec">Both options have the same 3-month commitment and cancellation terms.</p>
+      </fieldset>
+      <button class="primary block mt4" id="partnerSubmit" type="submit">Continue</button>
+      <button id="editPartner" class="quiet block mt2" type="button" hidden>Edit details</button>
+      </div>
+    </form>
+    <p class="small error mt3" id="joinErr" role="alert"></p>
+    <button id="joinPay" class="primary block mt4" hidden>Continue to test checkout</button>
+    <button id="joinHome" class="quiet block mt3" hidden>Open portal</button>
+  </div>
+</main>
+
 <main id="vSignin" hidden>
   <div class="auth">
     <div class="wordmark">Genosis</div>
@@ -977,7 +1052,7 @@
       <div class="offers" hidden>
         <button type="button" disabled><b>Scale <i>Coming soon</i></b><strong>$3,500 <small>/ month</small></strong>2 shoots · 8 reels · Everything in Growth<br><small>$2,500 setup · After 3 months on Growth</small></button>
         <button type="button" disabled><b>Growth <i>Coming soon</i></b><strong>$2,750 <small>/ month</small></strong>4 reels · Meta ads · Automated follow-up<br><small>$1,500 setup · 3-month minimum</small></button>
-        <button type="button" aria-pressed="true"><b>Content Partner <em>Recommended</em></b><strong>$1,500 <small>/ month</small></strong>1 shoot · 4 edited reels · Up to 4 hours<br><small>No setup fee · 3-month minimum</small></button>
+        <button type="button" aria-pressed="true"><b>Content Partner <em>Recommended</em></b><strong>$1,500 <small>per month</small></strong>4 edited reels · Up to 4 hours<br><small>1 shoot a month · 3 months · No setup fee</small></button>
         <p>Three months total $4,500. Save $750 compared with three Content Days. Growth and Scale exclude ad spend.</p>
       </div>
       <p class="mt3">For comparison only. Your signed terms stay the same. Ask your studio about changing plans.</p>
@@ -1123,18 +1198,14 @@
     <div class="group"><h2>Payment problems</h2><div class="list" id="stPayIssues"></div></div>
     <div class="group"><h2>Messages to clinics</h2><div class="list" id="stMessages"></div></div>
     <div class="group">
+      <div id="stPending" class="list"></div>
       <h2>New client invite</h2>
-      <div class="small sec">Plan B when the app isn't handy. Same invite as the app.</div>
-      <label for="invName">Med spa name</label><input id="invName" maxlength="80">
-      <label for="invEmail">Owner email</label><input id="invEmail" type="email" maxlength="200">
+      <p class="small sec">The owner registers on their phone. Each code expires after 7 days.</p>
       <label for="invPkg">Package</label>
-      <select id="invPkg"><option value="content_day">First Content Day — $997</option><option value="content_day_repeat">Content Day — $1,750</option><option value="brand_film">Brand Film — from $3,500</option></select>
-      <div id="invPriceRow" hidden><label for="invPrice">Brand Film price (USD)</label><input id="invPrice" inputmode="decimal" placeholder="3500">
-        <label for="invPct">Up front for the split option (%)</label><input id="invPct" inputmode="numeric" placeholder="50"></div>
-      <button class="primary mt4" id="invSend">Create invite</button>
+      <select id="invPkg"><option value="content_day">First Content Day — $997</option><option value="content_day_repeat">Content Day — $1,750</option><option value="brand_film">Brand Film — from $3,500</option><option value="content_partner" disabled>Content Partner — not open yet</option></select>
+      <button class="primary mt4" id="invSend">Next</button>
       <div id="invOut" hidden class="mt3">
-        <div class="small sec">Code (10 minutes)</div><div class="codebox" id="invCode"></div>
-        <div class="small sec">Link (one-time)</div><div class="caption" id="invLink" style="word-break:break-all"></div>
+        <div id="invCode"></div>
         <div class="row mt3"><button id="invCopy">Copy link</button><button id="invShare">Share…</button></div>
       </div>
     </div>
@@ -1291,14 +1362,14 @@ function hm(t) { if (!t) return ""; const [h, m] = t.split(":").map(Number); ret
 function money(c) { return `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
 function show(id) {
   if (id !== "vApp") dismissWeekly();
-  for (const m of ["vSignin", "vSetpw", "vApp"]) $(m).hidden = m !== id;
+  for (const m of ["vSignin", "vSetpw", "vApp", "vJoin"]) $(m).hidden = m !== id;
 }
 
 /** One answer, for the clinic that is on screen. An answer that arrives after a switch, a sign-out or another sign-in is
  *  dropped here, so no screen has to remember to check (review RD-4: a payment of clinic A was listed under B). */
 /** Studio questions about every clinic: their answers stay good when Brian switches clinic (second review R2D-4), and are
  *  dropped only when the account changes. */
-const ALL_CLINICS = new Set(["me", "studio_home", "confirm_booking", "decline_booking", "resolve_package", "resolve_revision",
+const ALL_CLINICS = new Set(["qr_create","qr_register","partner_status","partner_details","partner_sign","partner_checkout","me", "studio_home", "confirm_booking", "decline_booking", "resolve_package", "resolve_revision",
       "bookings", "close_booking", "cancel_booking_studio", "cancel_request_close", "cancel_request_record", "edit_complete", "charge_balance", "message_handled", "invite_create", "invite_refresh", "collect",
       "content_requests", "content_request_update", "content_request_book", "content_request_brief", "content_request_script"]);
 const STUDIO_WIDE = new Set([...ALL_CLINICS, "weekly_status", "weekly_retry"]);
@@ -1424,11 +1495,222 @@ function modeBar() {
 
 // ---------- auth ----------
 let DEMO_PICKED = false;
+// A QR is an invitation, never a sign-in credential. Only verified accounts can claim it.
+const qrNames = { content_day:"First Content Day", content_day_repeat:"Content Day",
+  brand_film:"Brand Film", content_partner:"Content Partner" };
+const contentDayScope = "4 edited reels · Up to 4 hours";
+const qrTerms = { content_day:"$997 · 2 edited reels · Up to 2 hours", content_day_repeat:"$1,750 per shoot\n"+contentDayScope,
+  brand_film:"From $3,500 · Final price by written proposal", content_partner:"$1,500 per month\n"+contentDayScope+"\n1 shoot a month · 3 months · No setup fee" };
+const joinStore = "genosis-join-pending";
+let joinToken = "", joinCode = "";
+function showJoin(title, message) {
+  show("vJoin");
+  $("joinTitle").textContent = title; $("joinSub").textContent = message;
+  $("joinErr").textContent = "";
+  for (const name of ["joinForm","partnerForm","joinPay","joinHome"]) $(name).hidden = true;
+}
+async function partnerJourney(id, returning = false) {
+  history.replaceState(null, "", "#partner="+id+"&resume=1");
+  showJoin("Content Partner", "Loading your registration…");
+  try {
+    const state = await call({action:"partner_status",id});
+    if (returning && state.stage==="payment" && state.choice) {
+      return partnerCheckout(id,state.choice,"return");
+    }
+    presentPartner(id,state);
+  } catch(e) { $("joinErr").textContent=e.message; $("joinHome").hidden=false; }
+}
+function presentPartner(id,s) {
+  const details=s.stage==="details", sign=s.stage==="agreement", pay=s.stage==="payment";
+  if(!details && !sign && !pay){
+    showJoin("Content Partner",s.stage==="scheduled"?"Test schedule set for three monthly payments of $1,500. It ends automatically.":"Test payment of $4,500 received.");
+    $("joinHome").hidden=false;
+    return;
+  }
+  // Returning owners resume their signed plan without signing or choosing again.
+  if(pay && s.choice) return partnerCheckout(id,s.choice,"cancelled");
+  const legacy=pay && !s.choice && s.version==="partner-test-v1";
+  showJoin(details?"Shoot details":"Review and sign","Content Partner · Test mode");
+  const form=$("partnerForm"), submit=$("partnerSubmit");
+  form.reset();
+  form.hidden=false;
+  const steps=$("partnerSteps");
+  steps.replaceChildren();
+  ["Register","Details","Sign"].forEach((title,i)=>{
+    const active=details?1:2;
+    const step=el("div",i<active?"done":i===active?"on":"");
+    step.setAttribute("role","listitem");
+    if(i===active)step.setAttribute("aria-current","step");
+    step.append(el("i"),document.createTextNode(title));
+    steps.append(step);
+  });
+  for(const [name,visible] of [["partnerDetails",details],["partnerSign",sign],["payChoice",sign||legacy]]){
+    $(name).disabled=$(name).hidden=!visible;
+  }
+  for(const field of ["shoot_address","treatments","services_to_film"])form.elements[field].value=s.details?.[field]||"";
+  $("partnerFull").open=false;
+  if(sign){
+    renderMd($("partnerSummary"),`## Key terms at a glance
+- One shoot each month for three months. Up to four hours and four edited reels per shoot.
+- $4,500 total. No setup fee or automatic renewal.
+- First edits in five business days. One revision per reel.
+- Full refund before the first date is confirmed. After confirmation, early termination is limited to the grounds in section 8.
+- Late cancellations may incur documented losses up to $750 per shoot.`);
+    $("partnerIdentity").textContent=[s.clinic,s.email,s.details.shoot_address].join(" · ");
+    renderMd($("partnerTerms"),stripTitle(s.terms));
+  }
+  if(legacy)$("joinTitle").textContent="Resume signed agreement";
+  $("editPartner").hidden=!sign;
+  $("editPartner").onclick=()=>presentPartner(id,{...s,stage:"details"});
+  submit.textContent=details?"Review agreement":legacy?"Continue to Stripe":"Sign & continue to Stripe";
+  let saving=false;
+  const ready=()=>{submit.disabled=saving || sign &&
+    !($("partnerName").value.trim().length>=2 && $("partnerAgree").checked && form.elements.choice.value);};
+  form.oninput=form.onchange=ready;
+  $("editPartner").disabled=false;
+  ready();
+  window.scrollTo(0,0);
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(submit.disabled || form.hidden)return;
+    saving=true;
+    submit.disabled=$("editPartner").disabled=true;
+    $("joinErr").textContent="";
+    try{
+      if(details){
+        return presentPartner(id,await call({action:"partner_details",id,...Object.fromEntries(new FormData(form))}));
+      }
+      const choice=form.elements.choice.value;
+      if(!choice)throw new Error("Choose a payment plan.");
+      if(legacy)return partnerCheckout(id,choice);
+      const signed=await call({action:"partner_sign",id,typed_name:$("partnerName").value,
+        agree:$("partnerAgree").checked,version:s.version,revision:s.details.revision,choice});
+      if(signed.stage!=="payment" || signed.choice!==choice)return presentPartner(id,signed);
+      return partnerCheckout(id,signed.choice);
+    }catch(e){$("joinErr").textContent=e.message;saving=false;$("editPartner").disabled=false;ready();}
+  };
+}
+async function partnerCheckout(id, choice, entry = "resume") {
+  const term = choice === "monthly" ? "$1,500 / month × 3 months" : choice === "upfront" ? "$4,500 upfront" : "Registration saved";
+  const summary = term + " · Test mode only";
+  showJoin("Content Partner", summary);
+  const pay = $("joinPay"), home = $("joinHome");
+  const offerRetry = () => {
+    $("joinSub").textContent = summary;
+    pay.hidden = home.hidden = false;
+    pay.disabled = false;
+  };
+  async function proceed(checkOnly) {
+    pay.disabled = true;
+    pay.hidden = home.hidden = true;
+    $("joinErr").textContent = "";
+    $("joinSub").textContent = checkOnly ? "Checking your test payment…" : "Opening Stripe test checkout…";
+    try {
+      const r = await call({action:"partner_checkout", id, choice});
+      if (r.state === "open") {
+        if (checkOnly) return offerRetry();
+        if (new URL(r.url).origin !== "https://checkout.stripe.com") throw new Error("Checkout unavailable.");
+        location.replace(r.url);
+        return;
+      }
+      if (!["scheduled", "paid"].includes(r.state)) throw new Error("Unable to verify checkout.");
+      home.hidden = false;
+      $("joinSub").textContent = r.state === "scheduled" ?
+        "Test schedule set for three monthly payments of $1,500. It ends automatically." : "Test payment of $4,500 received.";
+    } catch (e) {
+      if (e.stale) return;
+      offerRetry();
+      $("joinErr").textContent = e.message;
+    }
+  }
+  pay.onclick = () => proceed(false);
+  if (entry === "cancelled") return offerRetry();
+  await proceed(entry === "return");
+}
+$("joinHome").onclick = () => { history.replaceState(null, "", location.pathname); start(); };
+async function registerOwner(data) {
+  const result = await call({action:"qr_register", ...data});
+  localStorage.removeItem(joinStore);
+  clinicId = result.client_id;
+  localStorage.setItem("genosis_portal_clinic", clinicId);
+  history.replaceState(null, "", location.pathname);
+  if (result.package_code === "content_partner") {
+    return partnerJourney(result.id);
+  }
+  if (result.package_code === "brand_film") {
+    showJoin("Brand Film", "You’re registered. Your studio will confirm the scope and price in writing before payment.");
+    $("joinHome").hidden = false;
+    return;
+  }
+  await start();
+}
+$("joinForm").onsubmit = async e => {
+  e.preventDefault();
+  if ($("joinSubmit").disabled || $("joinForm").hidden) return;
+  if (!$("joinOwner").value.trim() || !$("joinClinic").value.trim()) {
+    $("joinErr").textContent = "Enter your name and clinic name.";
+    return;
+  }
+  const email = $("joinEmail").value.trim().toLowerCase();
+  const data = {token:joinToken,email,owner_name:$("joinOwner").value.trim(),clinic_name:$("joinClinic").value.trim()};
+  $("joinSubmit").disabled = true; $("joinErr").textContent = "";
+  try {
+    const {data:{session}} = await sb.auth.getSession();
+    if (session?.user?.email?.toLowerCase() === email && session.user.email_confirmed_at) return await registerOwner(data);
+    // Public sign-up is off: the server mails the one-time link, only while this QR is open. The details stay in this
+    // browser, so the link alone (opened anywhere else) registers nothing.
+    const r = await fetch(FUNCTION_URL,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({action:"qr_verify",token:joinToken,email})});
+    const answer = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(answer.error || "Couldn’t send the email. Try again.");
+    const pending = JSON.stringify({data, until:Date.now()+15*60*1000});
+    localStorage.setItem(joinStore, pending);
+    setTimeout(() => { if(localStorage.getItem(joinStore)===pending) localStorage.removeItem(joinStore); },15*60*1000);
+    showJoin("Check your email", "Open the verification link on this phone in the same browser to finish registering.");
+  } catch(e) { $("joinErr").textContent = e.message; }
+  finally { $("joinSubmit").disabled = false; }
+};
+async function joinRoute(hash) {
+  const token = hash.get("join"), partner = hash.get("partner");
+  const verify = hash.get("verify");
+  try {
+    const saved = JSON.parse(localStorage.getItem(joinStore) || "null");
+    if (saved && saved.until < Date.now()) localStorage.removeItem(joinStore);
+  } catch { localStorage.removeItem(joinStore); }
+  if (!token && !partner && !verify) return false;
+  showJoin("Your registration","Checking your details…");
+  try {
+    if (partner) {
+      await partnerJourney(partner, !hash.has("cancelled") && !hash.has("resume"));
+    } else if (verify) {
+      history.replaceState(null,"",location.pathname);   // the one-time code leaves the address bar
+      const saved = JSON.parse(localStorage.getItem(joinStore) || "null");
+      const {error} = await sb.auth.verifyOtp({token_hash:verify, type:hash.get("type")==="invite" ? "invite" : "recovery"});
+      if (error) throw new Error("That link has expired or was already used. Scan the invite again.");
+      if (!saved) throw new Error("Your email is confirmed. Scan the invite again in this browser to finish.");
+      await registerOwner(saved.data);
+    } else {
+      const response = await fetch(FUNCTION_URL,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+        body:JSON.stringify({action:"qr_preview",token})});
+      const r=await response.json();
+      if(!response.ok || !Object.hasOwn(qrNames,r.package_code)) throw new Error(r.error || "Invite unavailable.");
+      joinToken=token; joinCode=r.package_code;
+      showJoin(qrNames[joinCode],qrTerms[joinCode]);
+      $("joinForm").reset();
+      $("joinForm").hidden = false;
+      history.replaceState(null, "", location.href);
+      window.scrollTo(0,0);
+    }
+  } catch(e) { showJoin("Registration paused",e.message); }
+  return true;
+}
+
 async function boot() {
   if (!$("modeBar")) modeBar();
   // Sales demo: pick a sample clinic first (all offline), then the owner portal as that clinic's owner sees it.
   if (MODE === "demo") { if (!DEMO_PICKED) return demoPicker(); await start(); return; }
   const hash = new URLSearchParams(location.hash.slice(1));
+  if (MODE === "live" && await joinRoute(hash)) return;
   // "I want a video like this" from GENOSIS Weekly: remember which video (this browser only) and open it after sign-in.
   // Opening never saves anything: saving is a button on that screen. The id was in the #fragment, which no server sees.
   if (hash.get("want")) {
@@ -1532,7 +1814,12 @@ function dropClinic() {
   for (const b of ["bookNote", "planNote", "noteBody", "revBody", "pkgNote", "pkgVideos", "planDate", "planAlt", "wantNote"]) if ($(b)) $(b).value = "";
   $("hWeekly").hidden = true; $("hSide").hidden = true; HOME_TASK = false;
 }
-function dropAccount() { accountGen++; dropClinic(); STUDIO = ME = null; clinicId = null; HERR = null; scrollMem.clear(); }
+function dropAccount() {
+  draftQR = null;
+  $("invOut").hidden = true;
+  $("invCode").replaceChildren();
+  $("invCopy").onclick = $("invShare").onclick = null;
+  accountGen++; dropClinic(); STUDIO = ME = null; clinicId = null; HERR = null; scrollMem.clear(); }
 /** An answer for a clinic that isn't the one on screen any more (switched, or signed out, while it was on its way). */
 const oldClinic = (gen) => gen !== clinicGen;
 
@@ -1625,6 +1912,7 @@ function go(path, { replace = false } = {}) {
 }
 let lastHash = location.hash;
 window.addEventListener("popstate", () => {
+  if (!$("vJoin").hidden) return;
   if (DLG.ignorePop) { DLG.ignorePop = false; return; }   // the details closing took back their own history step
   // Back while the Weekly details are open: close them and stay on the page under them.
   if ($("wkDlg").open) { DLG.pushed = false; $("wkDlg").close(); if (location.hash === lastHash) return; }
@@ -2997,6 +3285,12 @@ function renderAccount() {
   $("accName").textContent = H.clinic.name;
   $("accSub").textContent = [H.clinic.city, ME && ME.email].filter(Boolean).join(" · ");
   const list = $("accList"); list.replaceChildren();
+  for(const plan of ME?.partner_plans || []) {
+    if(plan.client_id!==H.clinic.id)continue;
+    const b=el("button","item","Content Partner · View plan");
+    b.onclick=()=>partnerJourney(plan.id);
+    list.append(b);
+  }
   const p = H.package;
   const rows = [["billing", "Billing", "Payments, receipts and invoices"], ["agreements", "Agreements", "What you signed"], ["settings", "Settings", "Clinic details and password"]];
   if (p.included != null) rows.unshift(["plan", "Plan", `${p.name || "Monthly plan"} · ${plural(p.included, "video")} a month`]);
@@ -3093,10 +3387,11 @@ async function loadAgreements() {
     if (!r.signatures.length) list.append(el("div", "empty", "Nothing signed yet."));
     for (const sg of r.signatures) {
       const it = el("button", "item"); it.type = "button";
-      const left = el("div", "grow"); left.append(el("div", "", (String(sg.body_snapshot || "").match(/^# (.+)$/m) || [])[1] || "Agreement"),
-        el("div", "small sec", [`Signed ${short(dayOf(sg.signed_at))}`, edition(sg.template_version)].filter(Boolean).join(" · ")));
+      const plan=sg.choice==="monthly"?"$1,500 / month × 3 months":sg.choice==="upfront"?"$4,500 upfront":"";
+      const left = el("div", "grow"); left.append(el("div", "", sg.partner?"Content Partner Agreement":(String(sg.body_snapshot || "").match(/^# (.+)$/m) || [])[1] || "Agreement"),
+        el("div", "small sec", [`Signed ${short(dayOf(sg.signed_at))}`, plan || edition(sg.template_version)].filter(Boolean).join(" · ")));
       it.append(left, chev());
-      it.onclick = () => { $("agrView").hidden = false; $("agrMeta").textContent = [`Signed by ${sg.typed_name} · ${new Date(sg.signed_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}`, edition(sg.template_version)].filter(Boolean).join(" · "); renderMd($("agrDoc"), sg.body_snapshot); $("agrView").scrollIntoView({ block: "start" }); };
+      it.onclick = () => { $("agrView").hidden = false; $("agrMeta").textContent = [`Signed by ${sg.typed_name} · ${new Date(sg.signed_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}`, sg.clinic, plan, edition(sg.template_version)].filter(Boolean).join(" · "); renderMd($("agrDoc"), sg.body_snapshot); $("agrView").scrollIntoView({ block: "start" }); };
       list.append(it);
     }
   } catch (e) { if (!e.stale) list.replaceChildren(el("div", "small error", e.message)); }
@@ -4592,6 +4887,16 @@ async function renderWeeklyOps() {
 
 function renderStudio() {
   const S = STUDIO, name = (id) => S.clients.find((c) => c.id === id)?.name || "Clinic";
+  const pending=$("stPending");
+  pending.replaceChildren();
+  partnerOption();
+  if(S.pending_invites_error) pending.append(el("p","small error","Couldn’t load pending invites."));
+  for(const r of S.pending_invites || []) {
+    const time=new Date(r.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+    const item=el("div","item","Pending · "+time+" · "+qrNames[r.package_code]);
+    const remaining=Date.parse(r.expires_at)-Date.now();
+    if(remaining>0){pending.append(item);setTimeout(()=>item.remove(),remaining);}
+  }
   renderWeeklyOps();
   const add = (box, items, empty, draw) => { box.replaceChildren(); if (!items.length) box.append(el("div", "empty", empty)); for (const x of items) box.append(draw(x)); };
   const act = async (body, msg) => { try { STUDIO = await call(body); renderStudio(); toast(msg); refreshHome(); } catch (e) { toast(e.message); } };
@@ -4865,41 +5170,41 @@ async function loadStudioBookings() {
     }
   } catch (e) { if (e.stale) return; box.replaceChildren(el("div", "small error", e.message)); }
 }
-$("invPkg").onchange = () => { $("invPriceRow").hidden = $("invPkg").value !== "brand_film"; };
-let invKey = { for: "", key: "" };
+let draftQR;
+$("invPkg").onchange = () => { draftQR = null; $("invOut").hidden = true; };
+/** Content Partner is compare-only until its payments exist: the server says when it opens. */
+function partnerOption() {
+  const o = $("invPkg").querySelector('[value="content_partner"]'), open = !!(STUDIO && STUDIO.partner_open);
+  o.disabled = !open; o.textContent = "Content Partner — " + (open ? "$1,500 per month" : "not open yet");
+  if (!open && o.selected) { $("invPkg").value = "content_day"; draftQR = null; }
+}
 $("invSend").onclick = async () => {
-  const body = { action: "invite_create", clinic_name: $("invName").value.trim(), email: $("invEmail").value.trim(), package_code: $("invPkg").value };
-  if (body.package_code === "brand_film") {
-    body.price_cents = Math.round(Number($("invPrice").value || 0) * 100);
-    if ($("invPct").value.trim()) body.deposit_pct = Number($("invPct").value.trim());
-  }
-  // The same details sent again (the answer got lost) carry the same key: one clinic, one booking.
-  const same = JSON.stringify(body);
-  if (invKey.for !== same) invKey = { for: same, key: `web-${crypto.randomUUID()}` };
-  body.request_key = invKey.key;
-  $("invSend").disabled = true;
+  const generation = accountGen;
+  $("invSend").disabled = $("invPkg").disabled = true;
+  $("invOut").hidden = true;
   try {
-    let r = await call(body);
-    if (r.needs_confirm) {
-      // Nothing was made yet: that email already signs in to another clinic.
-      if (!(await ask({ title: "This email already has a clinic", body: `${body.email} signs in to ${r.existing_clinics.join(", ")}. Add ${body.clinic_name} to the same account? They will see both clinics.`,
-        ok: "Same owner, add it", cancel: "Check the email" }))) return;
-      r = await call({ ...body, confirm_existing: true });
-    }
-    invKey = { for: "", key: "" };
-    $("invOut").hidden = false;
-    // An account with another clinic gets its link by email only: there is no code or link to show.
-    $("invCode").textContent = r.code ? `${r.code.slice(0, 3)} ${r.code.slice(3)}` : "";
-    $("invLink").textContent = r.link || (r.mail === "not_queued" ? "The email couldn't be queued. Open the booking's portal sheet in the app and send it again."
-      : "Sent to their email only: this account already has another clinic, so there is no code or link to show.");
-    for (const x of ["invCopy", "invShare"]) $(x).hidden = !r.link;
-    $("invCopy").onclick = async () => { try { await navigator.clipboard.writeText(r.link); toast("Link copied"); } catch (_) { toast("Select the link and copy it"); } };
-    $("invShare").onclick = () => navigator.share ? navigator.share({ url: r.link }).catch(() => {}) : toast("Copy the link instead");
-    STUDIO = await call({ action: "studio_home" }); renderStudio();
-  } catch (e) { toast(e.message); } finally { $("invSend").disabled = false; }
+    if (!window.qrcode) await new Promise((resolve,reject) => {
+      const script=document.createElement("script"); script.src="qrcode.js";
+      script.onload=resolve; script.onerror=()=>reject(new Error("Couldn’t load the QR generator."));
+      document.head.append(script);
+    });
+    if(generation !== accountGen) return;
+    draftQR ||= btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
+    const token=draftQR;
+    const r=await call({action:"qr_create",package_code:$("invPkg").value,token});
+    const link=new URL(location.pathname,location.origin);
+    link.hash="join="+token;
+    const qr=window.qrcode(0,"M"); qr.addData(link.href); qr.make();
+    const img=new Image(); img.alt="Scan to register for "+qrNames[r.package_code]; img.width=230;
+    img.src=qr.createDataURL(6,24); $("invCode").replaceChildren(img);
+    $("invCopy").onclick = async () => { try { await navigator.clipboard.writeText(link.href); toast("Link copied"); } catch { toast("Scan the QR code instead."); } };
+    $("invShare").onclick = () => navigator.share ? navigator.share({url:link.href}).catch(()=>{}) : toast("Use Copy link.");
+    $("invOut").hidden = false; draftQR=null;
+    STUDIO=await call({action:"studio_home"}); renderStudio();
+  } catch(e) { toast(e.message); }
+  finally { $("invSend").disabled = $("invPkg").disabled = false; }
 };
-
-window.addEventListener("hashchange", () => { if (/(^|[#&])(invite|reset)=/.test(location.hash)) location.reload(); });
+window.addEventListener("hashchange", () => { if (/(^|[#&])(invite|reset|join|verify)=/.test(location.hash)) location.reload(); });
 // Another tab signed in as someone else: this tab starts over as that person instead of mixing the two.
 let uid = null;
 sb.auth.onAuthStateChange((event, session) => {
