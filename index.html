@@ -341,6 +341,14 @@
   @media (max-width: 359px) { .cal { margin:0 calc(4px - var(--pad)); } .cal .grid { gap:2px; } .cal .d { aspect-ratio:auto; height:44px; min-width:0; } }
   .cal .d.mine { background:var(--accentSoft); border-color:var(--accentSoft); color:var(--accentInk); opacity:1; }
   .cal .d.asked { border:2px solid var(--accent); opacity:1; }
+  .bshoot { display:flex; gap:var(--s3); align-items:flex-start; padding:14px 0; border-top:1px solid var(--line); }
+  .bshoot:first-child { border-top:0; }
+  .bshoot .n { flex:none; width:28px; height:28px; border-radius:99px; background:var(--accentSoft); color:var(--accentInk); font-size:14px; line-height:28px; font-weight:600; text-align:center; }
+  .bshoot .chip { flex:none; }
+  #hBundle .card > button { margin-top:var(--s4); } .hero > .bpay { margin-top:var(--s5); }
+  .bsum { display:grid; gap:var(--s2); margin:var(--s4) 0 0; padding:0; list-style:none; }
+  .bsum li { display:flex; justify-content:space-between; gap:var(--s4); }
+  .bsum b { font-variant-numeric:tabular-nums; text-align:right; }
   .cal .d.pick1 { background:var(--accent); border-color:var(--accent); color:#fff; }
   .cal .d.pick2 { background:var(--surface); border:2px dashed var(--accent); color:var(--accent); }
   .legend { display:flex; gap:var(--s4); flex-wrap:wrap; font-size:13px; color:var(--sec); margin:var(--s3) 0 0; }
@@ -639,7 +647,7 @@
   .hside .hbal { padding:14px 0; scroll-margin-top:calc(var(--hdr) + var(--safeT) + var(--modeH, 0px)); }
   .hside .hbal h2 { font-family:var(--sans); font-size:17px; line-height:22px; font-weight:600; letter-spacing:-.015em; margin:0; }
   .hside .hbal .sec { font-size:15px; line-height:20px; }
-  .hside .nextline .lbl { display:block; font-size:15px; line-height:20px; color:var(--sec); }
+  .nextline .lbl { display:block; font-size:15px; line-height:20px; color:var(--sec); }
   .hside .nextline .new { margin-left:6px; }
   #hWeekly .wk-head-row { display:flex; align-items:center; justify-content:space-between; gap:var(--s3); }
   #hWeekly .wk-head-row h2 { margin:0; }
@@ -880,6 +888,7 @@
           <div class="steps" id="jSteps" role="list" aria-label="Your steps"></div>
           <div id="jCard"></div>
         </div>
+        <div class="group" id="hBundle" hidden></div>
       </div>
       <aside class="group hside" id="hSide" hidden aria-label="At a glance">
         <div id="hNext"></div>
@@ -1034,6 +1043,12 @@
       <summary id="policyTitle">Booking policy</summary>
       <div class="doc" id="policyDoc"></div>
     </details>
+  </section>
+
+  <!-- 3-Shoot Bundle (focused): the offer to read and sign, then its three shoots -->
+  <section class="view" id="tBundle" hidden>
+    <div class="backbar"><button type="button" id="bunBack"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</button></div>
+    <div id="bunBody"><div class="skel" style="height:220px"></div></div>
   </section>
 
   <!-- Choose dates (focused) -->
@@ -1231,6 +1246,9 @@
     <div class="group" id="stWeekly"><h2>Weekly operations</h2><div class="small sec">This week's research, publication and what clinics did with it. Only Genosis sees this.</div><div id="stWeeklyBody" class="mt3"><div class="skel" style="height:120px"></div></div></div>
     <div class="group"><h2>Content Day requests</h2><div class="small sec">From their saved ideas. A request is not a booking until you book it.</div><div class="list" id="stContent"></div></div>
     <div class="group"><h2>Shoot days</h2><div class="list" id="stShoots"></div></div>
+    <div class="group"><h2>3-Shoot Bundles</h2><div class="small sec" id="stBundleNote"></div>
+      <div id="stBundleOffer" hidden><label for="bunClinic">Clinic</label><select id="bunClinic"></select><button class="mt3" id="bunOffer" type="button">Offer the bundle</button></div>
+      <div class="list" id="stBundles"></div></div>
     <div class="group"><h2>Change requests</h2><div class="list" id="stRevs"></div></div>
     <div class="group"><h2>Package</h2><div class="list" id="stPkgs"></div></div>
     <div class="group"><h2>Payments</h2><div class="small sec" id="stEmailNote"></div><div class="list" id="stBookings"></div></div>
@@ -1448,12 +1466,13 @@ function show(id) {
  *  dropped only when the account changes. */
 const ALL_CLINICS = new Set(["qr_create","qr_register","partner_status","partner_details","partner_sign","partner_checkout","me", "studio_home", "confirm_booking", "decline_booking", "resolve_package", "resolve_revision",
       "bookings", "close_booking", "cancel_booking_studio", "cancel_request_close", "cancel_request_record", "edit_complete", "charge_balance", "message_handled", "invite_create", "invite_refresh", "collect",
+      "bundles", "bundle_offer", "bundle_withdraw", "bundle_stop_record", "bundle_resume", "bundle_extend", "bundle_settle", "bundle_refund_sent",
       "content_requests", "content_request_update", "content_request_book", "content_request_brief", "content_request_script"]);
 const STUDIO_WIDE = new Set([...ALL_CLINICS, "weekly_status", "weekly_retry"]);
 // Home is never shown older than what the owner has done. A change (cancel, send, approve, sign...) in flight or finished while
 // Home was being read makes that answer unsafe: it is read again once the change is through, so the caller still gets one. An
 // answer overtaken by a newer one is dropped. (Review B, 2026-12-18: a slow read put "Nothing due today" back over a cancellation.)
-const NOT_HOME = new Set([...VIEW_ACTIONS, "agreements", "download", "download_all", "reference_event", "idea_save", "idea_remove", "idea_note", "weekly_status", "studio_home", "bookings", "content_requests"]);
+const NOT_HOME = new Set([...VIEW_ACTIONS, "agreements", "download", "download_all", "reference_event", "idea_save", "idea_remove", "idea_note", "weekly_status", "studio_home", "bookings", "bundles", "content_requests"]);
 let homeAsked = 0, homeTaken = 0, CHANGES = { n: 0, busy: new Set() };   // a new set per clinic (dropClinic)
 const settled = (c) => Promise.race([Promise.allSettled([...c.busy]), new Promise((r) => setTimeout(r, 8000))]);
 async function call(body) {
@@ -1479,7 +1498,10 @@ async function callHome(body) {
 const takeJourney = (j) => { if (H) H.journey = j; };
 /** The same for a date request: the answer carries the booking's requests, which Home and Shoots read from H.shoots. */
 const takeRequests = (j) => {
-  takeJourney(j); if (!H || !j.requests) return;
+  takeJourney(j); addRequests(j);
+};
+const addRequests = (j) => {
+  if (!H || !j.requests) return;
   const ids = new Set(j.requests.map((r) => r.id)); H.shoots.requests = [...j.requests, ...H.shoots.requests.filter((r) => !ids.has(r.id))];
 };
 async function callNow(body) {
@@ -1991,25 +2013,25 @@ window.addEventListener("popstate", () => {
   if ($("wkDlg").open) { DLG.pushed = false; $("wkDlg").close(); if (location.hash === lastHash) return; }
   applyRoute(true);
 });
-const NAV_OF = { home: "home", videos: "videos", shoots: "shoots", account: "account", studio: "", video: "videos", ideas: "ideas" };
+const NAV_OF = { home: "home", videos: "videos", shoots: "shoots", account: "account", studio: "", bundle: "home", video: "videos", ideas: "ideas" };
 function applyRoute(restore) {
   weeklyVisit++;
   route = parseRoute(); lastHash = location.hash;
   let { view, arg } = route;
   if (view === "studio" && !isStudio()) view = "home";
   let sec = { home: "tHome", videos: arg ? "tVideo" : "tVideos", shoots: arg === "pick" ? "tPick" : arg === "request" ? "tReq" : "tShoots",
-    account: arg ? "tAccSub" : "tAccount", studio: "tStudio",
+    account: arg ? "tAccSub" : "tAccount", studio: "tStudio", bundle: "tBundle",
     ideas: arg === "plan" ? "tPlan" : arg === "want" ? "tWant" : arg && arg.startsWith("w-") ? "tWeekly" : "tIdeas" }[view] || "tHome";
   // Left the one-date change without "Review dates" (Close, the browser's Back): the request is as it was.
   if (pickBefore && sec === "tReq") { [pick1, pick2] = pickBefore; pickEdit = pickBefore = null; }
   // No dates for a booking that is being cancelled, by whatever way in: a link, Back, another tab, a page left open.
-  if (["tPick", "tReq"].includes(sec) && cancelOpen()) {
+  if (["tPick", "tReq"].includes(sec) && cancelOpen(pickingFor())) {
     dropPicks(); sec = "tShoots"; route = { view: "shoots", arg: null };
     history.replaceState(history.state, "", `${location.pathname}${location.search}#/shoots`); lastHash = location.hash;
   }
   if (sec === "tReq" && !pick1) { sec = "tPick"; history.replaceState(null, "", `${location.pathname}#/shoots/pick`); route = { view: "shoots", arg: "pick" }; }
   for (const s of document.querySelectorAll("section.view")) s.hidden = s.id !== sec;
-  const focus = ["tVideo", "tPick", "tReq", "tPlan", "tWant"].includes(sec);
+  const focus = ["tVideo", "tPick", "tReq", "tPlan", "tWant", "tBundle"].includes(sec);
   document.body.classList.toggle("focus", focus);
   const navKey = NAV_OF[view] ?? "home";
   for (const b of document.querySelectorAll("nav.tabs button")) {
@@ -2023,7 +2045,8 @@ function applyRoute(restore) {
   if (sec === "tPick" || sec === "tReq") renderPicker();
   $("pickBar").hidden = sec !== "tPick";
   document.body.classList.toggle("picking", sec === "tPick");
-  if (["tHome", "tShoots", "tPick", "tReq"].includes(sec)) freshenHome();
+  if (sec === "tBundle") renderBundle();
+  if (["tHome", "tShoots", "tPick", "tReq", "tBundle"].includes(sec)) freshenHome();
   if (sec === "tReq") renderRequestReview();
   if (sec === "tIdeas") loadIdeas();
   if (sec === "tWeekly") openWeekly(arg.slice(2));
@@ -2053,6 +2076,7 @@ function renderAll() {
   // next renewal minutes later (found 2026-12-18: the button was missing on every reload of a locked video).
   if (V && !$("tVideo").hidden) drawVideoLock();
   const J = journeyOf();
+  if (route.view === "bundle") renderBundle();
   if (J && cancelOpen(J) && onDateScreen()) applyRoute(false);   // asked to cancel (here or in another tab) with the dates still open
   // The two places that say "asked to cancel" disagree: the careful one is shown, and Home is asked once more.
   const mixed = !!J?.money && !!J.money.cancel_asked !== (J.cancel_request?.status === "open");
@@ -2099,12 +2123,20 @@ const PRE_PAY = ["invited", "onboarding", "agreement", "payment"];
 function cancelOpen(J = journeyOf()) { return !!J && (!!J.money?.cancel_asked || J.cancel_request?.status === "open"); }
 /** A date request or shoot day of a booking being cancelled. The page is about the newest booking (the journey); an older one's
  *  cancellation comes as its id in cancel_open (review A2). Any other booking of the clinic goes on as usual. */
+/** The clinic's 3-Shoot Bundle (its offer, or its three shoots), and whether a booking is one of those shoots. */
+const bundleOf = (J = null) => (J || H?.journey)?.bundle || null;   // also when no booking stands any more
+const inBundle = (bookingId, J = journeyOf()) => !!bookingId && !!bundleOf(J)?.shoots.some((s) => s.booking_id === bookingId);
 const heldByCancel = (r, J = journeyOf()) => !!(r && r.booking_id) &&
   (J && r.booking_id === J.booking.id ? cancelOpen(J) : (H?.cancel_open || []).includes(r.booking_id));
 /** An older booking on hold that no date on this screen stands for: one line says so (review N2). */
-const earlierHeld = (next, J = journeyOf()) => !(next && next.held && !cancelOpen(J)) && (H?.cancel_open || []).some((id) => id !== J?.booking.id);
+const earlierHeld = (next, J = journeyOf()) => !(next && next.held && !cancelOpen(J)) && (H?.cancel_open || []).some((id) => id !== J?.booking.id && !inBundle(id, J));
 const EARLIER = `Cancellation requested for your earlier booking. Genosis is reviewing it and will contact you. Questions? Email ${CONTACT}.`;
-const openRequest = (held) => (H ? H.shoots.requests.find((r) => r.status === "requested" && (r.alt_date || r.preferred_date) >= localToday() && heldByCancel(r) === held) || null : null);
+const openRequest = (held) => {
+  const open = H ? H.shoots.requests.filter((r) => r.status === "requested" && (r.alt_date || r.preferred_date) >= localToday() && heldByCancel(r) === held) : [];
+  // A bundle asks for three dates at once: the one Home is about, else the earliest of them.
+  const J = journeyOf(), mine = J && inBundle(J.booking.id) ? open.filter((r) => inBundle(r.booking_id)).sort((a, b) => a.preferred_date.localeCompare(b.preferred_date)) : [];
+  return mine.find((r) => r.booking_id === J.booking.id) || mine[0] || open[0] || null;
+};
 /** The open (unconfirmed) shoot request, if any: the page never asks for the same shoot twice. */
 function pendingRequest() { return openRequest(false); }
 function confirmedNext() {
@@ -2117,8 +2149,7 @@ function confirmedNext() {
 }
 /** Can this clinic request dates right now (and if not, why not)? */
 const PROPOSAL_TEXT = "Your studio is preparing your Brand Film proposal. You'll review, sign and pay before choosing dates.";
-function canRequest() {
-  const J = journeyOf();
+function canRequest(J = journeyOf()) {
   if (!J && H?.proposal_pending) return { ok: false, why: "proposal" };
   if (!J) return { ok: true };
   if (cancelOpen(J)) return { ok: false, why: "cancel" };
@@ -2214,6 +2245,7 @@ function renderHome() {
   }
   renderJourney();
   if (h.cancelled && !J) hero.append(el("div", "banner", `Your booking was cancelled on ${fmtDay(h.cancelled.day)}. Questions? Email ${CONTACT}.`));
+  const bundle = bundleOf(J), ours = !!bundle && !!J && inBundle(J.booking.id);   // ours: the page is about one of the bundle's shoots
   const setup = !!(J && PRE_PAY.includes(J.booking.stage));
 
   const reviewFirst = (tag) => {
@@ -2236,7 +2268,14 @@ function renderHome() {
     }
   };
 
-  if (cancelOpen(J)) {
+  if (bundle?.status === "stopping") {
+    hero.append(heroText(bundle.stopping.channel === "genosis" ? "Your bundle is ending" : "You asked to stop your bundle", stopNote(bundle)));
+    if (review.length) reviewFirst("h2");
+    if (next) sideNext = nextLine(next);
+  } else if (ours && setup) {
+    hero.append(heroText("Pay for your first shoot", J.money.next));
+    drawBundlePay(hero, bundle);
+  } else if (cancelOpen(J)) {
     // Asked to cancel and not handled yet: that comes first, whatever step the booking was on. Finished videos keep their review.
     hero.append(heroText("Cancellation requested", cancelNote(J)));
     if (review.length) reviewFirst("h2");
@@ -2293,12 +2332,14 @@ function renderHome() {
   $("hLatestAll").onclick = () => go("videos");
 
   // Balance (Content Day, Brand Film): amount, when and how to pay stay exactly as the server says, now in the summary.
-  const pay = $("hPay"), wasOpen = !!($("payMore") && $("payMore").open); pay.replaceChildren(); if (J && !setup) drawBalance(pay, J);
+  const pay = $("hPay"), wasOpen = !!($("payMore") && $("payMore").open); pay.replaceChildren();
+  if (bundle?.pay_now && !(ours && setup)) drawBundlePay(pay, bundle); else if (J && !setup && !ours) drawBalance(pay, J);
   if (wasOpen && $("payMore")) $("payMore").open = true; pay.hidden = !pay.childElementCount;
   // V4: something to do, a shoot on the calendar or requested, or money owed? Then that leads, with the schedule and money
   // beside it (desktop) or right under it (phone) and a one-tap way to Weekly. Nothing of the kind: GENOSIS Weekly moves up.
   const B = J && J.balance;
-  HOME_TASK = setup || cancelOpen(J) || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0);
+  HOME_TASK = setup || cancelOpen(J) || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0) || !!bundle;
+  const bc = $("hBundle"); bc.replaceChildren(); if (bundle) drawBundleCard(bc, bundle); bc.hidden = !bundle;
   $("hNext").replaceChildren(...(sideNext ? [sideNext] : []), ...(earlierHeld(next, J) ? [el("div", "banner", EARLIER)] : []));
   renderHomeSide();
 
@@ -2633,7 +2674,7 @@ const cameBack = () => { const wait = 5_000 - (Date.now() - homeAt); clearTimeou
 async function freshenHome(every = 30_000) {
   const J = journeyOf(), newDay = homeDay !== localToday();
   const typing = J && PRE_PAY.includes(J.booking.stage) && J.booking.stage !== "payment";   // the payment step must hear of a cancellation
-  if (!H || !["home", "shoots", ...(route.view === "videos" && !route.arg ? ["videos"] : [])].includes(route.view) || typing || !$("sheet").hidden || $("wkDlg").open) return;
+  if (!H || !["home", "shoots", ...(route.view === "bundle" && J?.bundle?.status !== "offered" ? ["bundle"] : []), ...(route.view === "videos" && !route.arg ? ["videos"] : [])].includes(route.view) || typing || !$("sheet").hidden || $("wkDlg").open) return;
   if (newDay) renderHome();   // another day already: nothing stays folded on yesterday's word, whatever the read does
   if ((!newDay && Date.now() - homeAt < every) || (freshening && Math.abs(Date.now() - freshening) < 20_000)) return;
   const mine = freshening = Date.now(), gen = clinicGen;
@@ -3057,8 +3098,11 @@ $("posted").onclick = async () => {
 
 // ---------- shoots ----------
 const REQ_CHIP = { requested: ["Requested", "warn"], confirmed: ["Confirmed", "ok"], declined: ["Not possible", "neg"] };
-function dropPicks() { rescheduleId = null; pick1 = pick2 = pickEdit = pickBefore = null; $("bookNote").value = ""; slot = "any"; }
-function startPicking(reschedule = null) { rescheduleId = reschedule; pick1 = pick2 = pickEdit = pickBefore = null; calMonth = null; go("shoots/pick"); }
+/** The booking a date is being picked for: the one Home is about, or another shoot of the bundle (its own journey answer). */
+let pickJ = null;
+const pickingFor = () => pickJ || journeyOf(), pickedFrom = () => (pickJ ? "bundle" : "shoots");
+function dropPicks() { pickJ = null; rescheduleId = null; pick1 = pick2 = pickEdit = pickBefore = null; $("bookNote").value = ""; slot = "any"; }
+function startPicking(reschedule = null, forShoot = null) { pickJ = forShoot; rescheduleId = reschedule; pick1 = pick2 = pickEdit = pickBefore = null; calMonth = null; go("shoots/pick"); }
 function renderShoots() {
   const J = journeyOf(), today = localToday(), box = $("sSummary"); box.replaceChildren();
   const pend = pendingRequest(), next = confirmedNext(), cr = canRequest();
@@ -3094,7 +3138,7 @@ function renderShoots() {
     const acts = el("div", "row mt3");
     const ct = J && J.change_terms, held = next.held;
     if (J && J.shoot && J.shoot.date === next.date && !held && ct) { const ch = el("button", "sm", "Change date"); ch.onclick = () => startPicking(J.shoot.request_id); acts.append(ch); }
-    if (r && !held) { const c = el("button", "quiet danger sm", J && r.booking_id ? "Cancel booking" : "Cancel shoot"); c.onclick = () => cancelReq(r); acts.append(c); }
+    if (r && !held && !inBundle(r.booking_id, J)) { const c = el("button", "quiet danger sm", J && r.booking_id ? "Cancel booking" : "Cancel shoot"); c.onclick = () => cancelReq(r); acts.append(c); }
     if (acts.childElementCount) row.append(acts);
     if (ct && !held) row.append(el("div", "small sec mt2", ct.kind === "free" ? `Free date changes left: ${ct.free_left} (7 or more days before, Eastern time).`
       : ct.kind === "needs_genosis" ? "You've used your 2 free date changes. Another change needs Genosis's OK in writing."
@@ -3119,12 +3163,16 @@ function renderShoots() {
     else box.append(heroBtn("View shoot ideas", () => go("ideas")));
   }
   if (!asked) drawCancelStatus(box, J);
+  if (bundleOf(J) && bundleOf(J).status !== "offered") {
+    const b = el("button", "nextline mt3"), t = el("span", "grow"); b.type = "button";
+    t.append(el("span", "lbl", bundleOf(J).name), el("b", "", "See all three shoots")); b.append(iconTile("calendar", "blue"), t, chev()); b.onclick = () => go("bundle"); box.append(b);
+  }
   if (J && J.cancel_terms && (!next || next.held) && !asked && !PRE_PAY.includes(J.booking.stage)) {
     const c = el("button", "quiet danger sm mt3", "Cancel booking"); c.onclick = () => cancelAgreement(J); box.append(c);
   }
   // Earlier and closed requests
   const list = $("reqList"); list.replaceChildren();
-  const older = H.shoots.requests.filter((r) => r.status !== "cancelled" && r !== pend && r !== heldReq && !(r.status === "confirmed" && next && r.confirmed_date === next.date));
+  const older = H.shoots.requests.filter((r) => r.status !== "cancelled" && r !== pend && r !== heldReq && !(inBundle(r.booking_id, J) && (r.status === "requested" || r.confirmed_date >= today)) && !(r.status === "confirmed" && next && r.confirmed_date === next.date));
   $("sPast").hidden = !older.length;
   for (const r of older) {
     const it = el("div", "item"), left = el("div", "grow");
@@ -3199,6 +3247,7 @@ async function cancelAgreement(J) {
 /** What "requested" means, the same on every screen: when it came, that it is being looked at, what doesn't change by itself and
  *  whom to ask. A refund is mentioned only when money was paid, then or since (a transfer already on its way). */
 function cancelNote(J) {
+  if (inBundle(J.booking.id, J) && bundleOf(J).status === "stopping") return stopNote(bundleOf(J));
   const c = J.cancel_request?.status === "open" ? J.cancel_request : null;
   const at = c && new Date(c.received_at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   return `${at ? `Received ${at} ET. ` : ""}Genosis is reviewing your request and will contact you${c && (c.refund_max_cents > 0 || J.money?.confirmed_cents > 0) ? `, and starts any refund by ${fmtDay(c.start_refund_by, { weekday: "long", month: "short", day: "numeric" })}` : ""}. ` +
@@ -3207,7 +3256,7 @@ function cancelNote(J) {
 function drawCancelStatus(box, J) {
   const open = cancelOpen(J); if (!open && !(J && J.cancel_request)) return;
   const d = el("div", "banner");
-  d.append(el("b", "", open ? "Cancellation requested. " : "Cancellation request reviewed. "),
+  d.append(el("b", "", open && inBundle(J.booking.id, J) ? "Bundle ending. " : open ? "Cancellation requested. " : "Cancellation request reviewed. "),
     document.createTextNode(open ? cancelNote(J) : `Genosis has handled your request. Questions: ${CONTACT}.`));
   box.append(d);
 }
@@ -3215,8 +3264,9 @@ function drawCancelStatus(box, J) {
 let calMonth = null;
 function renderPicker() {
   if (!H) return;
-  const s = H.shoots, J = journeyOf(), today = localToday();
-  const cr = canRequest(), preview = !cr.ok && !rescheduleId;
+  const s = H.shoots, J = pickingFor(), today = localToday();
+  const open = J && inBundle(J.booking.id) ? J.calendar : s;   // a bundle's days run to the end of its four months
+  const cr = canRequest(J), preview = !cr.ok && !rescheduleId;
   $("pickTitle").textContent = pickEdit === "pick1" ? "Change preferred date" : pickEdit ? "Change backup date" : rescheduleId ? "Choose a new date" : "Choose dates";
   $("pickHelp").textContent = pickEdit === "pick1" ? "Tap the new date. Everything else in your request stays." : pickEdit ? "Tap the new backup, or tap the current one to remove it. Everything else stays."
     : "Tap one date. Tap another to add a backup (optional).";
@@ -3227,9 +3277,9 @@ function renderPicker() {
   const needsOk = rescheduleId && J && J.change_terms && ["needs_genosis", "contact_genosis"].includes(J.change_terms.kind);
   $("calBanner").textContent = rescheduleId ? `Your current date stays booked until Genosis confirms the new one.${lateMax ? ` With less than 7 days' notice, pick a date on or before ${fmtDay(lateMax, { month: "short", day: "numeric" })}.` : ""}${needsOk ? " This change needs Genosis's OK; Genosis will reply." : ""}`
     : "These are the open days. You can request one once your deposit is recorded. Your shoot is booked when Genosis confirms a date.";
-  const taken = new Set(s.taken), mine = new Set(s.upcoming), asked = new Set();
+  const taken = new Set(open.taken), mine = new Set(s.upcoming), asked = new Set();
   for (const r of s.requests) if (r.status === "requested") { asked.add(r.preferred_date); if (r.alt_date) asked.add(r.alt_date); }
-  const first = s.window.first, last = lateMax && lateMax < s.window.last ? lateMax : s.window.last;
+  const first = open.window.first, last = lateMax && lateMax < open.window.last ? lateMax : open.window.last;
   const firstMonth = (first > today ? first : today).slice(0, 7), lastMonth = last.slice(0, 7);
   if (!calMonth || calMonth < firstMonth || calMonth > lastMonth) calMonth = (pick1 || first).slice(0, 7);
   if (calMonth < firstMonth) calMonth = firstMonth;
@@ -3286,7 +3336,7 @@ function renderPicker() {
 }
 $("pickClose").onclick = () => {
   if (pickBefore) return history.back();   // applyRoute puts the dates back
-  pick1 = pick2 = pickEdit = null; rescheduleId = null; go("shoots", { replace: true }); };
+  const from = pickedFrom(); pick1 = pick2 = pickEdit = null; rescheduleId = pickJ = null; go(from, { replace: true }); };
 $("pickGo").onclick = () => { if (!pick1) return; if (pickBefore) { pickEdit = pickBefore = null; history.back(); } else go("shoots/request"); };
 // Changing one date starts from the review; Close there gives the review back with the dates it had.
 // It is a step of its own in the history, so a phone's back swipe does the same as Close.
@@ -3297,7 +3347,7 @@ function backToDates(edit = null) {
 $("reqBack").onclick = () => backToDates();
 function renderRequestReview() {
   if (!H || !pick1) return;
-  const J = journeyOf(), kv = $("reqKv"); kv.replaceChildren();
+  const J = pickingFor(), kv = $("reqKv"); kv.replaceChildren();
   $("reqTitle").textContent = rescheduleId ? "Review your new date" : "Review your request";
   const row = (k, vtxt, btn) => { const r = el("div", "kv"); r.append(el("div", "k", k), el("div", "", vtxt)); if (btn) r.append(btn); else r.append(el("span")); kv.append(r); };
   const addr = J && J.onboarding && J.onboarding.shoot_address;
@@ -3314,23 +3364,23 @@ function renderRequestReview() {
 $("bookSend").onclick = async () => {
   if (!pick1 || $("bookSend").disabled) return;
   $("bookSend").disabled = true; $("bookErr").textContent = "";
-  const J = journeyOf(), gen = clinicGen;
+  const J = pickingFor(), other = !!pickJ, from = pickedFrom(), gen = clinicGen;
   try {
     const body = { preferred_date: pick1, alt_date: pick2, time_slot: slot, note: $("bookNote").value.trim() };
-    if (J) takeRequests(await call(rescheduleId ? { action: "reschedule", booking_id: J.booking.id, request_id: rescheduleId, ...body }
+    if (J) (other ? addRequests : takeRequests)(await call(rescheduleId ? { action: "reschedule", booking_id: J.booking.id, request_id: rescheduleId, ...body }
       : { action: "request_shoot", booking_id: J.booking.id, ...body }));
     else H = await call({ action: "book", ...body });
     // Sent. From here nothing may offer it again, whatever the next read of Home does (late, overtaken or failed: review B round 3).
-    rescheduleId = null; pick1 = pick2 = pickEdit = pickBefore = null; $("bookNote").value = ""; slot = "any";
+    dropPicks();
     sentReq = (pendingRequest() || {}).id || null;
     renderAll();
-    if (route.view === "shoots" && ["pick", "request"].includes(route.arg)) go("shoots", { replace: true });   // gone elsewhere meanwhile: stay there
+    if (route.view === "shoots" && ["pick", "request"].includes(route.arg)) go(from, { replace: true });   // gone elsewhere meanwhile: stay there
     if (J) refreshHome();
   } catch (e) {
     // Keep the dates and the note; say what happened (a taken day sends them back to the calendar).
     if (oldClinic(gen)) return;
     $("bookErr").textContent = e.message;
-    if (J && e.status === 409) {
+    if (J && !other && e.status === 409) {
       // Refused because the booking isn't what this screen was opened with (cancellation asked in another tab or by email, another
       // booking now): show what it is, and don't leave a Send button that can only be refused again.
       try { const h = await call({ action: "home" }); if (oldClinic(gen)) return; H = h; }
@@ -3348,6 +3398,207 @@ $("bookSend").onclick = async () => {
     if (/already booked|already has that date|has passed|Pick a date/i.test(e.message)) { try { H = await call({ action: "home" }); } catch (_) {} pick2 = null; pick1 = null; toast("That day just filled up. Pick another."); go("shoots/pick", { replace: true }); }
   } finally { $("bookSend").disabled = false; }
 };
+
+// ---------- 3-Shoot Bundle (2026-12-22) ----------
+// Three Content Days signed together, $1,500 paid before each one. Every amount and date comes from the server's answer
+// (J.bundle); a clinic without an offer or a bundle never sees any of this.
+const usd = (c) => (c % 100 ? money(c) : `$${(c / 100).toLocaleString("en-US")}`);
+const etTime = (at) => `${new Date(at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
+const refundDay = (d) => fmtDay(d, { weekday: "long", month: "short", day: "numeric" });
+const shootNames = (list) => `${list.length === 1 ? "Shoot" : "Shoots"} ${list.join(" and ")}`;
+$("bunBack").onclick = () => { if (cameIn()) history.back(); else go("home", { replace: true }); };
+
+/** What stopping leads to, from the server's quote: the shoots filmed at the regular price, a late cancellation, the result. */
+function stopLines(B, q) {
+  const out = [], genosis = q.by === "genosis";
+  if (genosis) out.push("Genosis can't complete your remaining shoots. You keep the bundle price for the shoots we filmed, and any payment for a shoot we didn't film comes back.");
+  else if (q.filmed.length) {
+    out.push(`${shootNames(q.filmed)}: filmed. Each filmed shoot is priced at the regular ${usd(B.regular_price_cents)}, so you owe ${usd(B.regular_price_cents - B.price_cents)} more for ${q.filmed.length === 1 ? "it" : `each one (${usd(q.extra_cents)})`}.`);
+  }
+  if (q.unsure.length) out.push(`${shootNames(q.unsure)}: the date has passed, so it counts as filmed here. If it wasn't filmed, Genosis corrects that.`);
+  for (const s of q.shoots.filter((x) => !x.filmed && x.fee_cap_cents > 0)) {
+    out.push(`Shoot ${s.seq}: a late cancellation${s.days_before !== null && s.days_before >= 0 ? ` (${s.days_before === 0 ? "today" : s.days_before === 1 ? "tomorrow" : `${s.days_before} days away`}, Eastern time)` : ""}. Genosis may keep only its documented loss, up to ${usd(s.fee_cap_cents)}.`);
+  }
+  if (q.held_cents > 0) out.push(`You've paid ${usd(q.held_cents)} for shoots we haven't filmed.${genosis ? "" : " Anything you owe comes off that first."}`);
+  out.push(stopResult(q));
+  if (q.refund_max_cents > 0) out.push(`Genosis starts any refund by ${refundDay(q.start_refund_by)}, by Zelle to the account your payment came from.`);
+  return out;
+}
+function stopResult(q) {
+  const back = q.refund_max_cents, owe = q.owe_max_cents, range = (a, b) => (a === b ? usd(b) : `between ${usd(a)} and ${usd(b)}`);
+  if (!back && !owe) return "Nothing to pay and nothing to refund.";
+  if (back && owe) return `Depending on that loss, you get back up to ${usd(back)} or owe up to ${usd(owe)}.`;
+  return back ? `You get back ${range(q.refund_min_cents, back)}.` : `You owe ${range(q.owe_min_cents, owe)}.`;
+}
+function stopNote(B) {
+  const t = B.stopping, q = t.quote, genosis = t.channel === "genosis";
+  return `${genosis ? "" : `Received ${etTime(t.received_at)}. `}Genosis is working out the final amount and will contact you${q.refund_max_cents > 0 ? `. Any refund starts by ${refundDay(q.start_refund_by)}` : ""}. ` +
+    `Please don't send more money meanwhile. ${genosis ? "Questions?" : "Want to keep your bundle?"} Email ${CONTACT}.`;
+}
+/** What to send now, and where. Only what the server says is due. */
+function drawBundlePay(box, B) {
+  const p = B.pay_now; if (!p) return;
+  const s = B.shoots.find((x) => x.seq === p.seq), c = el("div", "bpay");
+  const why = B.status === "ended" ? "The regular price for the shoots we filmed" : `Shoot ${p.seq} of ${B.count}${s.date ? ` · ${fmtDay(s.date)}` : ""}${s.due ? ` · by ${s.due.time} on ${fmtDay(s.due.day)}` : ""}`;
+  c.append(el("h2", "", `${usd(p.amount_cents)} due now`), el("div", "sec", why));
+  if (s.paid_cents > 0 && B.status !== "ended") c.append(el("p", "small sec mt1", `${usd(s.paid_cents)} of ${usd(s.price_cents)} received.`));
+  drawZelleTo(c, { zelle: p.zelle }); box.append(c);
+}
+const SHOOT_CHIP = (s) => s.cancelled ? ["Cancelled", ""] : s.filmed ? ["Filmed", "ok"] : s.date ? ["Confirmed", "ok"] : s.asked_date ? ["Requested", "warn"] : ["No date yet", ""];
+function drawBundleShoots(box, B, acts = null) {
+  for (const s of B.shoots) {
+    const row = el("div", "bshoot"), t = el("div", "grow"), [label, cls] = SHOOT_CHIP(s), day = s.date || s.asked_date;
+    const when = day ? fmtDay(day, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : `Shoot ${s.seq}`;
+    const pay = s.cancelled ? "" : s.balance_cents <= 0 ? `${usd(s.paid_cents)} paid`
+      : B.status === "stopping" ? (s.paid_cents ? `${usd(s.paid_cents)} paid` : "")
+      : s.extra_cents ? `${usd(s.balance_cents)} due now` : s.due ? `${usd(s.balance_cents)} due ${fmtDay(s.due.day)} by ${s.due.time}`
+      : `${usd(s.balance_cents)} due ${s.seq === 1 ? "now" : "the day before this shoot"}`;
+    t.append(el("b", "", when), el("div", "small sec", [s.date && s.start && !s.filmed ? hm(s.start) : "", pay].filter(Boolean).join(" · ")));
+    if (acts) { const a = acts(s); if (a) t.append(a); }
+    row.append(el("span", "n", String(s.seq)), t, el("span", `chip ${cls}`.trim(), label)); box.append(row);
+  }
+}
+/** Home: the offer in two lines, or how far the bundle is. Everything else is one tap away. */
+function drawBundleCard(box, B) {
+  const filmed = B.shoots.filter((s) => s.filmed).length, c = el("div", "card");
+  c.append(el("h2", "", B.name));
+  if (B.status === "offered") {
+    c.append(el("p", "sec mt1", `Three Content Days at ${usd(B.price_cents)} each instead of ${usd(B.regular_price_cents)}. Choose three dates now and pay before each shoot.`), heroBtn("See the offer", () => go("bundle")));
+  } else {
+    c.append(el("p", "sec mt1", B.status === "ended" ? `Ended · ${plural(filmed, "shoot")} filmed` : `${filmed} of ${B.count} filmed · all three by ${short(B.window_ends)}`));
+    if (B.status === "ended") c.append(el("p", "mt2", endedLine(B)));
+    c.append(heroBtn("View bundle", () => go("bundle"), ""));
+  }
+  box.append(c);
+}
+function endedLine(B) {
+  const e = B.ended; if (!e) return "";
+  if (e.refund_cents > 0) return e.refund_sent_at ? `${usd(e.refund_cents)} refunded.` : `Your refund of ${usd(e.refund_cents)} starts by ${refundDay(e.start_refund_by)}.`;
+  return B.pay_now ? `You owe ${usd(B.pay_now.amount_cents)}.` : "Nothing left to pay.";
+}
+
+let BSIGN = null, bundleKey = "";
+function renderBundle() {
+  const box = $("bunBody"); if (!H) return;
+  const B = bundleOf();
+  if (!B) { bundleKey = ""; if (route.view === "bundle") go("home", { replace: true }); return; }
+  const key = `${JSON.stringify(B)}|${isStudio()}|${localToday()}`;
+  if (key === bundleKey && box.dataset.ready) return;       // the same answer: a name being typed stays as it is
+  bundleKey = key; box.dataset.ready = "1"; box.replaceChildren();
+  if (B.status === "offered") return drawBundleOffer(box, B);
+  BSIGN = null;
+  const filmed = B.shoots.filter((s) => s.filmed).length;
+  box.append(el("h1", "", B.name), el("p", "sec mt1", B.status === "ended" ? `Ended ${short(dayOf(B.ended.at))}` : `${filmed} of ${B.count} filmed · all three shoots by ${fmtDay(B.window_ends, { month: "long", day: "numeric", year: "numeric" })}`));
+  if (B.status === "stopping") {
+    const n = el("div", "banner"); n.append(el("b", "", B.stopping.channel === "genosis" ? "Your bundle is ending. " : "You asked to stop your bundle. "), document.createTextNode(stopNote(B))); box.append(n);
+  }
+  if (B.pay_now) { const c = el("div", "card mt4"); drawBundlePay(c, B); box.append(c); }
+  if (B.status === "ended") drawBundleEnd(box, B);
+  const list = el("div", "card mt4"); drawBundleShoots(list, B, (s) => shootActs(s, B)); box.append(list);
+  const l = el("button", "quiet sm mt4", "Read what you signed"); l.type = "button"; l.onclick = () => go("account/agreements"); box.append(l);
+  if (B.stop && !isStudio()) { const x = el("button", "quiet danger sm mt4", "Stop bundle"); x.type = "button"; x.onclick = () => stopBundle(B); box.append(x); }
+}
+function drawBundleEnd(box, B) {
+  const e = B.ended, c = el("div", "card mt4"), ul = el("ul", "bsum"), li = (k, v) => { const r = el("li"); r.append(el("span", "", k), el("b", "", v)); ul.append(r); };
+  if (e.extra_cents) li(`Difference to the regular price, ${plural(e.filmed.length, "filmed shoot")}`, usd(e.extra_cents));
+  if (e.fee_cents) li("Late cancellation", usd(e.fee_cents));
+  if (e.held_cents) li("You had paid for shoots not filmed", usd(e.held_cents));
+  if (e.refund_cents) li(e.refund_sent_at ? `Refunded ${short(dayOf(e.refund_sent_at))}` : "Your refund", usd(e.refund_cents));
+  else if (e.owe_cents) li("You owe", usd(e.owe_cents));
+  c.append(el("h2", "", "How it was settled"), ul, el("p", "small sec mt3", `${endedLine(B)} Questions? Email ${CONTACT}.`)); box.append(c);
+}
+/** Dates are moved shoot by shoot, each under its own booking's terms. */
+function shootActs(s, B) {
+  if (B.status !== "signed" || s.filmed || s.cancelled || isStudio() || READ_ONLY) return null;
+  const first = B.shoots.find((x) => x.seq === 1); if (first.balance_cents > 0) return null;   // dates are confirmed once the first payment is in
+  const r = H.shoots.requests.find((x) => x.booking_id === s.booking_id && x.status === "requested"), b = el("button", "quiet sm"); b.type = "button"; b.style.marginLeft = "-8px";
+  if (r) { b.textContent = "Withdraw date"; b.onclick = () => cancelReq(r); return b; }
+  b.textContent = s.date ? "Change date" : "Choose a date";
+  b.onclick = async () => {
+    b.disabled = true; const gen = clinicGen;
+    try {
+      const j = await call({ action: "journey", booking_id: s.booking_id }); if (oldClinic(gen)) return;
+      if (s.date && !j.shoot?.request_id) throw new Error(`Please contact Genosis at ${CONTACT}.`);
+      startPicking(s.date ? j.shoot.request_id : null, j);
+    } catch (e) { toast(e.message); } finally { b.disabled = false; }
+  };
+  b.setAttribute("aria-label", `${b.textContent}, shoot ${s.seq}`); return b;
+}
+async function stopBundle(B) {
+  if (busyCancel) return;
+  const body = [...stopLines(B, B.stop), "Genosis checks this first and contacts you. Nothing is cancelled or charged automatically.", "Only want a different date? Keep your bundle and use Change date instead."].join("\n\n");
+  if (!(await ask({ title: "Stop your bundle?", body, ok: "Stop bundle", cancel: "Keep my bundle", danger: true }))) return;
+  busyCancel = true; const gen = clinicGen;
+  try {
+    const j = await call({ action: "bundle_stop", bundle_id: B.id, refund_min_cents: B.stop.refund_min_cents, owe_max_cents: B.stop.owe_max_cents, reason: "" });
+    if (oldClinic(gen)) return; takeJourney(j); renderAll(); toast("Genosis got your request to stop"); window.scrollTo(0, 0); refreshHome();
+  } catch (e) { toast(e.message); if (!oldClinic(gen)) refreshHome(); } finally { busyCancel = false; }
+}
+
+/** The offer: what it is, its terms in full, the other texts folded, three dates, one signature. */
+function drawBundleOffer(box, B) {
+  const o = B.offer, owner = !isStudio() && !READ_ONLY;
+  if (BSIGN?.id !== B.id) BSIGN = { id: B.id, dates: [], slot: "any", name: "", ok: false, text: o.template_id, month: null };
+  const S = BSIGN, open = new Set(o.taken);
+  S.dates = S.dates.filter((d) => d >= o.window.first && d <= o.window.last && !open.has(d));
+  if (S.text !== o.template_id) { S.text = o.template_id; S.ok = false; }   // new words: read and agree again
+  box.append(el("h1", "", B.name), el("p", "sec mt1", `${usd(B.price_cents)} per shoot instead of ${usd(B.regular_price_cents)}. ${usd(B.total_cents)} for all three, paid one shoot at a time.`));
+  const [terms, ...rest] = o.documents, doc = el("div", "card doc mt4"); renderMd(doc, stripTitle(terms.body)); doc.setAttribute("aria-label", terms.title); doc.setAttribute("role", "region"); box.append(doc);
+  for (const d of rest) { const x = el("details", "more"), t = el("div", "doc"); renderMd(t, stripTitle(d.body)); x.append(el("summary", "", d.title), t); box.append(x); }
+  if (!owner) { box.append(el("div", "banner mt4", "The clinic owner picks the dates and signs in their own account.")); return; }
+
+  const g = el("div", "group"); g.append(el("h2", "", "Choose three dates"), el("p", "sec mt1", `Any three open days through ${fmtDay(o.window.last, { month: "long", day: "numeric", year: "numeric" })}. Genosis confirms each one, and you can move a date later.`));
+  const cal = el("div", "mt3"), picked = el("p", "mt3"); picked.setAttribute("aria-live", "polite"); cal.id = "bunCal"; g.append(cal, picked, el("label", "", "Best time of day"));
+  const seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Best time of day");
+  for (const [k, label] of SLOTS) { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", String(S.slot === k)); b.onclick = () => { S.slot = k; for (const x of seg.children) x.setAttribute("aria-pressed", String(x === b)); }; seg.append(b); }
+  g.append(seg); box.append(g);
+
+  const f = el("div", "group"), l = el("label", "", "Type your full name"), n = el("input"), chk = el("label", "check"), cb = el("input"), err = el("div", "small error mt2"); l.htmlFor = n.id = "bunName"; n.maxLength = 80; n.autocomplete = "name"; n.value = S.name;
+  cb.type = "checkbox"; cb.id = "bunOk"; cb.checked = S.ok; const names = o.documents.map((d) => d.title);
+  chk.append(cb, el("span", "", `I have read and agree to the ${names.slice(0, -1).join(", the ")} and ${names.at(-1)}.`)); err.setAttribute("role", "alert");
+  const send = el("button", "primary block mt4", "Sign and continue to payment"); send.type = "button"; send.id = "bunSign";
+  const ready = () => { send.disabled = !(S.dates.length === B.count && S.name.trim().length >= 2 && S.ok); };
+  n.oninput = () => { S.name = n.value; ready(); }; cb.onchange = () => { S.ok = cb.checked; ready(); };
+  const days = () => { drawDays(cal, { ...o.window, taken: open, mine: new Set(H.shoots.upcoming), S, max: B.count, changed: days });
+    picked.textContent = S.dates.length ? `${S.dates.length} of ${B.count}: ${S.dates.map((d) => fmtDay(d)).join(", ")}` : "Tap three days."; ready(); };
+  days();
+  send.onclick = async () => {
+    send.disabled = true; err.textContent = ""; const gen = clinicGen;
+    try {
+      const j = await call({ action: "bundle_sign", bundle_id: B.id, template_id: o.template_id, typed_name: S.name.trim(), agreed: S.ok, dates: S.dates, time_slot: S.slot });
+      if (oldClinic(gen)) return; takeRequests(j); go("home", { replace: true }); renderAll(); toast("Signed. Next: payment"); window.scrollTo(0, 0); refreshHome();
+    } catch (e) {
+      if (oldClinic(gen)) return;
+      await refreshHome(); if (oldClinic(gen)) return;       // new days or new words: shown, with the name and the other dates kept
+      const now = $("bunBody").querySelector("[role=alert]"); if (now) now.textContent = e.message; else toast(e.message); const again = $("bunSign"); if (again === send) ready();
+    }
+  };
+  f.append(l, n, chk, el("div", "small sec mt3", `Typing your name and tapping the button is your electronic signature. You then send ${usd(B.price_cents)} for the first shoot. A copy stays under Account › Agreements.`), send, err); box.append(f);
+}
+/** A month of days to pick several from (the bundle's three). The same look and words as the date picker for one shoot. */
+function drawDays(box, { first, last, taken, mine, S, max, changed }) {
+  const low = first.slice(0, 7), high = last.slice(0, 7); S.month = S.month && S.month >= low && S.month <= high ? S.month : (S.dates[0] || first).slice(0, 7);
+  const [y, m] = S.month.split("-").map(Number), wrap = el("div", "cal"), head = el("div", "calhead"), grid = el("div", "grid");
+  const step = (n) => { const d = new Date(Date.UTC(y, m - 1 + n, 1)); S.month = d.toISOString().slice(0, 7); changed(); box.querySelector(`[data-step="${n}"]:not(:disabled)`)?.focus(); };
+  const arrow = (n, sign, label, off) => { const b = el("button", "", sign); b.type = "button"; b.dataset.step = n; b.setAttribute("aria-label", label); b.disabled = off; b.onclick = () => step(n); return b; };
+  const title = el("div", "mname", new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })); title.setAttribute("aria-live", "polite");
+  head.append(arrow(-1, "‹", "Previous month", S.month <= low), title, arrow(1, "›", "Next month", S.month >= high));
+  for (const w of ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]) { const d = el("div", "dow", w); d.setAttribute("aria-hidden", "true"); grid.append(d); }
+  for (let i = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); i > 0; i--) grid.append(el("div", "d blank"));
+  for (let d = 1; d <= new Date(Date.UTC(y, m, 0)).getUTCDate(); d++) {
+    const day = `${S.month}-${String(d).padStart(2, "0")}`, b = el("button", "d", String(d)), at = S.dates.indexOf(day), inside = day >= first && day <= last;
+    const no = mine.has(day) ? ["mine", ", your confirmed shoot"] : taken.has(day) && inside ? ["taken", ", not available"] : !inside ? ["off", ""] : null;
+    b.type = "button"; b.dataset.day = day; if (no) b.classList.add(no[0]);
+    if (at >= 0) { b.classList.add("pick1"); b.append(el("small", "", `Shoot ${at + 1}`)); b.setAttribute("aria-pressed", "true"); }
+    b.setAttribute("aria-label", fmtDay(day, { weekday: "long", month: "long", day: "numeric" }) + (no ? no[1] : at >= 0 ? `, shoot ${at + 1}. Tap to remove` : "")); b.disabled = !!no;
+    if (!no) b.onclick = () => {
+      if (at < 0 && S.dates.length >= max) { toast("You have three dates. Tap one to remove it first."); return; }
+      S.dates = at >= 0 ? S.dates.filter((x) => x !== day) : [...S.dates, day].sort(); changed(); box.querySelector(`[data-day="${day}"]`)?.focus();
+    };
+    grid.append(b);
+  }
+  wrap.append(grid); box.replaceChildren(head, wrap);
+}
 
 // ---------- account ----------
 // Compare only. No changes to the owner's account, agreements or billing.
@@ -3532,9 +3783,9 @@ const ONE_LINE = new Set(["owner_name", "shoot_address", "instagram", "brand_col
 function renderJourney() {
   const J = journeyOf(), b = J && J.booking;
   const setup = !!(b && PRE_PAY.includes(b.stage));
-  $("jWrap").hidden = !setup;
+  $("jWrap").hidden = !setup || inBundle(b.id, J);
   if (payReturn && H) { toast(payReturn === "paid" ? "Payment received. It can take a moment to show here." : "Payment cancelled. Nothing was charged."); payReturn = null; }
-  if (!setup) return;
+  if (!setup || inBundle(b.id, J)) return;   // a bundle was signed as a whole: its own card says what is next
   // Genosis staff looking at a clinic: the server keeps the booking at "invited" until the owner opens the portal
   // themselves, and only the owner may sign and pay. Saved details then show as done, with the owner's next step.
   const staffWait = isStudio() && (b.stage === "invited" || b.stage === "onboarding") && !!(J.onboarding && J.onboarding.completed_at);
@@ -5203,7 +5454,7 @@ function renderStudio() {
     const b = el("button", "sm", "Handled"); b.onclick = () => act({ action: "message_handled", id: m.id }, "Cleared");
     it.append(left, b); return it;
   });
-  loadStudioBookings();
+  loadStudioBookings(); loadStudioBundles();
   renderHeader();
 }
 async function studioAct(body, msg) {
@@ -5227,7 +5478,9 @@ async function loadStudioBookings() {
           bk.change_terms && ["needs_genosis", "contact_genosis"].includes(bk.change_terms.kind) ? "next date change needs your OK (exception or written agreement)" : ""].filter(Boolean).join(" · ")));
       // 2026-12-17: the clinic asked to cancel. The notice time and the refund it was shown; Brian refunds by hand.
       const cr = bk.cancel_request;
-      if (cr) {
+      if (cr && bk.bundle_id) {
+        left.append(el("div", "banner", "This clinic's bundle is being stopped. Settle it under 3-Shoot Bundles.")); it.append(left);
+      } else if (cr) {
         const at = new Date(cr.received_at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
         left.append(el("div", "banner", `Cancellation requested ${at} ET (${cr.days_before === null ? "no confirmed date" : `${cr.days_before} days before ${cr.shoot_date}`}). ` +
           `Paid ${money(cr.paid_cents)}. Refund at least ${money(cr.refund_min_cents)}, at most ${money(cr.refund_max_cents)}` +
@@ -5244,20 +5497,16 @@ async function loadStudioBookings() {
         it.append(left, h);
       } else {
         it.append(left);
+        if (bk.bundle_id) left.append(el("div", "small sec", "Part of a bundle: stop and settle it under 3-Shoot Bundles."));
         // A cancellation that arrived by email (hello@genosis.ai): recorded with the email's own time (2026-12-17).
-        if (!bk.completed_at && bk.stage !== "cancelled" && bk.signed) {
+        if (!bk.completed_at && bk.stage !== "cancelled" && bk.signed && !bk.bundle_id) {
           const e = el("button", "quiet sm", "Emailed cancellation");
           e.onclick = async () => {
             const when = await ask({ title: "When did the email arrive?", body: "The time on the email, Eastern time, like 2026-12-16 23:30. It sets which terms apply (7 days in Eastern time).", ok: "Next", input: "line", value: "" });
             if (!when) return;
-            const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})$/.exec(when.trim());
-            if (!m) { toast("Use the form 2026-12-16 23:30"); return; }
+            const iso = etInstant(when); if (!iso) return;
             const reason = await ask({ title: "Reason (optional)", body: "What the clinic wrote, in short.", ok: "Record", input: "line", value: "" });
             if (reason === null) return;
-            // Eastern wall time to an instant: try both offsets and keep the one Eastern time agrees with.
-            const hh = m[2].padStart(2, "0");
-            const iso = ["-05:00", "-04:00"].map((o) => `${m[1]}T${hh}:${m[3]}:00${o}`).find((s) => new Date(s).toLocaleString("en-CA", { timeZone: "America/New_York", hourCycle: "h23" }).replace(",", "").startsWith(`${m[1]} ${hh}:${m[3]}`));
-            if (!iso) { toast("That time doesn't exist in Eastern time."); return; }
             studioAct({ action: "cancel_request_record", booking_id: bk.id, received_at: iso, reason: reason.trim() }, "Cancellation recorded");
           };
           it.append(e);
@@ -5278,7 +5527,7 @@ async function loadStudioBookings() {
         b.onclick = async () => { if (await ask({ title: "Close this booking?", body: "Everything is delivered and paid. The clinic keeps its videos and can plan its next Content Day.", ok: "Close it" })) studioAct({ action: "close_booking", booking_id: bk.id }, "Booking closed"); };
         it.append(b);
       }
-      if (!bk.completed_at && !["editing", "review", "approved", "complete", "cancelled"].includes(bk.stage)) {
+      if (!bk.completed_at && !bk.bundle_id && !["editing", "review", "approved", "complete", "cancelled"].includes(bk.stage)) {
         const b = el("button", "quiet danger sm", "Cancel booking");
         b.onclick = async () => { if (await ask({ title: "Cancel this booking?", body: `${bk.paid_cents > 0 ? `${money(bk.paid_cents)} was paid: nothing is refunded by itself. Send the refund the way it was paid (Zelle to the account it came from), then record it in Payments & refunds first. ` : ""}Its shoot day opens up again and its payment links stop working. This can't be undone.`, ok: "Cancel booking", cancel: "Keep it", danger: true })) studioAct({ action: "cancel_booking_studio", booking_id: bk.id }, "Booking cancelled"); };
         it.append(b);
@@ -5292,6 +5541,91 @@ async function loadStudioBookings() {
       box.append(it);
     }
   } catch (e) { if (e.stale) return; box.replaceChildren(el("div", "small error", e.message)); }
+}
+/** Eastern wall time ("2026-12-16 23:30") as an instant, or null after saying what is wrong: both offsets are tried and the one
+ *  Eastern time agrees with is kept. */
+function etInstant(text) {
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})$/.exec(text.trim());
+  if (!m) { toast("Use the form 2026-12-16 23:30"); return null; }
+  const hh = m[2].padStart(2, "0"), iso = ["-05:00", "-04:00"].map((o) => `${m[1]}T${hh}:${m[3]}:00${o}`)
+    .find((s) => new Date(s).toLocaleString("en-CA", { timeZone: "America/New_York", hourCycle: "h23" }).replace(",", "").startsWith(`${m[1]} ${hh}:${m[3]}`));
+  if (!iso) toast("That time doesn't exist in Eastern time.");
+  return iso || null;
+}
+/** "$750" or "750.50" as cents; null when it isn't an amount. */
+const toCents = (t) => { const m = /^\$?\s*(\d{1,6})(?:\.(\d{1,2}))?$/.exec(String(t).replace(/,/g, "").trim()); return m ? Number(m[1]) * 100 + Number((m[2] || "").padEnd(2, "0")) : null; };
+async function loadStudioBundles() {
+  const box = $("stBundles");
+  try {
+    const r = await call({ action: "bundles" }), clinics = STUDIO.clients, name = (id) => clinics.find((c) => c.id === id)?.name || "Clinic";
+    const ready = r.open && r.text_ready; $("stBundleOffer").hidden = !ready;
+    $("stBundleNote").textContent = ready ? "Offer it in person once a clinic likes its first reels. The clinic reads, picks three dates and signs in its portal."
+      : "Sign-up is closed: no clinic can see or sign a bundle. It opens after an attorney has checked the terms and they are published.";
+    const sel = $("bunClinic"), was = sel.value; sel.replaceChildren(...clinics.map((c) => { const o = el("option", "", c.name); o.value = c.id; return o; })); if (clinics.some((c) => c.id === was)) sel.value = was;
+    const run = async (body, msg) => { try { const x = await call(body); toast(msg); STUDIO = await call({ action: "studio_home" }); renderStudio(); refreshHome(); return x; } catch (e) { toast(e.message); return null; } };
+    $("bunOffer").onclick = async () => {
+      if (!(await ask({ title: `Offer ${name(sel.value)} the bundle?`, body: "Three Content Days at $1,500 each. The clinic sees it on its Home, picks three dates and signs. Nothing is charged now.", ok: "Offer it" }))) return;
+      $("bunOffer").disabled = true; try { await run({ action: "bundle_offer", client_id: sel.value }, "Offered. It's on the clinic's Home now."); } finally { $("bunOffer").disabled = false; }
+    };
+    box.replaceChildren();
+    for (const B of r.bundles) box.append(studioBundle(B, name(B.client_id), run));
+    if (!r.bundles.length) box.append(el("div", "empty", "No bundles yet."));
+  } catch (e) { if (e.stale) return; box.replaceChildren(el("div", "small error", e.message)); }
+}
+function studioBundle(B, clinic, run) {
+  const it = el("div", "item stack"), left = el("div", "grow"), btn = (label, cls, fn) => { const b = el("button", cls, label); b.type = "button"; b.onclick = fn; it.append(b); };
+  const state = { offered: "Offered, not signed", signed: `Signed · all three by ${short(B.window_ends || localToday())}`, stopping: "Stopping", ended: "Ended" }[B.status];
+  left.append(el("div", "", `${clinic} · ${state}`));
+  if (B.status !== "offered") drawBundleShoots(left, B);
+  if (B.status === "stopping") {
+    const t = B.stopping, q = t.quote, n = el("div", "banner");
+    n.textContent = `${t.channel === "genosis" ? "Genosis can't finish" : `Asked to stop ${etTime(t.received_at)}`}. The clinic was told: ${stopResult(q)}${q.refund_max_cents ? ` Start any refund by ${q.start_refund_by}.` : ""}${t.reason ? ` Reason: ${t.reason}` : ""}`; left.append(n);
+  }
+  if (B.status === "ended") left.append(el("div", "small sec", [endedLine(B), B.ended.note].filter(Boolean).join(" · ")));
+  it.append(left);
+  if (B.status === "offered") btn("Withdraw offer", "quiet danger sm", async () => { if (await ask({ title: "Withdraw this offer?", body: "The clinic no longer sees it. Nothing was signed.", ok: "Withdraw", danger: true })) run({ action: "bundle_withdraw", bundle_id: B.id }, "Withdrawn"); });
+  if (B.status === "signed") {
+    btn("Extend dates", "sm", async () => { const d = await ask({ title: "New last day", body: "For when Genosis has no date inside the four months. Like 2027-05-30.", ok: "Extend", input: "line", value: B.window_ends }); if (d) run({ action: "bundle_extend", bundle_id: B.id, until: d.trim() }, "Extended"); });
+    if (B.stop) {
+      btn("Emailed stop", "quiet sm", async () => {
+        const when = await ask({ title: "When did the email arrive?", body: "The time on the email, Eastern time, like 2026-12-16 23:30. It sets which terms apply (7 days in Eastern time).", ok: "Next", input: "line" }); if (!when) return;
+        const at = etInstant(when); if (!at) return;
+        const reason = await ask({ title: "Reason (optional)", body: "What the clinic wrote, in short.", ok: "Record", input: "line" }); if (reason === null) return;
+        run({ action: "bundle_stop_record", bundle_id: B.id, by: "clinic", received_at: at, reason: reason.trim() }, "Recorded. Settle it next.");
+      });
+      btn("Genosis can't finish", "quiet danger sm", async () => {
+        const reason = await ask({ title: "End this bundle because Genosis can't finish?", body: "The clinic keeps $1,500 for the shoots already filmed and gets back what it paid for the others. Why? (Only Genosis sees this.)", ok: "End bundle", danger: true, input: "line" });
+        if (reason !== null) run({ action: "bundle_stop_record", bundle_id: B.id, by: "genosis", reason: reason.trim() }, "Recorded. Settle it next.");
+      });
+    }
+  }
+  if (B.status === "stopping") {
+    btn("Settle", "primary sm", () => settleBundle(B, run));
+    btn("Bundle goes on", "quiet sm", async () => { if (await ask({ title: "Keep this bundle going?", body: "Only when the clinic says so in writing, or the request was recorded by mistake. Its dates and payments stay as they are.", ok: "Keep it going" })) run({ action: "bundle_resume", bundle_id: B.id }, "The bundle goes on"); });
+  }
+  if (B.status === "ended" && B.ended.refund_cents > 0 && !B.ended.refund_sent_at) {
+    btn("Refund sent", "primary sm", async () => { if (await ask({ title: `Did you send ${usd(B.ended.refund_cents)}?`, body: "Only after you sent it yourself by Zelle to the account the payment came from. This writes it in the books; it sends no money.", ok: "Yes, it's sent" })) run({ action: "bundle_refund_sent", bundle_id: B.id }, "Refund recorded"); });
+  }
+  return it;
+}
+/** Settling: which shoots were filmed, the documented loss for a late cancellation, then the amounts to confirm. */
+async function settleBundle(B, run) {
+  const said = await ask({ title: "Which shoots were filmed?", body: "Their numbers, like 1 or 1, 2. Leave empty if none.", ok: "Next", input: "line", value: B.stopping.quote.filmed.join(", ") }); if (said === null) return;
+  const parts = said.split(/[\s,]+/).filter(Boolean), filmed = parts.map(Number);
+  if (parts.some((x) => !/^[1-3]$/.test(x)) || new Set(filmed).size !== filmed.length) { toast("Type the shoots' numbers, like 1, 2."); return; }
+  const base = { action: "bundle_settle", bundle_id: B.id, filmed }, losses = {};
+  try {
+    let q = (await call({ ...base, losses, preview: true })).settlement;
+    for (const s of q.shoots.filter((x) => !x.filmed && x.fee_cap_cents > 0)) {
+      const t = await ask({ title: `Documented loss for shoot ${s.seq}?`, body: `A late cancellation. Enter only costs and lost income you can show, less what you saved or earned from another booking. At most ${usd(s.fee_cap_cents)} counts. 0 if none.`, ok: "Next", input: "line", value: "0" }); if (t === null) return;
+      const c = toCents(t); if (c === null) { toast("Enter an amount like 250 or 250.50."); return; } losses[s.seq] = c;
+    }
+    q = (await call({ ...base, losses, preview: true })).settlement;
+    const lines = [filmed.length ? `Filmed: ${shootNames(filmed).toLowerCase()}.` : "Nothing was filmed.", q.extra_cents ? `Regular price for them: ${usd(q.extra_cents)} more.` : "", q.fee_cents ? `Late cancellation: ${usd(q.fee_cents)}.` : "", `Paid for shoots not filmed: ${usd(q.held_cents)}.`,
+      q.refund_max_cents ? `You send back ${usd(q.refund_max_cents)} by ${refundDay(q.start_refund_by)}.` : q.owe_max_cents ? `The clinic owes ${usd(q.owe_max_cents)}. Its portal shows where to send it.` : "Nothing to pay and nothing to refund.", "The shoots not filmed are cancelled and their dates open up. This can't be undone. Note (optional):"].filter(Boolean);
+    const note = await ask({ title: "Settle this bundle?", body: lines.join("\n\n"), ok: "Settle", danger: true, input: "line" }); if (note === null) return;
+    await run({ ...base, losses, note: note.trim(), refund_cents: q.refund_max_cents, owe_cents: q.owe_max_cents }, "Settled");
+  } catch (e) { toast(e.message); }
 }
 let draftQR;
 for (const f of ["invPkg","invName","invEmail"]) $(f).oninput = () => { draftQR = null; $("invOut").hidden = true; };
