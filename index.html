@@ -685,6 +685,7 @@
   #packageGuide b { display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:16px; line-height:20px; font-weight:600; letter-spacing:-.01em }
   #packageGuide strong { display:block; font-family:var(--disp); font-size:22px; font-weight:700; line-height:26px; margin:4px 0; letter-spacing:-.02em }
   #packageGuide small { color:var(--pg-sub); font-weight:400; font-size:13px; letter-spacing:normal }
+  #packageGuide strong s, #joinSub s { color:var(--sec); font-weight:500; margin-right:4px }
   #packageGuide strong small { font-family:var(--sans); font-size:13px; font-weight:500 }
   #packageGuide em,#packageGuide i { font:600 12px/18px var(--sans); letter-spacing:normal; padding:1px 8px; border-radius:14px; color:var(--accentInk); background:var(--accentSoft) }
   #packageGuide i { margin-left:auto; background:var(--pg-tray); color:var(--pg-fg) }
@@ -1084,8 +1085,8 @@
       <div class="offers">
         <button type="button" aria-pressed="false"><b>Brand Film</b><strong>From $3,500</strong>Custom film for your website or launch<br><small>Final price by written proposal</small></button>
         <button type="button" aria-pressed="true"><b>Content Day <em>Recommended</em></b><strong>$1,750 <small>per shoot</small></strong>4 edited reels · Up to 4 hours<br><small>For returning clinics · No monthly fee</small></button>
-        <button type="button" aria-pressed="false"><b>2-Reel Content Day</b><strong>$1,250 <small>per shoot</small></strong>2 edited reels · Up to 2 hours<br><small>For returning clinics · No monthly fee</small></button>
-        <button type="button" aria-pressed="false"><b>First Content Day</b><strong>$997 <small>one time</small></strong>2 edited reels · Up to 2 hours<br><small>New clinics only · Regular price $1,250</small></button>
+        <button type="button" aria-pressed="false" data-for="returning"><b>2-Reel Content Day</b><strong>$1,250 <small>per shoot</small></strong>2 edited reels · Up to 2 hours<br><small>For returning clinics · No monthly fee</small></button>
+        <button type="button" aria-pressed="false" data-for="new"><b>First Content Day</b><strong><s aria-label="Regular price $1,250">$1,250</s> $997 <small>one time</small></strong>2 edited reels · Up to 2 hours<br><small>New clinics only · $1,250 after the first</small></button>
       </div>
       <div class="offers" hidden>
         <button type="button" disabled><b>Scale <i>Coming soon</i></b><strong>$3,500 <small>/ month</small></strong>2 shoots · 8 reels · Everything in Growth<br><small>$2,500 setup · After 3 months on Growth</small></button>
@@ -1575,7 +1576,7 @@ let DEMO_PICKED = false;
 const qrNames = { content_day:"First Content Day", content_day_repeat:"Content Day",
   brand_film:"Brand Film", content_partner:"Content Partner" };
 const contentDayScope = "4 edited reels · Up to 4 hours";
-const qrTerms = { content_day:"$997 · 2 edited reels · Up to 2 hours", content_day_repeat:"$1,750 per shoot\n"+contentDayScope,
+const qrTerms = { content_day:"$997 one time\n2 edited reels · Up to 2 hours", content_day_repeat:"$1,750 per shoot\n"+contentDayScope,
   brand_film:"From $3,500 · Final price by written proposal", content_partner:"$1,500 per month\n"+contentDayScope+"\n1 shoot a month · 3 months · No setup fee" };
 let joinToken = "", joinCode = "", joinEmail = "";
 function showJoin(title, message) {
@@ -1766,6 +1767,7 @@ async function joinRoute(hash) {
       if(!response.ok || !Object.hasOwn(qrNames,r.package_code)) throw new Error(r.error || "Invite unavailable.");
       joinToken=token; joinCode=r.package_code; joinEmail=r.owner_email;
       showJoin(qrNames[joinCode],qrTerms[joinCode]);
+      if (joinCode === "content_day") { const was = el("s", "", "$1,250"); was.setAttribute("aria-label", "Regular price $1,250"); $("joinSub").prepend(was, " "); }
       $("joinForm").reset();
       $("joinClinic").textContent = r.clinic_name; $("joinEmail").textContent = joinEmail;
       $("joinForm").hidden = false;
@@ -3367,7 +3369,18 @@ function renderAccount() {
   const guide = $("packageGuide"), results = H.videos.some((v) => ["approved", "delivered", "posted"].includes(v.stage));
   const cycle = guide.querySelector(".cycle");
   if (!results && !cycle.hidden) cycle.querySelector("button").click();
-  cycle.hidden = !results;
+  cycle.hidden = !results || DEMO;
+  // A new clinic sees its first Content Day at $997 with the regular $1,250 crossed out. Once it has filmed (or books a later day),
+  // the same 2-reel day is simply $1,250 (Brian, 2026-12-22). The Sales Demo is shown to clinics we haven't filmed yet.
+  const later = !DEMO && (H.videos.length > 0 || H.shoots.past.length > 0 || (!!J && ["content_day_repeat", "content_day_founding"].includes(J.booking.package.code)));
+  const kind = later ? "returning" : "new";
+  if (guide.dataset.kind !== kind) {
+    guide.dataset.kind = kind;
+    guide.querySelectorAll("[data-for]").forEach((b) => b.hidden = b.dataset.for !== kind);
+    guide.querySelector("em").hidden = !later;
+    const cards = [...guide.querySelector(".offers").children], pick = later ? cards.find((b) => b.querySelector("em")) : guide.querySelector("[data-for=new]");
+    cards.forEach((b) => b.setAttribute("aria-pressed", String(b === pick)));
+  }
   $("accName").textContent = H.clinic.name; paintMono($("accMono"), H.clinic.name);
   $("accSub").textContent = [H.clinic.city, ME && ME.email].filter(Boolean).join(" · ");
   const list = $("accList"); list.replaceChildren();
