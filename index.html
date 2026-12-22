@@ -821,6 +821,7 @@
       <button class="primary block mt4" id="signinBtn" type="submit">Sign in</button>
       <p class="small error mt2" id="signinErr" role="alert"></p>
     </form>
+    <p class="hint mt4" id="signinHelp">Can’t sign in, or forgot your password? Email <a href="mailto:hello@genosis.ai?subject=Portal%20sign-in%20help">hello@genosis.ai</a> and we’ll send you a new sign-in link.</p>
   </div>
 </main>
 
@@ -1077,19 +1078,20 @@
     <div class="list ruled mt5" id="accList"></div>
     <details class="mt4" id="packageGuide">
       <summary><span class="itile amber" data-icon="box"></span>Compare packages<svg viewBox="0 0 8 14" class="chev" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-      <div class="cycle" role="group" aria-label="Billing">
-        <button type="button" aria-pressed="true">One-time</button><button type="button" aria-pressed="false">Monthly</button>
+      <div class="cycle" role="group" aria-label="Packages" hidden>
+        <button type="button" aria-pressed="true">One shoot</button><button type="button" aria-pressed="false">Plans</button>
       </div>
       <div class="offers">
         <button type="button" aria-pressed="false"><b>Brand Film</b><strong>From $3,500</strong>Custom film for your website or launch<br><small>Final price by written proposal</small></button>
-        <button type="button" aria-pressed="false"><b>Content Day</b><strong>$1,750 <small>per shoot</small></strong>4 edited reels · Up to 4 hours<br><small>For returning clinics · No monthly fee</small></button>
-        <button type="button" aria-pressed="true"><b>First Content Day</b><strong>$997 <small>one time</small></strong>2 edited reels · Up to 2 hours<br><small>New clinics only · No monthly fee</small></button>
+        <button type="button" aria-pressed="true"><b>Content Day <em>Recommended</em></b><strong>$1,750 <small>per shoot</small></strong>4 edited reels · Up to 4 hours<br><small>For returning clinics · No monthly fee</small></button>
+        <button type="button" aria-pressed="false"><b>2-Reel Content Day</b><strong>$1,250 <small>per shoot</small></strong>2 edited reels · Up to 2 hours<br><small>For returning clinics · No monthly fee</small></button>
+        <button type="button" aria-pressed="false"><b>First Content Day</b><strong>$997 <small>one time</small></strong>2 edited reels · Up to 2 hours<br><small>New clinics only · Regular price $1,250</small></button>
       </div>
       <div class="offers" hidden>
         <button type="button" disabled><b>Scale <i>Coming soon</i></b><strong>$3,500 <small>/ month</small></strong>2 shoots · 8 reels · Everything in Growth<br><small>$2,500 setup · After 3 months on Growth</small></button>
         <button type="button" disabled><b>Growth <i>Coming soon</i></b><strong>$2,750 <small>/ month</small></strong>4 reels · Meta ads · Automated follow-up<br><small>$1,500 setup · 3-month minimum</small></button>
-        <button type="button" aria-pressed="true"><b>Content Partner <em>Recommended</em></b><strong>$1,500 <small>per month</small></strong>4 edited reels · Up to 4 hours<br><small>1 shoot a month · 3 months · No setup fee</small></button>
-        <p>Three months total $4,500. Save $750 compared with three Content Days. Growth and Scale exclude ad spend.</p>
+        <button type="button" aria-pressed="true"><b>3-Shoot Bundle</b><strong>$1,500 <small>per shoot</small></strong>4 edited reels · Up to 4 hours, each shoot<br><small>Pay before each shoot · No monthly fee</small></button>
+        <p>Three shoots come to $4,500, $750 less than three single Content Days. Growth and Scale exclude ad spend.</p>
       </div>
       <p class="mt3">For comparison only. Your signed terms stay the same. Ask your studio about changing plans.</p>
     </details>
@@ -1238,7 +1240,7 @@
       <h2>New client invite</h2>
       <p class="small sec">The owner registers on their phone. Each code works once, within 24 hours.</p>
       <label for="invPkg">Package</label>
-      <select id="invPkg"><option value="content_day">First Content Day — $997</option><option value="content_day_repeat">Content Day — $1,750</option><option value="brand_film">Brand Film — from $3,500</option><option value="content_partner" disabled>Content Partner — not open yet</option></select>
+      <select id="invPkg"><option value="content_day">First Content Day — $997</option><option value="content_day_repeat">Content Day — $1,750</option><option value="brand_film">Brand Film — from $3,500</option><option value="content_partner" disabled>3-Shoot Bundle — not open yet</option></select>
       <label for="invName">Med spa name</label>
       <input id="invName" maxlength="80" autocomplete="off">
       <label for="invEmail">Owner email</label>
@@ -1799,7 +1801,7 @@ async function boot() {
     const { error } = await sb.auth.verifyOtp({ token_hash: invite || reset, type: invite ? "invite" : "recovery" });
     if (error) {
       show("vSignin");
-      $("codeErr").textContent = "That link has expired or was already used. Enter the code from Genosis, or ask for a new link.";
+      $("codeErr").textContent = "That link has expired or was already used. Enter the code from Genosis, or email us below for a new link.";
       return;
     }
     await start();
@@ -1847,7 +1849,7 @@ $("codeForm").onsubmit = async (e) => {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "That code didn't work.");
     const { error } = await sb.auth.verifyOtp({ token_hash: j.token_hash, type: j.type });
-    if (error) throw new Error("That code has expired. Ask for a new one.");
+    if (error) throw new Error("That code has expired. Email us below for a new one.");
     $("codeIn").value = "";
     await start();
   } catch (err) { $("codeErr").textContent = err.message; } finally { $("codeBtn").disabled = false; }
@@ -3361,6 +3363,11 @@ $("bookSend").onclick = async () => {
 }
 function renderAccount() {
   const J = journeyOf();
+  // The 3-Shoot Bundle comes up only once a clinic has a finished reel it said yes to (Brian, 2026-12-22): before that, single shoots.
+  const guide = $("packageGuide"), results = H.videos.some((v) => ["approved", "delivered", "posted"].includes(v.stage));
+  const cycle = guide.querySelector(".cycle");
+  if (!results && !cycle.hidden) cycle.querySelector("button").click();
+  cycle.hidden = !results;
   $("accName").textContent = H.clinic.name; paintMono($("accMono"), H.clinic.name);
   $("accSub").textContent = [H.clinic.city, ME && ME.email].filter(Boolean).join(" · ");
   const list = $("accList"); list.replaceChildren();
@@ -5071,9 +5078,13 @@ function renderStudio() {
       if (r.status === "requested") { const rv = el("button", "sm", "Reviewing"); rv.onclick = () => studioCall({ action: "content_request_update", id: r.id, status: "reviewing", studio_note: "" }, "Marked reviewing"); it.append(rv); }
       // What fits the clinic's bookings NOW (they may have changed since the request was sent).
       if (r.can_book) {
-        const bk = el("button", "primary sm", "Book Content Day");
-        bk.onclick = async () => { if (await ask({ title: "Book a repeat Content Day?", body: "Makes the booking at the repeat price. The clinic signs, pays the deposit and picks the date in the portal, as usual. Nothing is charged now.", ok: "Book" })) studioCall({ action: "content_request_book", id: r.id }, "Booked: the clinic can sign and pay in the portal"); };
-        it.append(bk);
+        // $1,750 first; the 2-reel day when that is too much for the clinic (Brian, 2026-12-22).
+        for (const [code, cls, label, scope] of [["content_day_repeat", "primary sm", "Book 4 reels · $1,750", "4 reels, up to 4 hours, $1,750"],
+          ["content_day_founding", "sm", "Book 2 reels · $1,250", "2 reels, up to 2 hours, $1,250"]]) {
+          const bk = el("button", cls, label);
+          bk.onclick = async () => { if (await ask({ title: "Book this Content Day?", body: `${scope}. The clinic signs, pays the deposit and picks the date in the portal, as usual. Nothing is charged now.`, ok: "Book" })) studioCall({ action: "content_request_book", id: r.id, package_code: code }, "Booked: the clinic can sign and pay in the portal"); };
+          it.append(bk);
+        }
       }
       // One button per shoot these ideas can go to, each naming its own; a request sent for a shoot has only that one (F7).
       for (const to of r.can_add ? r.add_to || [{ shoot_date: r.next_shoot_date }] : []) {
@@ -5271,10 +5282,11 @@ async function loadStudioBookings() {
 }
 let draftQR;
 for (const f of ["invPkg","invName","invEmail"]) $(f).oninput = () => { draftQR = null; $("invOut").hidden = true; };
-/** Content Partner is compare-only until its payments exist: the server says when it opens. */
+/** The 3-Shoot Bundle can't be sold here yet (Brian, 2026-12-22: paid before each shoot; its agreement comes first). This option
+ *  still belongs to the older monthly Content Partner flow, which stays closed: the server says if it opens. */
 function partnerOption() {
   const o = $("invPkg").querySelector('[value="content_partner"]'), open = !!(STUDIO && STUDIO.partner_open);
-  o.disabled = !open; o.textContent = "Content Partner — " + (open ? "$1,500 per month" : "not open yet");
+  o.disabled = !open; o.textContent = open ? "Content Partner — $1,500 per month" : "3-Shoot Bundle — not open yet";
   if (!open && o.selected) { $("invPkg").value = "content_day"; draftQR = null; }
 }
 $("invSend").onclick = async () => {
