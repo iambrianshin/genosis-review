@@ -2273,7 +2273,8 @@ function renderHome() {
     if (review.length) reviewFirst("h2");
     if (next) sideNext = nextLine(next);
   } else if (ours && setup) {
-    hero.append(heroText("Pay for your first shoot", J.money.next));
+    const coming = bundle.shoots[0].processing_cents > 0 && !bundle.pay_now;
+    hero.append(heroText(coming ? "Your payment is processing" : "Pay for your first shoot", coming ? "Bank payments usually take a few business days. Please don’t pay again. Genosis confirms your dates once it clears." : J.money.next));
     drawBundlePay(hero, bundle);
   } else if (cancelOpen(J)) {
     // Asked to cancel and not handled yet: that comes first, whatever step the booking was on. Finished videos keep their review.
@@ -3421,7 +3422,7 @@ function stopLines(B, q) {
   }
   if (q.held_cents > 0) out.push(`You've paid ${usd(q.held_cents)} for shoots we haven't filmed.${genosis ? "" : " Anything you owe comes off that first."}`);
   out.push(stopResult(q));
-  if (q.refund_max_cents > 0) out.push(`Genosis starts any refund by ${refundDay(q.start_refund_by)}, by Zelle to the account your payment came from.`);
+  if (q.refund_max_cents > 0) out.push(`Genosis starts any refund by ${refundDay(q.start_refund_by)}, ${B.rail === "card" ? "through Stripe to the card or bank account you paid with" : "by Zelle to the account your payment came from"}.`);
   return out;
 }
 function stopResult(q) {
@@ -3433,7 +3434,7 @@ function stopResult(q) {
 function stopNote(B) {
   const t = B.stopping, q = t.quote, genosis = t.channel === "genosis";
   return `${genosis ? "" : `Received ${etTime(t.received_at)}. `}Genosis is working out the final amount and will contact you${q.refund_max_cents > 0 ? `. Any refund starts by ${refundDay(q.start_refund_by)}` : ""}. ` +
-    `Please don't send more money meanwhile. ${genosis ? "Questions?" : "Want to keep your bundle?"} Email ${CONTACT}.`;
+    `Please don't ${B.rail === "card" ? "pay anything more" : "send more money"} meanwhile. ${genosis ? "Questions?" : "Want to keep your bundle?"} Email ${CONTACT}.`;
 }
 /** What to send now, and where. Only what the server says is due. */
 function drawBundlePay(box, B) {
@@ -3442,14 +3443,26 @@ function drawBundlePay(box, B) {
   const why = B.status === "ended" ? "The regular price for the shoots we filmed" : `Shoot ${p.seq} of ${B.count}${s.date ? ` · ${fmtDay(s.date)}` : ""}${s.due ? ` · by ${s.due.time} on ${fmtDay(s.due.day)}` : ""}`;
   c.append(el("h2", "", `${usd(p.amount_cents)} due now`), el("div", "sec", why));
   if (s.paid_cents > 0 && B.status !== "ended") c.append(el("p", "small sec mt1", `${usd(s.paid_cents)} of ${usd(s.price_cents)} received.`));
-  drawZelleTo(c, { zelle: p.zelle }); box.append(c);
+  if (p.pay_by !== "card") { drawZelleTo(c, { zelle: p.zelle }); box.append(c); return; }
+  // Card: one payment on Stripe's page. No method is saved and nothing is charged later by itself.
+  if (isStudio()) c.append(el("p", "small sec mt2", "The clinic owner pays in their own account."));
+  else {
+    const g = el("button", "primary mt3", `Pay ${usd(p.amount_cents)}`); g.type = "button";
+    g.onclick = async () => {
+      g.disabled = true;
+      try { const r = await call({ action: "checkout", booking_id: p.booking_id, kind: p.kind, ...(p.kind === "deposit" ? { option: "full" } : {}) }); location.href = r.url; }
+      catch (e) { toast(e.message); g.disabled = false; }
+    };
+    c.append(g, el("div", "small sec mt2", "Card, Apple Pay or US bank account, on Stripe. Nothing is charged automatically later."));
+  }
+  box.append(c);
 }
 const SHOOT_CHIP = (s) => s.cancelled ? ["Cancelled", ""] : s.filmed ? ["Filmed", "ok"] : s.date ? ["Confirmed", "ok"] : s.asked_date ? ["Requested", "warn"] : ["No date yet", ""];
 function drawBundleShoots(box, B, acts = null) {
   for (const s of B.shoots) {
     const row = el("div", "bshoot"), t = el("div", "grow"), [label, cls] = SHOOT_CHIP(s), day = s.date || s.asked_date;
     const when = day ? fmtDay(day, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : `Shoot ${s.seq}`;
-    const pay = s.cancelled ? "" : s.balance_cents <= 0 ? `${usd(s.paid_cents)} paid`
+    const pay = s.cancelled ? "" : s.processing_cents > 0 && s.processing_cents >= s.balance_cents ? `${usd(s.processing_cents)} processing` : s.balance_cents <= 0 ? `${usd(s.paid_cents)} paid`
       : B.status === "stopping" ? (s.paid_cents ? `${usd(s.paid_cents)} paid` : "")
       : s.extra_cents ? `${usd(s.balance_cents)} due now` : s.due ? `${usd(s.balance_cents)} due ${fmtDay(s.due.day)} by ${s.due.time}`
       : `${usd(s.balance_cents)} due ${s.seq === 1 ? "now" : "the day before this shoot"}`;
@@ -3573,7 +3586,7 @@ function drawBundleOffer(box, B) {
       const now = $("bunBody").querySelector("[role=alert]"); if (now) now.textContent = e.message; else toast(e.message); const again = $("bunSign"); if (again === send) ready();
     }
   };
-  f.append(l, n, chk, el("div", "small sec mt3", `Typing your name and tapping the button is your electronic signature. You then send ${usd(B.price_cents)} for the first shoot. A copy stays under Account › Agreements.`), send, err); box.append(f);
+  f.append(l, n, chk, el("div", "small sec mt3", `Typing your name and tapping the button is your electronic signature. You then pay ${usd(B.price_cents)} for the first shoot. A copy stays under Account › Agreements.`), send, err); box.append(f);
 }
 /** A month of days to pick several from (the bundle's three). The same look and words as the date picker for one shoot. */
 function drawDays(box, { first, last, taken, mine, S, max, changed }) {
@@ -5604,7 +5617,7 @@ function studioBundle(B, clinic, run) {
     btn("Bundle goes on", "quiet sm", async () => { if (await ask({ title: "Keep this bundle going?", body: "Only when the clinic says so in writing, or the request was recorded by mistake. Its dates and payments stay as they are.", ok: "Keep it going" })) run({ action: "bundle_resume", bundle_id: B.id }, "The bundle goes on"); });
   }
   if (B.status === "ended" && B.ended.refund_cents > 0 && !B.ended.refund_sent_at) {
-    btn("Refund sent", "primary sm", async () => { if (await ask({ title: `Did you send ${usd(B.ended.refund_cents)}?`, body: "Only after you sent it yourself by Zelle to the account the payment came from. This writes it in the books; it sends no money.", ok: "Yes, it's sent" })) run({ action: "bundle_refund_sent", bundle_id: B.id }, "Refund recorded"); });
+    btn("Refund sent", "primary sm", async () => { if (await ask({ title: `Did you send ${usd(B.ended.refund_cents)}?`, body: B.rail === "card" ? "Only after you refunded it in Stripe and Stripe confirmed it. This closes the bundle here; it sends no money." : "Only after you sent it yourself by Zelle to the account the payment came from. This writes it in the books; it sends no money.", ok: "Yes, it's sent" })) run({ action: "bundle_refund_sent", bundle_id: B.id }, "Refund recorded"); });
   }
   return it;
 }
@@ -5622,7 +5635,7 @@ async function settleBundle(B, run) {
     }
     q = (await call({ ...base, losses, preview: true })).settlement;
     const lines = [filmed.length ? `Filmed: ${shootNames(filmed).toLowerCase()}.` : "Nothing was filmed.", q.extra_cents ? `Regular price for them: ${usd(q.extra_cents)} more.` : "", q.fee_cents ? `Late cancellation: ${usd(q.fee_cents)}.` : "", `Paid for shoots not filmed: ${usd(q.held_cents)}.`,
-      q.refund_max_cents ? `You send back ${usd(q.refund_max_cents)} by ${refundDay(q.start_refund_by)}.` : q.owe_max_cents ? `The clinic owes ${usd(q.owe_max_cents)}. Its portal shows where to send it.` : "Nothing to pay and nothing to refund.", "The shoots not filmed are cancelled and their dates open up. This can't be undone. Note (optional):"].filter(Boolean);
+      q.refund_max_cents ? `You send back ${usd(q.refund_max_cents)} by ${refundDay(q.start_refund_by)}.` : q.owe_max_cents ? `The clinic owes ${usd(q.owe_max_cents)}. Its portal shows how to pay it.` : "Nothing to pay and nothing to refund.", "The shoots not filmed are cancelled and their dates open up. This can't be undone. Note (optional):"].filter(Boolean);
     const note = await ask({ title: "Settle this bundle?", body: lines.join("\n\n"), ok: "Settle", danger: true, input: "line" }); if (note === null) return;
     await run({ ...base, losses, note: note.trim(), refund_cents: q.refund_max_cents, owe_cents: q.owe_max_cents }, "Settled");
   } catch (e) { toast(e.message); }
