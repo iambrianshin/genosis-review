@@ -125,7 +125,8 @@
 
   /* app frame */
   #vApp { min-height:100svh; }
-  header.top { position:sticky; top:0; z-index:6; height:calc(var(--hdr) + var(--safeT)); padding:var(--safeT) var(--pad) 0;
+  /* Under the demo / Genosis view bar when there is one: at 0 the bar covered the logo and the profile while scrolling. */
+  header.top { position:sticky; top:var(--modeH, 0px); z-index:6; height:calc(var(--hdr) + var(--safeT)); padding:var(--safeT) var(--pad) 0;
     display:flex; align-items:center; gap:var(--s3); background:rgba(255,255,255,.94);
     -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border-bottom:1px solid transparent; }
   header.top.scrolled { border-bottom-color:var(--line); }
@@ -208,6 +209,8 @@
   .meter > i { display:block; height:100%; background:var(--accent); border-radius:99px; }
   .stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--s3); }
   .stats > div { background:var(--raised); border-radius:var(--rs); padding:14px; min-width:0; }
+  @media (max-width:359px) { .stats > div { padding:14px 8px; } }
+  @media (max-width:359px) { .wk-sub .realnote { display:none; } }   /* the note keeps to one line; "How we picked these" says it too */
   .stat { font-family:var(--disp); font-size:24px; line-height:30px; font-weight:700; font-variant-numeric:tabular-nums; }
   .skel { background:linear-gradient(90deg, var(--raised), #E7E7EB, var(--raised)); border-radius:8px; }
   @media (prefers-reduced-motion: no-preference) { .skel { background-size:200% 100%; animation:sk 1.4s ease-in-out infinite; } }
@@ -325,6 +328,26 @@
   .mode-demo #hDash > h2::after, .mode-demo #hAds > h2::after, .mode-demo #wkReport > h2::after {
     content:"Sample data"; margin-left:8px; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
     color:var(--warn); background:var(--warnSoft); padding:2px 8px; border-radius:99px; vertical-align:middle; }
+  /* Demo Home (2026-12-23): the clinic's own results come before the trends, on every screen size. */
+  .mode-demo #hBody.wkfirst > #hDash { order:-1; }
+  @media (max-width:1023px) { .mode-demo #hBody.wkfirst > #hDash { margin-top:0; } .mode-demo #hBody.wkfirst > #hWeekly { margin-top:var(--s6); } }
+  /* Posted videos: the best one beside the clinic's usual posts. Ink and grey; every bar has its number. */
+  .usual { margin-top:var(--s4); max-width:560px; }
+  .usual .uhead { display:flex; flex-wrap:wrap; align-items:center; gap:2px var(--s2); }
+  .usual .uhead h3 { margin:0; font-size:21px; line-height:26px; font-weight:700; }
+  .sampletag { font-size:11px; line-height:16px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--warn); background:var(--warnSoft); padding:2px 8px; border-radius:99px; }
+  .bars { display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); column-gap:var(--s2); margin-top:var(--s4); }
+  .bars .bar { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:196px; border-bottom:1px solid var(--field); }
+  .bars .bar b { font-size:14px; line-height:20px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .bars .bar i { display:block; width:100%; max-width:44px; height:calc(var(--v) * 168px); background:var(--field); border-radius:4px 4px 0 0; }
+  .bars .bar.top b { font-size:16px; font-weight:700; } .bars .bar.top i { background:var(--ink); }
+  .bars .k { margin-top:var(--s2); font-size:14px; line-height:18px; color:var(--sec); text-align:center; min-width:0; }
+  .bars .k.usualk { grid-column:1 / -2; } .bars .k.topk { color:var(--ink); font-weight:600; }
+  /* Text too large for columns: the same bars lying down, one under the other. */
+  .bars.rows { display:block; }
+  .bars.rows .bar { height:auto; align-items:flex-start; border:0; margin-top:var(--s2); }
+  .bars.rows .bar b { white-space:normal; } .bars.rows .bar i { height:12px; max-width:none; width:calc(var(--v) * 100%); border-radius:0 4px 4px 0; }
+  .bars.rows .k { text-align:left; }
   .wk-sample { font-size:12px; color:var(--sec); text-align:center; margin-top:6px; }
   /* review screen */
   .backbar { display:flex; align-items:center; gap:var(--s2); margin:calc(-1 * var(--s2)) 0 var(--s2) calc(-1 * var(--s2)); }
@@ -511,7 +534,7 @@
     .vgrid { grid-template-columns:repeat(4, minmax(0, 1fr)); }
     .rail > .tile { width:200px; }
     .review { display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:var(--s6); align-items:start; }
-    .review .stage { position:sticky; top:calc(var(--hdr) + 16px); }
+    .review .stage { position:sticky; top:calc(var(--hdr) + var(--modeH, 0px) + 16px); }
     .player video { max-height:calc(100svh - 160px); }
     .pickbar { left:232px; padding-left:40px; padding-right:40px; }
     #tPick, #tReq, #tAccSub, #tAccount, #tShoots { max-width:560px; }
@@ -555,7 +578,7 @@
   .wk-for .lk { position:relative; } .wk-for .lk::before { content:""; position:absolute; inset:-11px -7px; }   /* 44 px to the finger, one line to the eye */
   .wk-sub a, .wk-sub .lk { color:var(--accent); font-weight:600; text-decoration:none; white-space:nowrap; }
   .wk-sub .lk { background:none; border:0; padding:0; min-height:0; font-size:inherit; display:inline; cursor:pointer; }
-  .wk-sec { margin-top:var(--s5); scroll-margin-top:calc(var(--hdr) + var(--safeT) + 56px); }
+  .wk-sec { margin-top:var(--s5); scroll-margin-top:calc(var(--hdr) + var(--safeT) + var(--modeH, 0px) + 56px); }
   .wk-sec .row.between { flex-wrap:nowrap; align-items:center; min-height:var(--tap); }
   .wk-sec .row.between > div:first-child { min-width:0; }
   .wk-sec .blurb { font-size:var(--fs-small); line-height:18px; }
@@ -566,7 +589,7 @@
   .wk-jump::-webkit-scrollbar { display:none; }
   .wk-jump button { flex:none; min-height:var(--tap); padding:6px 14px; font-size:var(--fs-sec); font-weight:600; border-radius:999px; background:var(--surface); border:1px solid var(--line2); }
   /* Opened from the one link under the title; closed, it takes no room (it used to be offered twice on this page). */
-  .wk-how { margin-top:var(--s2); border-top:1px solid var(--line); border-bottom:1px solid var(--line); scroll-margin-top:calc(var(--hdr) + var(--safeT) + 56px); }
+  .wk-how { margin-top:var(--s2); border-top:1px solid var(--line); border-bottom:1px solid var(--line); scroll-margin-top:calc(var(--hdr) + var(--safeT) + var(--modeH, 0px) + 56px); }
   .wk-how:not([open]) { display:none; }
   .wk-how > summary { list-style:none; cursor:pointer; min-height:var(--tap); display:flex; align-items:center; justify-content:space-between; font-size:var(--fs-sec); font-weight:600; color:var(--accent); }
   .wk-how > summary::-webkit-details-marker { display:none; }
@@ -697,7 +720,7 @@
   .rep-top .k { font-size:var(--fs-small); color:var(--sec); overflow-wrap:anywhere; }
   .rep-top .v { font-size:28px; line-height:34px; font-weight:650; font-variant-numeric:tabular-nums; }
   .rep-top .s { font-size:12px; color:var(--sec); }
-  #wkReport { scroll-margin-top:calc(var(--hdr) + var(--safeT) + 56px); }
+  #wkReport { scroll-margin-top:calc(var(--hdr) + var(--safeT) + var(--modeH, 0px) + 56px); }
   /* The last content stays above a bottom bar of any height (on a 320 px screen the bar wraps to about 143 px). */
   body:has(#wkBar:not([hidden])) main.content { padding-bottom:calc(var(--nav) + var(--barH, 96px) + 16px + var(--safeB)); }
   body.picking:has(#ideaBar:not([hidden])) main.content { padding-bottom:calc(var(--nav) + var(--barH, 96px) + 16px + var(--safeB)); }
@@ -947,6 +970,7 @@
           <div><div class="stat" id="sPosted">0</div><div class="small sec">posted</div></div>
           <div><div class="stat" id="sViews">—</div><div class="small sec" id="sViewsL">views</div></div>
         </div>
+        <div class="usual" id="hUsual" hidden></div>
         <p class="small sec mt3" id="hDashNote"></p>
         <div class="list mt3" id="hTop"></div>
       </div>
@@ -1625,7 +1649,8 @@ function modeBar() {
     b.append(document.createTextNode(" · "), sw);
   }
   document.body.prepend(b); document.body.classList.add(`mode-${MODE}`);
-  // The desktop sidebar starts under this bar (its wordmark sat behind it).
+  if (DEMO) $("hWeekly").before($("hDash"));   // their own results before other people's trends (Brian, 2026-12-23)
+  // The top bar and the desktop sidebar start under this bar (they sat behind it).
   const fit = () => document.documentElement.style.setProperty("--modeH", `${b.offsetHeight}px`); fit(); window.addEventListener("resize", fit);
 }
 
@@ -2309,7 +2334,8 @@ function introCard(steps, slim = false) {
 
 // Weekly waits for the clinic's first video on Home (same review): until then Home is about getting that one made. The
 // Weekly tab and its email are unchanged.
-const weeklyOnHome = () => !!(WL && H && !isStudio() && H.videos.length);
+const weeklyOnHome = () => !!(WL && H && !isStudio() && (DEMO || H.videos.length));   // the sales demo always shows Weekly (Brian, 2026-12-23)
+const TREND_NOTE = "Trending now, not made by Genosis";   // the demo says whose the posts are, wherever they stand
 
 // Home: GENOSIS Weekly (V3, 2026-12-14). Below anything the clinic has to do (review, sign, pay, shoot day), above its
 // own video list. The latest report's top 3 picks, a NEW tag until it is opened, one way into the whole Weekly. Peeking
@@ -2335,7 +2361,7 @@ async function renderHomeWeekly() {
   all.onclick = () => go(`ideas/w-${latest.week}`);
   head.append(h, all);
   const about = el("p", "sec small", weekLabel(latest.week));
-  g.append(head, about);
+  g.append(head, ...(DEMO ? [el("p", "small trendnote", TREND_NOTE)] : []), about);
   const ul = el("ul", "wk-rail"); ul.setAttribute("aria-label", "This week's top ideas"); g.append(ul);
   renderHomeSide();
   try {
@@ -2418,7 +2444,7 @@ function renderHome() {
     else if (pend) sideNext = nextLine(null, pend);
   } else if (setup) {
     hero.append(heroText(J.booking.stage === "payment" ? "Pay your deposit" : J.booking.stage === "agreement" ? "Review and sign" : "Welcome to Genosis"));
-    if (!isStudio() && !["agreement", "payment"].includes(J.booking.stage)) hero.append(introCard([["Set up", "details, sign, pay"], ["We film", "at your clinic"], ["Review", "approve, then post"]], true));
+    if (!DEMO && !isStudio() && !["agreement", "payment"].includes(J.booking.stage)) hero.append(introCard([["Set up", "details, sign, pay"], ["We film", "at your clinic"], ["Review", "approve, then post"]], true));
   } else if (review.length) {
     reviewFirst();
     if (next && next.date !== today) sideNext = nextLine(next);
@@ -2474,7 +2500,7 @@ function renderHome() {
     const first = !h.videos.length && !h.shoots.past.length && !h.shoots.requests.some((r) => r.status === "confirmed");
     hero.append(heroText(first ? "Plan your first shoot" : "Plan your next shoot", "Choose one date. A backup is optional."));
     hero.append(heroBtn("Choose dates", () => startPicking()));
-    if (first && !J) {
+    if (first && !J && !DEMO) {
       hero.append(introCard([["Choose dates", "and a backup"], ["We confirm", "day and start time"], ["Review", "approve, then post"]]));
     }
   } else {
@@ -2522,6 +2548,7 @@ function renderHome() {
     const linked = d.top.some((t) => t.links && t.links.length);
     if (d.measured) { $("sViews").textContent = num(d.views_total); $("hDashNote").textContent = "Views are read from the public posts a few times a week."; }
     else { $("sViews").textContent = "—"; $("hDashNote").textContent = linked ? "Counting views. The first numbers show within a few days." : "Add the post link on each video and we'll track its views."; }
+    drawUsual($("hUsual"), d);
     const top = $("hTop"); top.replaceChildren();
     const withViews = d.top.filter((t) => t.views !== null && t.views !== undefined).slice(0, 3);
     top.hidden = !withViews.length || !d.measured;
@@ -2533,6 +2560,31 @@ function renderHome() {
     }
   }
   renderAds(h.ads);
+}
+/** The most viewed video beside the clinic's usual posts, only with at least five real view counts to compare with (usual_posts).
+ *  The server has none for a real clinic yet, so today only the demo's marked sample draws this; without it Home is as it was. */
+let layUsual = () => {};
+addEventListener("resize", () => layUsual());
+function drawUsual(box, d) {
+  const best = d.top.find((t) => t.views > 0), usual = (Array.isArray(d.usual_posts) ? d.usual_posts : []).filter((v) => Number.isFinite(v) && v >= 0);
+  const s = [...usual].sort((a, b) => a - b), m = s.length >> 1, mid = s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  box.replaceChildren(); layUsual = () => {}; box.hidden = !(d.measured && best && usual.length >= 5 && mid > 0);
+  if (box.hidden) return;
+  const k = (n) => n >= 1000 && n < 10000 ? `${(n / 1000).toFixed(1).replace(".0", "")}K` : num(n);
+  const times = `${(best.views / mid).toFixed(1).replace(".0", "")}×`, all = [...usual, best.views], max = Math.max(...all);
+  const head = el("div", "uhead"); head.append(el("h3", "", `${times} your usual views`)); if (DEMO) head.append(el("span", "sampletag", "Sample data"));
+  const bars = el("div", "bars"); bars.style.setProperty("--n", all.length); bars.setAttribute("role", "img");
+  bars.setAttribute("aria-label", `Bar chart. ${best.title}, ${k(best.views)} views. Your last ${usual.length} usual posts: ${usual.map(k).join(", ")}. The middle one is ${k(mid)}.`);
+  const bar = (n, top) => { const c = el("div", top ? "bar top" : "bar"), i = el("i"); i.style.setProperty("--v", n / max); c.append(el("b", "", k(n)), i); return c; };
+  // Columns: all the bars, then their names under them. Lying down: each name right after its own bars.
+  const cols = usual.map((n) => bar(n)), topBar = bar(best.views, true), usualK = el("div", "k usualk", "Your usual posts"), topK = el("div", "k topk", best.title);
+  const lay = () => {
+    bars.classList.remove("rows"); bars.replaceChildren(...cols, topBar, usualK, topK);
+    if (!bars.offsetWidth || ![...bars.children].some((c) => c.scrollWidth > c.clientWidth + 1 || (c.firstElementChild && c.firstElementChild.offsetWidth > c.clientWidth + 1))) return;
+    bars.classList.add("rows"); bars.replaceChildren(topK, topBar, usualK, ...cols);
+  };
+  box.append(head, el("p", "sec small mt1", `${best.title} got ${k(best.views)} views. Your usual post gets ${k(mid)}.`), bars);
+  layUsual = lay; lay();
 }
 /** Videos that can't be shared until the clinic says whether a patient is in them. */
 function consentLine(asks) {
@@ -5173,7 +5225,7 @@ async function openWeekly(week) {
   $("wWeek").textContent = `Week of ${short(week)}`;
   const sub = el("p", "wk-sub wk-for");
   const P0 = WR.performance;
-  const howFacts = DEMO ? "In this demo the posts are real public posts we picked. Each card shows the day its numbers were read. Your own Weekly covers the 7 days before each issue." : [W ? `This week means posts from ${short(W.from)} to ${short(W.to)}, the 7 days before this issue.` : "",
+  const howFacts = DEMO ? "This is an example issue. The posts are real public posts we picked. Each card shows the day its numbers were read. Your own Weekly covers the 7 days before each issue." : [W ? `This week means posts from ${short(W.from)} to ${short(W.to)}, the 7 days before this issue.` : "",
     T && T.collected_through ? `Data collected through ${short(T.collected_through)}.` : ""].filter(Boolean).join(" ");
   const how = el("details", "wk-how"); how.id = "wkHow";
   const hs = el("summary", "", "Hide how we picked");
@@ -5188,7 +5240,7 @@ async function openWeekly(week) {
   const howBtn = lk("How we picked these", () => { how.open = !how.open; if (how.open) hs.focus({ preventScroll: true }); });
   howBtn.setAttribute("aria-controls", "wkHow"); howBtn.setAttribute("aria-expanded", "false");
   how.addEventListener("toggle", () => { howBtn.setAttribute("aria-expanded", String(how.open)); if (!how.open && (document.activeElement === hs || document.activeElement === document.body)) howBtn.focus({ preventScroll: true }); });
-  if (DEMO) sub.append(el("span", "", "Example issue · real posts"));
+  if (DEMO) sub.append(el("span", "trendnote", TREND_NOTE), el("span", "realnote", "real posts"));
   else if (W) sub.append(el("span", "", `Posts ${short(W.from)}–${W.from.slice(0, 7) === W.to.slice(0, 7) ? Number(W.to.slice(8)) : short(W.to)}`));
   sub.append(howBtn);
   if (P0 && (P0.organic || P0.paid)) sub.append(lk("Your results ↓", () => { const r = $("wkReport"); if (r) { r.scrollIntoView({ behavior: "smooth", block: "start" }); r.querySelector("h2")?.focus({ preventScroll: true }); } }));
