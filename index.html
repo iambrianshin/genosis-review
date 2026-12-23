@@ -1030,7 +1030,7 @@
           <label for="u_tiktok">TikTok</label><input id="u_tiktok" inputmode="url" placeholder="https://www.tiktok.com/@…">
           <label for="u_youtube">YouTube</label><input id="u_youtube" inputmode="url" placeholder="https://youtube.com/shorts/…">
           <label for="u_facebook">Facebook</label><input id="u_facebook" inputmode="url" placeholder="https://www.facebook.com/reel/…">
-          <div class="row mt4"><button class="primary" id="posted">Save links</button></div>
+          <div class="row mt4"><button id="posted">Save links</button></div>
         </div>
       </div>
     </div>
@@ -2277,6 +2277,9 @@ function renderHome() {
   if (h.cancelled && !J) hero.append(el("div", "banner", `Your booking was cancelled on ${fmtDay(h.cancelled.day)}. Questions? Email ${CONTACT}.`));
   const bundle = bundleOf(J), ours = !!bundle && !!J && inBundle(J.booking.id);   // ours: the page is about one of the bundle's shoots
   const setup = !!(J && PRE_PAY.includes(J.booking.stage));
+  // This booking's approved videos no one has downloaded yet, once its balance leaves them open (the server decides each download).
+  const ready = J && !(J.balance?.lock && J.balance.cents > 0)
+    ? h.videos.filter((v) => downloadReady(v) && v.stage !== "posted" && (J.videos || []).some((x) => x.id === v.id && !x.downloaded)) : [];
 
   const reviewFirst = (tag) => {
     heroIsVideos = true;
@@ -2318,11 +2321,35 @@ function renderHome() {
     reviewFirst();
     if (next && next.date !== today) sideNext = nextLine(next);
     else if (pend) sideNext = nextLine(null, pend);
+  } else if (ready.length) {
+    // Paid and approved, not downloaded yet (2026-12-22 review, item 8): before, Home only listed covers and the clinic had to
+    // find the download on its own. It goes once a download link was issued, so it never nags about a video they have.
+    heroIsVideos = true;
+    const one = ready.length === 1;
+    hero.append(heroText(one ? "Your video is ready" : `Your ${ready.length} videos are ready`, one ? "Download it, then post it when you're ready." : "Download them, then post when you're ready."));
+    if (one) {
+      const v = ready[0], wrap = el("div", "hsingle"), info = el("div", "info"), get = heroBtn("Download", async () => {
+        get.disabled = true;
+        try { location.href = (await call({ action: "download", job_id: v.id, variant: "ig" })).url; }
+        catch (e) { toast(e.message); if (e.status >= 400 && e.status < 500) refreshHome(); } finally { get.disabled = false; }
+      });
+      info.append(el("h3", "", v.title), el("div", "small sec mt1", [v.duration_s ? clock(v.duration_s) : "", "Instagram size (1080p)"].filter(Boolean).join(" · ")), get);
+      wrap.append(tile(v, { meta: false }), info); hero.append(wrap);
+    } else {
+      const rail = el("div", "rail"); rail.setAttribute("aria-label", "Videos to download"); for (const v of ready) rail.append(tile(v));
+      hero.append(rail, heroBtn(`Download ${ready.length} videos`, async () => {
+        // The new screen goes to its top on the next frame: that first, then down to the links (else a quick answer lost).
+        go("videos"); await new Promise((r) => requestAnimationFrame(r)); await $("dlAll").onclick(); $("dlAllBox").scrollIntoView({ block: "center" });
+      }));
+    }
+    if (next && next.date !== today) sideNext = nextLine(next);
+    else if (pend) sideNext = nextLine(null, pend);
   } else if (next && !next.held) {
     hero.append(heroText("Your next shoot", [fmtDay(next.date), next.start ? hm(next.start) : "", h.clinic.city].filter(Boolean).join(" · ")));
-    const M = J && J.money, owe = !!(M && M.due_now_cents > 0);
-    hero.append(heroBtn("View shoot", () => go("shoots"), owe ? "" : "primary"));   // money due today is the one thing to do
-    drawShotPlans($("hPlan"), J); $("hPlan").hidden = !$("hPlan").childElementCount;
+    // One solid button: money due today, else a plan waiting for their answer (2026-12-22 review), else the shoot.
+    const M = J && J.money, owe = !!(M && M.due_now_cents > 0), plan = ((J && J.shot_plans) || []).some((p) => p.owner_status === "pending");
+    hero.append(heroBtn("View shoot", () => go("shoots"), owe || plan ? "" : "primary"));
+    drawShotPlans($("hPlan"), J, !owe); $("hPlan").hidden = !$("hPlan").childElementCount;
   } else if (pend) {
     hero.append(heroText("Shoot requested", `${short(pend.preferred_date)} · Waiting for Genosis to confirm.`));
     if (pend.alt_date) hero.append(el("p", "small sec mt1", `Backup ${short(pend.alt_date)}`));
@@ -2370,7 +2397,7 @@ function renderHome() {
   // beside it (desktop) or right under it (phone) and a one-tap way to Weekly. Nothing of the kind: GENOSIS Weekly moves up.
   const B = J && J.balance;
   const asks = canAnswer() ? consentNeeded() : [];
-  HOME_TASK = asks.length > 0 || setup || cancelOpen(J) || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0) || !!bundle;
+  HOME_TASK = asks.length > 0 || setup || cancelOpen(J) || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0) || !!bundle || ready.length > 0;
   const bc = $("hBundle"); bc.replaceChildren(); if (bundle) drawBundleCard(bc, bundle); bc.hidden = !bundle;
   $("hNext").replaceChildren(...(asks.length ? [consentLine(asks)] : []), ...(sideNext ? [sideNext] : []), ...(earlierHeld(next, J) ? [el("div", "banner", EARLIER)] : []));
   renderHomeSide();
@@ -2877,6 +2904,9 @@ function renderVideo() {
     $("decideText").textContent = (d.shared_render_no ? `The clinic still sees v${d.shared_render_no}.` : "Not shared with the clinic yet.") +
       (approvedOnScreen ? "" : ` Approve v${d.video.render_no} in the Studio app first.`);
   }
+  // Download is what's next once a video is approved; Save links comes after posting. One solid button (2026-12-22 review).
+  const lead = $("approve").hidden && $("share").hidden && $("submitRound").hidden;
+  $("download").classList.toggle("primary", lead); $("downloadOrig").classList.toggle("primary", lead && $("download").hidden);
   $("dlGroup").hidden = $("download").hidden && $("downloadOrig").hidden && $("share").hidden &&
     $("bookLink").hidden;
 
@@ -3949,7 +3979,7 @@ function renderJourney() {
   if (b.stage === "payment") return drawPay(card, J);
 }
 
-function drawShotPlans(card, J) {
+function drawShotPlans(card, J, lead = true) {
   for (const p of (J && J.shot_plans) || []) {
     const box = el("div", `card shotplan${p.owner_status === "pending" ? " open" : ""}`);
     box.append(el("div", "small sec", "Shot plan"), el("h3", "mt1", p.title || (p.script && p.script.title) || "Your shot plan"));
@@ -3966,7 +3996,7 @@ function drawShotPlans(card, J) {
     else {
       box.append(el("div", "small sec mt3", "Please approve it, or tell us what to change, at least 72 hours before the shoot."));
       const r2 = el("div", "row mt3");
-      const ok = el("button", "primary", "Approve plan");
+      const ok = el("button", lead ? "primary" : "", "Approve plan"); lead = false;   // one solid button, also with two plans waiting
       ok.onclick = async () => { try { takeJourney(await call({ action: "shot_plan_answer", plan_id: p.id, status: "approved" })); renderAll(); toast("Approved. See you at the shoot!"); } catch (e) { toast(e.message); } };
       const no = el("button", "", "Ask for changes");
       no.onclick = async () => {
