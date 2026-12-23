@@ -822,6 +822,14 @@
       <button class="primary block mt4" id="codeBtn" type="submit">Continue</button>
       <p class="small error mt2" id="codeErr" role="alert"></p>
     </form>
+    <button type="button" class="linkbtn mt2" id="mailToggle" aria-expanded="false" aria-controls="mailForm">Email me a sign-in link</button>
+    <form id="mailForm" hidden>
+      <label for="mailIn">Email</label>
+      <input id="mailIn" type="email" autocomplete="email" required>
+      <button class="primary block mt4" id="mailBtn" type="submit">Email me a new link</button>
+      <p class="small error mt2" id="mailErr" role="alert"></p>
+      <p class="sec mt2" id="mailDone" role="status" hidden></p>
+    </form>
     <button type="button" class="linkbtn mt2" id="pwToggle" aria-expanded="false" aria-controls="signinForm">Sign in with email and password</button>
     <form id="signinForm" hidden>
       <label for="email">Email</label>
@@ -831,7 +839,7 @@
       <button class="primary block mt4" id="signinBtn" type="submit">Sign in</button>
       <p class="small error mt2" id="signinErr" role="alert"></p>
     </form>
-    <p class="hint mt4" id="signinHelp">Can’t sign in, or forgot your password? Email <a href="mailto:hello@genosis.ai?subject=Portal%20sign-in%20help">hello@genosis.ai</a> and we’ll send you a new sign-in link.</p>
+    <p class="hint mt4" id="signinHelp">Still can’t sign in? Email <a href="mailto:hello@genosis.ai?subject=Portal%20sign-in%20help">hello@genosis.ai</a> and we’ll help.</p>
   </div>
 </main>
 
@@ -1246,7 +1254,7 @@
     <h1>Studio</h1>
     <p class="sec mt1">Everything clinics asked for, all clinics. Only Genosis sees this.</p>
     <div class="group" id="stWeekly"><h2>Weekly operations</h2><div class="small sec">This week's research, publication and what clinics did with it. Only Genosis sees this.</div><div id="stWeeklyBody" class="mt3"><div class="skel" style="height:120px"></div></div></div>
-    <div class="group"><h2>Content Day requests</h2><div class="small sec">From their saved ideas. A request is not a booking until you book it.</div><div class="list" id="stContent"></div></div>
+    <div class="group"><h2>Content Day requests</h2><div class="small sec">With or without saved ideas. A request is not a booking until you book it.</div><div class="list" id="stContent"></div></div>
     <div class="group"><h2>Shoot days</h2><div class="list" id="stShoots"></div></div>
     <div class="group"><h2>3-Shoot Bundles</h2><div class="small sec" id="stBundleNote"></div>
       <div id="stBundleOffer" hidden><label for="bunClinic">Clinic</label><select id="bunClinic"></select><button class="mt3" id="bunOffer" type="button">Offer the bundle</button></div>
@@ -1842,7 +1850,8 @@ async function boot() {
     const { error } = await sb.auth.verifyOtp({ token_hash: invite || reset, type: invite ? "invite" : "recovery" });
     if (error) {
       show("vSignin");
-      $("codeErr").textContent = "That link has expired or was already used. Enter the code from Genosis, or email us below for a new link.";
+      if (error.name === "AuthRetryableFetchError") $("codeErr").textContent = "We couldn’t open your link. Check your connection, then tap it again in your email.";
+      else linkExpired();
       return;
     }
     await start();
@@ -1857,6 +1866,33 @@ async function boot() {
   await start();
 }
 
+/** "Email me a sign-in link" (roadmap phase 2): the owner gets back in without Genosis. The server never says whether an address has a
+ *  portal, so neither does this. One solid button: this form's while it is open, else the code's. */
+function openMailForm(open) {
+  $("mailForm").hidden = !open; $("mailToggle").setAttribute("aria-expanded", String(open));
+  $("codeBtn").classList.toggle("primary", !open);
+}
+$("mailToggle").onclick = () => { openMailForm($("mailForm").hidden); if (!$("mailForm").hidden) $("mailIn").focus(); };
+/** A used or old link: the way to a new one comes first, the code and the password stay under it. */
+function linkExpired() {
+  document.querySelector("#vSignin h1").textContent = "This link has expired";
+  document.querySelector("#vSignin h1 + p").textContent = "Each link works once, within 24 hours. Enter your email and we’ll send a new one.";
+  $("mailToggle").hidden = true; openMailForm(true); $("codeForm").before($("mailForm")); $("mailForm").classList.add("mt5");
+}
+$("mailForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const email = $("mailIn").value.trim();
+  $("mailErr").textContent = ""; $("mailDone").hidden = true; $("mailBtn").disabled = true;
+  try {
+    const r = await fetch(FUNCTION_URL, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ action: "signin_link", email }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "That didn’t work. Try again in a minute.");
+    $("mailDone").textContent = `If ${email} has a Genosis portal, a new link is on its way. It can take a few minutes, so check your spam folder too.`;
+    $("mailDone").hidden = false;
+  } catch (err) { $("mailErr").textContent = err instanceof TypeError ? "You’re offline. Check your connection, then try again." : err.message; }
+  finally { $("mailBtn").disabled = false; }
+};
 $("pwToggle").onclick = () => { const f = $("signinForm"); f.hidden = !f.hidden; $("pwToggle").setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) $("email").focus(); };
 $("signinForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -1890,7 +1926,7 @@ $("codeForm").onsubmit = async (e) => {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "That code didn't work.");
     const { error } = await sb.auth.verifyOtp({ token_hash: j.token_hash, type: j.type });
-    if (error) throw new Error("That code has expired. Email us below for a new one.");
+    if (error) throw new Error("That code has expired. Ask for a sign-in link below.");
     $("codeIn").value = "";
     await start();
   } catch (err) { $("codeErr").textContent = err.message; } finally { $("codeBtn").disabled = false; }
@@ -2177,6 +2213,14 @@ function confirmedNext() {
   const r = H.shoots.requests.find((x) => x.status === "confirmed" && x.confirmed_date === d);
   return { date: d, start: r && r.confirmed_start, end: r && r.confirmed_end, held: heldByCancel(r) };
 }
+/** The shoot is done, paid and downloaded, and nothing newer is booked or asked for: the next one can be asked for (roadmap phase 2).
+ *  "asked": it was, and Genosis hasn't set it up yet. */
+function nextShootAsk(J = journeyOf()) {
+  if (!J || J.booking.stage !== "complete" || J.balance?.cents > 0 || bundleOf(J) || cancelOpen(J) || confirmedNext() || pendingRequest()) return null;
+  return H.next_day_asked ? "asked" : "open";
+}
+const planNext = () => { SEL.clear(); planKey = crypto.randomUUID(); planPick = null; $("planDone").hidden = true; go("ideas/plan"); };
+const ASKED_LINE = () => `${H.next_day_asked.preferred_date ? `You asked for ${short(H.next_day_asked.preferred_date)}. ` : ""}Genosis will reach out to set it up. Nothing is booked or charged yet.`;
 /** Can this clinic request dates right now (and if not, why not)? */
 const PROPOSAL_TEXT = "Your studio is preparing your Brand Film proposal. You'll review, sign and pay before choosing dates.";
 function canRequest(J = journeyOf()) {
@@ -2357,6 +2401,10 @@ function renderHome() {
   } else if (J && J.booking.stage === "editing") {
     hero.append(heroText("We're editing your videos", "We'll add them here when they're ready."));
     if (J.shoot) hero.append(heroBtn("View shoot", () => go("shoots"), ""));
+  } else if (nextShootAsk(J)) {
+    const open = nextShootAsk(J) === "open";
+    hero.append(heroText(open ? "Plan your next shoot" : "Next shoot requested", open ? "Pick a day that works, with or without saved ideas." : ASKED_LINE()),
+      open ? heroBtn("Plan my next shoot", planNext) : heroBtn("View request", () => go("ideas"), ""));
   } else if (h.videos.length && !cr.ok) {
     heroIsVideos = true;
     hero.append(heroText("Your latest videos"));
@@ -2397,9 +2445,9 @@ function renderHome() {
   // beside it (desktop) or right under it (phone) and a one-tap way to Weekly. Nothing of the kind: GENOSIS Weekly moves up.
   const B = J && J.balance;
   const asks = canAnswer() ? consentNeeded() : [];
-  HOME_TASK = asks.length > 0 || setup || cancelOpen(J) || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0) || !!bundle || ready.length > 0;
+  HOME_TASK = asks.length > 0 || setup || cancelOpen(J) || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0) || !!bundle || ready.length > 0 || !!nextShootAsk(J);
   const bc = $("hBundle"); bc.replaceChildren(); if (bundle) drawBundleCard(bc, bundle); bc.hidden = !bundle;
-  $("hNext").replaceChildren(...(asks.length ? [consentLine(asks)] : []), ...(sideNext ? [sideNext] : []), ...(earlierHeld(next, J) ? [el("div", "banner", EARLIER)] : []));
+  $("hNext").replaceChildren(...(asks.length ? [consentLine(asks)] : []), ...(sideNext ? [sideNext] : []), ...(unlinked(J).length && canAnswer() ? [linkLine(unlinked(J))] : []), ...(earlierHeld(next, J) ? [el("div", "banner", EARLIER)] : []));
   renderHomeSide();
 
   // Monthly plan only: "6 of 8 videos delivered".
@@ -2436,6 +2484,14 @@ function consentLine(asks) {
   const b = el("button", "nextline"); b.type = "button"; b.id = "hConsent";
   const t = el("span", "grow"); t.append(el("span", "lbl", "Needed before we can share"), el("b", "", `Is a patient in ${asks.length === 1 ? "your video" : `your ${asks.length} videos`}?`));
   b.append(iconTile("play", "amber"), t, chev()); b.onclick = () => { go("videos"); window.scrollTo(0, 0); }; return b;
+}
+/** Downloaded videos with no post link yet: the link is what the views are counted from. */
+const unlinked = (J) => J ? H.videos.filter((v) => downloadReady(v) && v.stage !== "posted" && (J.videos || []).some((x) => x.id === v.id && x.downloaded)) : [];
+let toPostLinks = null;   // the video whose link section should be on screen once it has loaded
+function linkLine(vs) {
+  const b = el("button", "nextline"); b.type = "button"; b.id = "hLinks";
+  const t = el("span", "grow"); t.append(el("span", "lbl", vs.length === 1 ? "Posted your video?" : "Posted your videos?"), el("b", "", "Add the link and we’ll track the views"));
+  b.append(iconTile("play", "blue"), t, chev()); b.onclick = () => { if (vs.length === 1) toPostLinks = vs[0].id; go(vs.length === 1 ? `videos/${vs[0].id}` : "videos"); }; return b;
 }
 function nextLine(next, pend) {
   const b = el("button", "nextline"); b.type = "button";
@@ -2933,6 +2989,7 @@ function renderVideo() {
   // the studio too: delivered/posted don't stand in for it (2026-12-14 Codex G2/G3; the server refuses it).
   $("postSec").hidden = d.owner_approved !== true;
   for (const p of PLATFORMS) { const i = $(`u_${p}`); if (!i.value && d.posted_urls[p]) i.value = d.posted_urls[p]; }
+  if (toPostLinks === d.id && !$("postSec").hidden) { toPostLinks = null; requestAnimationFrame(() => $("postSec").scrollIntoView({ block: "center" })); }
 }
 // A note opens the version it was left on, at its second (2026-12-13: before, it jumped to the same second of
 // whatever version was on screen, which is another scene once earlier parts change length).
@@ -3301,6 +3358,8 @@ function renderShoots() {
       box.append(el("p", "sec", "Your shoot is done. We're editing your videos."));
       const ch = el("button", "quiet sm", "Shoot didn't happen? Choose a new date"); ch.onclick = () => startPicking(J.shoot.request_id); box.append(ch);
     } else if (J?.booking.stage === "editing") box.append(el("p", "sec", "Your shoot is done. We're editing your videos."));
+    else if (nextShootAsk(J)) box.append(el("p", "sec", nextShootAsk(J) === "open" ? "Your last shoot is wrapped up. Ready for the next one?" : ASKED_LINE()),
+      nextShootAsk(J) === "open" ? heroBtn("Plan my next shoot", planNext, "primary mt3") : heroBtn("View request", () => go("ideas"), "mt3"));
     else box.append(heroBtn("View shoot ideas", () => go("ideas")));
   }
   if (!asked) drawCancelStatus(box, J);
@@ -4508,7 +4567,7 @@ function renderIdeas() {
     c.textContent = open.kind === "add_to_shoot"
       ? `We have your request to add ${plural(open.items.length, "idea")} to your ${to?.shoot_date ? `${short(to.shoot_date)} shoot` : "next shoot"}. ${
         state === "held" ? "It’s on hold while Genosis reviews your cancellation." : state === "gone" ? "That shoot isn’t open any more. Genosis will contact you." : "Genosis will confirm."}`
-      : `Your Content Day request (${plural(open.items.length, "idea")}) is with Genosis. We'll reach out to set it up.`;
+      : `Your Content Day request${open.items.length ? ` (${plural(open.items.length, "idea")})` : ""} is with Genosis. We'll reach out to set it up.`;
     rq.append(c);
   }
   if (!IDEAS.ideas.length) {
@@ -5259,7 +5318,11 @@ $("wantSave").onclick = async () => {
 $("wantClose").onclick = () => { localStorage.removeItem("genosis-want"); go("ideas", { replace: true }); };
 
 function renderContentDayPlan() {
-  if (!IDEAS || !SEL.size) { if (!$("planDone").hidden) return; return go("ideas", { replace: true }); }
+  // Opened from Home or Shoots, or reloaded here: the saved ideas are read first (applyRoute asks for them on the Ideas tabs only).
+  if (!IDEAS && !ideasFailed) { $("planErr").textContent = ""; if (!ideasLoad) loadIdeas().then(() => { if (!$("tPlan").hidden) renderContentDayPlan(); }); return; }
+  // Without ideas only a new Content Day can be asked for; ideas for a booked shoot are what that request is.
+  if (!IDEAS || (!SEL.size && (IDEAS.open_request || IDEAS.next?.kind !== "new_content_day"))) { if (!$("planDone").hidden) return; return go("ideas", { replace: true }); }
+  $("planDone").hidden = true; $("planSend").hidden = false;
   const add = IDEAS.next && IDEAS.next.kind === "add_to_shoot";
   const pkg = IDEAS.next && IDEAS.next.package, held = ideasHeld(), S = IDEAS.shoot, to = planTarget = shootForIdeas();
   const many = add && !held && !!S?.choices.length;
@@ -5276,13 +5339,18 @@ function renderContentDayPlan() {
       ? `We'll add these to your shoot${to.shoot_date ? ` on ${fmtDay(to.shoot_date)}${to.start ? ` at ${hm(to.start)}` : ""}` : ""}.`
       : `We'll add these to the Content Day you booked on ${short(to.booked_on)} (${many ? `${bookRef(to)}, ` : ""}no shoot date yet).`} No new booking or payment.${others}`
     : `${IDEAS.next.after_current ? "Your last shoot's videos are still in editing, so this is for the Content Day after that. " : ""}` +
-      `Genosis reviews your ideas and sets up your next Content Day${pkg ? ` (${pkg.name}, ${money(pkg.price_cents)})` : ""}. Nothing is charged now: the agreement, deposit and date come next, the same as last time.`;
+      `Genosis ${SEL.size ? "reviews your ideas and " : ""}sets up your next Content Day${pkg ? ` (${pkg.name}, ${money(pkg.price_cents)})` : ""}. Nothing is charged now: the agreement, deposit and date come next, the same as last time.`;
   $("planDates").hidden = add;
   for (const id of ["planHelp", "planIdeas", "planNoteLabel", "planNote", "planBack"]) $(id).hidden = false;
   $("planTitle").textContent = "Review your request";
   const picked = IDEAS.ideas.filter(i => SEL.has(i.id));
   reviewedIds = picked.map(i => i.id);
-  const box = $("planIdeas"); box.replaceChildren(el("h3", "", plural(picked.length, "idea")));
+  const box = $("planIdeas"), none = !picked.length; box.replaceChildren(el("h3", "", none ? "No ideas picked yet" : plural(picked.length, "idea")));
+  if (none) {
+    const b = el("button", "mt3", IDEAS.ideas.length ? "Choose from saved ideas" : "Find ideas"); b.type = "button"; b.onclick = () => go(IDEAS.ideas.length ? "ideas" : weeklyHome());
+    box.append(el("p", "sec mt1", "That’s fine. We’ll plan the videos with you."), b); $("planTitle").textContent = "Plan your next shoot";
+  }
+  $("planBack").lastChild.textContent = none ? "Home" : "Edit selection";
   for (const i of picked) box.append(ideaCard(i.video, { note: i.note }));
   for (const id of ["planNoteLabel", "planNote"]) $(id).hidden = held;
   $("planErr").textContent = planDayProblem(); $("planSend").hidden = held; $("planSend").disabled = to === undefined;
@@ -5312,11 +5380,11 @@ function planDayProblem() {
   return "";
 }
 for (const id of ["planDate", "planAlt"]) $(id).onchange = () => { $("planErr").textContent = planDayProblem(); };
-$("planBack").onclick = () => go("ideas");
+$("planBack").onclick = () => go(SEL.size ? "ideas" : "home");
 $("planSend").onclick = async () => {
   const add = IDEAS.next && IDEAS.next.kind === "add_to_shoot";
   if (ideasHeld()) return renderContentDayPlan();
-  if (!reviewedIds?.length || reviewedIds.length !== SEL.size || reviewedIds.some(id => !SEL.has(id)) ||
+  if (!reviewedIds || (add && !reviewedIds.length) || reviewedIds.length !== SEL.size || reviewedIds.some(id => !SEL.has(id)) ||
       ideasLoad || ideasFailed || ideaWrites || IDEAS.open_request) {
     $("planErr").textContent = "Your saved ideas changed. Go back and review your selection before sending.";
     return;
@@ -5337,13 +5405,13 @@ $("planSend").onclick = async () => {
   $("planSend").disabled = true; $("planErr").textContent = "";
   try {
     const r = await call(body);   // a retry after a dropped connection sends the same key: the same request comes back
-    ideaRevision++; setIdeas(r); SEL.clear(); planKey = null;
+    ideaRevision++; setIdeas(r); SEL.clear(); planKey = null; refreshHome();
     // Sent: the form goes, so it can't be read as still waiting to be sent.
     for (const id of ["planHelp", "planIdeas", "planNoteLabel", "planNote", "planDates", "planWhich", "planBack"]) $(id).hidden = true;
     $("planTitle").textContent = "Request sent"; window.scrollTo(0, 0);
     const d = $("planDone"); d.replaceChildren(
       el("p", "", r.request.kind === "add_to_shoot" ? `We'll add these ideas to your ${r.request.shoot?.shoot_date ? `${short(r.request.shoot.shoot_date)} ` : ""}shoot and confirm with you.` : "Genosis will reach out to set up your next Content Day. Nothing has been booked or charged yet."));
-    const back = el("button", "mt3", "View saved ideas"); back.onclick = () => go("ideas"); d.append(back);
+    const back = el("button", "mt3", r.request.items.length ? "View saved ideas" : "Back to Home"); back.onclick = () => go(r.request.items.length ? "ideas" : "home"); d.append(back);
     d.hidden = false; $("planSend").hidden = true; $("planNote").value = "";
   } catch (e) {
     if (e.stale) { $("planSend").disabled = false; return; }
@@ -5485,7 +5553,7 @@ function renderStudio() {
         toast(made ? `${plural(made, "script draft")} saved. Open them in the app's Scripts tab.` : "Every reference already has its script draft.");
       } catch (e) { toast(e.message); try { STUDIO = await call({ action: "studio_home" }); renderStudio(); } catch (_) {} } finally { drafts.disabled = false; }
     };
-    it.append(drafts);
+    if (r.items.length) it.append(drafts);
     // One script per reference; each becomes its own shot plan, titled after its reference (Brian picks which).
     if ((r.scripts || []).length) {
       const box = el("div", "mt2 scripts");
