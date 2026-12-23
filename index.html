@@ -93,6 +93,8 @@
     background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23636368' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 14px center/16px no-repeat; }
   label { display:block; font-size:15px; font-weight:600; margin:var(--s4) 0 var(--s2); }
   .hint { font-size:14px; line-height:20px; color:var(--sec); margin-top:var(--s1); }
+  .lblrow { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; }
+  .lblrow button { padding:0; margin:-8px 0 -4px; }
   .seg { display:flex; gap:var(--s2); flex-wrap:wrap; }
   .seg button { min-height:44px; padding:8px 16px; font-size:15px; font-weight:600; border-radius:999px; background:var(--surface); border-color:var(--line2); }
   .seg button.on, .seg button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
@@ -178,6 +180,30 @@
   .howto li span.n { flex:none; width:24px; height:24px; border-radius:24px; border:1px solid var(--line2); font-size:13px; font-weight:600; color:var(--ink);
     display:flex; align-items:center; justify-content:center; }
   .howto li b { color:var(--ink); font-weight:600; }
+  /* First screen: a sample reel beside the three steps. On a phone the welcome gets a slim one until it is tapped, so
+     the form's button stays on the first screen */
+  .intro { margin-top:var(--s3); padding:12px; border-radius:var(--r); box-shadow:var(--lift); }
+  .intro .in { display:flex; gap:var(--s4); align-items:center; }
+  .intro .txt { flex:1; min-width:0; } .intro .howto { margin:0; }
+  .intro .howto li { padding:5px 0; font-size:15px; line-height:20px; gap:var(--s2); }
+  .intro .howto li span.n { width:20px; height:20px; }
+  .reel { position:relative; flex:none; width:64px; min-height:0; aspect-ratio:9/16; padding:0; border:0; border-radius:var(--rc); overflow:hidden; background:var(--raised); }
+  .reel img, .reel video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .reel .cap { display:none; position:absolute; left:8px; right:8px; bottom:10px; padding:6px 8px; border-radius:8px; background:rgba(0,0,0,.72); color:#fff; font-size:13px; line-height:17px;
+    font-weight:600; text-align:left; white-space:normal; }
+  .reel .play { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:32px; height:32px; border-radius:32px; background:#fff; color:var(--ink);
+    display:flex; align-items:center; justify-content:center; }
+  .reel .play svg { width:18px; height:18px; }
+  .reel.on .play { display:none; }
+  .reel.big { width:148px; } .reel.big .cap { display:block; }
+  @media (max-width:359px) { .reel.big { width:112px; } .intro .in { gap:var(--s3); } }
+  @media (max-width:899px) {
+    .intro.slim { padding:0; box-shadow:none; border-radius:0; } .intro.slim .in { gap:var(--s3); }
+    .intro.slim .howto { display:flex; flex-wrap:wrap; gap:0 var(--s3); } .intro.slim .howto li { padding:0; gap:6px; } .intro.slim .howto .more { display:none; }
+    .intro.slim .small { margin-top:6px; }
+    .intro.slim .reel { width:44px; height:62px; aspect-ratio:auto; border-radius:8px; } .intro.slim .reel .play { width:28px; height:28px; }
+  }
+  @media (min-width:900px) { .intro { padding:14px; } .reel { width:96px; } .reel.big { width:180px; } }
   .meter { height:6px; border-radius:99px; background:var(--raised); overflow:hidden; margin:var(--s2) 0; }
   .meter > i { display:block; height:100%; background:var(--accent); border-radius:99px; }
   .stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--s3); }
@@ -2254,13 +2280,44 @@ function tile(v, { overlay = false, meta = true } = {}) {
 function heroText(title, lead, tag = "h1") { const f = document.createDocumentFragment(); f.append(el(tag, "", title)); if (lead) f.append(el("p", "lead mt1", lead)); return f; }
 function heroBtn(label, fn, cls = "primary") { const b = el("button", `${cls} cta`, label); b.type = "button"; b.onclick = fn; return b; }
 
+// The owner's first screen (2026-12-22 review, item 7): what they'll get and how it goes, before the form. The clip is the
+// sample edit genosis.ai already shows (stock footage, no patient) and says so. It loads, grows and plays only when tapped, has
+// no sound, and leaves with its label if it can't be loaded: the steps stand on their own.
+const REEL = { src: "https://genosis.ai/assets/8131886", caps: ["Just had a facial? Go easy tonight.", "Gentle cleanser. Skip the scrub.", "Sunscreen tomorrow, even if it’s cloudy.", "Not sure about a product? Ask us first."] };
+function introCard(steps, slim = false) {
+  const box = el("div", slim ? "intro slim" : "intro"), row = el("div", "in"), txt = el("div", "txt"), ol = el("ol", "howto"); ol.setAttribute("aria-label", "How it works");
+  steps.forEach(([b, s], i) => {
+    const li = el("li"), t = el("span"); t.append(el("b", "", b), el("span", "more", ` · ${s}`)); li.append(el("span", "n", String(i + 1)), t); ol.append(li);
+  });
+  const reel = el("button", "reel"), img = el("img"), cap = el("span", "cap", REEL.caps[0]), play = el("span", "play");
+  const note = el("p", "small sec mt2", "Sample edit, stock footage");
+  const gone = () => { reel.remove(); note.remove(); };
+  reel.type = "button"; reel.setAttribute("aria-label", "Play a sample reel"); img.alt = ""; img.onerror = gone; img.src = `${REEL.src}.jpg`; play.append(svg("play"));
+  let v = null;
+  reel.onclick = () => {
+    if (!v) {
+      v = el("video"); v.muted = v.loop = v.playsInline = true; v.setAttribute("playsinline", ""); v.src = `${REEL.src}.mp4`; v.onerror = gone;
+      v.ontimeupdate = () => { const c = REEL.caps[Math.min(REEL.caps.length - 1, Math.floor((v.currentTime / (v.duration || 8)) * REEL.caps.length))]; if (cap.textContent !== c) cap.textContent = c; };
+      v.onplay = v.onpause = () => { reel.classList.toggle("on", !v.paused); reel.setAttribute("aria-label", v.paused ? "Play a sample reel" : "Pause the sample reel"); };
+      img.after(v); reel.classList.add("big"); box.classList.remove("slim");
+    }
+    if (v.paused) v.play().catch(() => {}); else v.pause();
+  };
+  reel.append(img, cap, play); txt.append(ol, note); row.append(reel, txt); box.append(row);
+  return box;
+}
+
+// Weekly waits for the clinic's first video on Home (same review): until then Home is about getting that one made. The
+// Weekly tab and its email are unchanged.
+const weeklyOnHome = () => !!(WL && H && !isStudio() && H.videos.length);
+
 // Home: GENOSIS Weekly (V3, 2026-12-14). Below anything the clinic has to do (review, sign, pay, shoot day), above its
 // own video list. The latest report's top 3 picks, a NEW tag until it is opened, one way into the whole Weekly. Peeking
 // here doesn't mark the report read. A clinic with no Weekly yet hears when the first one comes and what it is for.
 let HOME_WR = null;
 async function renderHomeWeekly() {
   const g = $("hWeekly");
-  if (!WL || isStudio() || !H) { g.hidden = true; renderHomeSide(); return; }
+  if (!weeklyOnHome()) { g.hidden = true; renderHomeSide(); return; }
   const gen = clinicGen;
   g.replaceChildren(); g.hidden = false;
   const latest = (WL.reports || [])[0];
@@ -2361,6 +2418,7 @@ function renderHome() {
     else if (pend) sideNext = nextLine(null, pend);
   } else if (setup) {
     hero.append(heroText(J.booking.stage === "payment" ? "Pay your deposit" : J.booking.stage === "agreement" ? "Review and sign" : "Welcome to Genosis"));
+    if (!isStudio() && !["agreement", "payment"].includes(J.booking.stage)) hero.append(introCard([["Set up", "details, sign, pay"], ["We film", "at your clinic"], ["Review", "approve, then post"]], true));
   } else if (review.length) {
     reviewFirst();
     if (next && next.date !== today) sideNext = nextLine(next);
@@ -2417,11 +2475,7 @@ function renderHome() {
     hero.append(heroText(first ? "Plan your first shoot" : "Plan your next shoot", "Choose one date. A backup is optional."));
     hero.append(heroBtn("Choose dates", () => startPicking()));
     if (first && !J) {
-      const ol = el("ol", "howto"); ol.setAttribute("aria-label", "How it works");
-      [["Choose dates", "a preferred day and a backup"], ["We confirm", "the day and the start time"], ["Review your edits", "right here, then post"]].forEach(([b, s], i) => {
-        const li = el("li"); li.append(el("span", "n", String(i + 1))); const t = el("span"); t.append(el("b", "", b), document.createTextNode(` · ${s}`)); li.append(t); ol.append(li);
-      });
-      hero.append(ol);
+      hero.append(introCard([["Choose dates", "and a backup"], ["We confirm", "day and start time"], ["Review", "approve, then post"]]));
     }
   } else {
     hero.append(heroText("Your videos will live here", "Save ideas for your next shoot."), heroBtn("Explore ideas", () => go("ideas")));
@@ -2449,6 +2503,7 @@ function renderHome() {
   const bc = $("hBundle"); bc.replaceChildren(); if (bundle) drawBundleCard(bc, bundle); bc.hidden = !bundle;
   $("hNext").replaceChildren(...(asks.length ? [consentLine(asks)] : []), ...(sideNext ? [sideNext] : []), ...(unlinked(J).length && canAnswer() ? [linkLine(unlinked(J))] : []), ...(earlierHeld(next, J) ? [el("div", "banner", EARLIER)] : []));
   renderHomeSide();
+  if ($("hWeekly").hidden === weeklyOnHome()) renderHomeWeekly();   // the first video just arrived (or this is another clinic)
 
   // Monthly plan only: "6 of 8 videos delivered".
   const p = h.package;
@@ -2506,7 +2561,7 @@ function nextLine(next, pend) {
 let HOME_TASK = false;
 function renderHomeSide() {
   const wl = $("hWkLink"); wl.replaceChildren(); wl.hidden = false;
-  const latest = WL && !isStudio() && (WL.reports || [])[0];
+  const latest = weeklyOnHome() && (WL.reports || [])[0];
   $("hBody").classList.toggle("wkfirst", !HOME_TASK && !!latest);   // a Weekly that isn't out yet never goes above the first step
   if (H && HOME_TASK && latest) {
     const b = el("button", "nextline"); b.type = "button"; b.id = "hWeeklyLink";
@@ -4093,7 +4148,8 @@ function drawDetails(card, J, onDone) {
       sync(); target.focus();
     };
     source.oninput = target.oninput = sync;
-    target.after(same); sync();
+    // Beside the label, not on a row of its own: the form keeps its button on the first phone screen.
+    const row = el("div", "lblrow"), label = target.previousElementSibling; label.before(row); row.append(label, same); sync();
   }
   const more = el("details", "more mt4"); const ms = el("summary", "", "Clinic preferences (optional)"); const mb = el("div", "doc");
   for (const d of DETAILS) if (!req.has(d[0])) field(...d, mb);
