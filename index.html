@@ -2393,7 +2393,8 @@ function renderHome() {
   const next = confirmedNext(), pend = pendingRequest(), cr = canRequest();
   const hero = $("hHero"); hero.replaceChildren();
   $("hToday").hidden = true; $("hPlan").hidden = true; $("hPlan").replaceChildren();
-  let heroIsVideos = false, sideNext = null;
+  let heroIsVideos = false, sideNext = null, heroAsks = false;
+  const asks = canAnswer() ? consentNeeded() : [];
 
   // Shoot today: one short line on top, whatever else is going on.
   if (next && next.date === today && !next.held) {
@@ -2482,6 +2483,10 @@ function renderHome() {
     hero.append(heroText("Shoot requested", `${short(pend.preferred_date)} · Waiting for Genosis to confirm.`));
     if (pend.alt_date) hero.append(el("p", "small sec mt1", `Backup ${short(pend.alt_date)}`));
     hero.append(heroBtn("View request", () => go("shoots")));
+  } else if (asks.length) {
+    // A finished video that can't be shared until they answer: their move, so Home doesn't say it is still being edited (2026-12-24).
+    heroAsks = true;
+    hero.append(heroText(consentAsk(asks), `We need your answer before we can share ${asks.length === 1 ? "it" : "them"}.`), heroBtn("Answer now", toConsent));
   } else if (J && J.booking.stage === "editing") {
     hero.append(heroText("We're editing your videos", "We'll add them here when they're ready."));
     if (J.shoot) hero.append(heroBtn("View shoot", () => go("shoots"), ""));
@@ -2521,13 +2526,19 @@ function renderHome() {
   const pay = $("hPay"), wasOpen = !!($("payMore") && $("payMore").open); pay.replaceChildren();
   if (bundle?.pay_now && !(ours && setup)) drawBundlePay(pay, bundle); else if (J && !setup && !ours) drawBalance(pay, J);
   if (wasOpen && $("payMore")) $("payMore").open = true; pay.hidden = !pay.childElementCount;
+  // One solid button on Home: money that is due now comes first (as with a shoot ahead, above). Before that, what waits for their
+  // answer; a button that only opens something never competes with Pay.
+  const paySolid = pay.querySelector("button.primary"), lead = [...hero.querySelectorAll("button.primary"), ...$("hPlan").querySelectorAll("button.primary")];
+  if (paySolid && lead.length) {
+    const owed = !!bundle?.pay_now || !!(J?.money?.due_now_cents > 0), todo = heroAsks || review.length > 0 || ready.length > 0 || !!$("hPlan").querySelector("button.primary");
+    for (const b of owed || !todo ? lead : [paySolid]) b.classList.remove("primary");
+  }
   // V4: something to do, a shoot on the calendar or requested, or money owed? Then that leads, with the schedule and money
   // beside it (desktop) or right under it (phone) and a one-tap way to Weekly. Nothing of the kind: GENOSIS Weekly moves up.
   const B = J && J.balance;
-  const asks = canAnswer() ? consentNeeded() : [];
   HOME_TASK = asks.length > 0 || setup || cancelOpen(J) || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0) || !!bundle || ready.length > 0 || !!nextShootAsk(J);
   const bc = $("hBundle"); bc.replaceChildren(); if (bundle) drawBundleCard(bc, bundle); bc.hidden = !bundle;
-  $("hNext").replaceChildren(...(asks.length ? [consentLine(asks)] : []), ...(sideNext ? [sideNext] : []), ...(unlinked(J).length && canAnswer() ? [linkLine(unlinked(J))] : []), ...(earlierHeld(next, J) ? [el("div", "banner", EARLIER)] : []));
+  $("hNext").replaceChildren(...(asks.length && !heroAsks ? [consentLine(asks)] : []), ...(sideNext ? [sideNext] : []), ...(unlinked(J).length && canAnswer() ? [linkLine(unlinked(J))] : []), ...(earlierHeld(next, J) ? [el("div", "banner", EARLIER)] : []));
   renderHomeSide();
   if ($("hWeekly").hidden === weeklyOnHome()) renderHomeWeekly();   // the first video just arrived (or this is another clinic)
 
@@ -2587,10 +2598,12 @@ function drawUsual(box, d) {
   layUsual = lay; lay();
 }
 /** Videos that can't be shared until the clinic says whether a patient is in them. */
+const consentAsk = (asks) => `Is a patient in ${asks.length === 1 ? "your video" : `your ${asks.length} videos`}?`;
+const toConsent = () => { go("videos"); window.scrollTo(0, 0); };
 function consentLine(asks) {
   const b = el("button", "nextline"); b.type = "button"; b.id = "hConsent";
-  const t = el("span", "grow"); t.append(el("span", "lbl", "Needed before we can share"), el("b", "", `Is a patient in ${asks.length === 1 ? "your video" : `your ${asks.length} videos`}?`));
-  b.append(iconTile("play", "amber"), t, chev()); b.onclick = () => { go("videos"); window.scrollTo(0, 0); }; return b;
+  const t = el("span", "grow"); t.append(el("span", "lbl", "Needed before we can share"), el("b", "", consentAsk(asks)));
+  b.append(iconTile("play", "amber"), t, chev()); b.onclick = toConsent; return b;
 }
 /** Downloaded videos with no post link yet: the link is what the views are counted from. */
 const unlinked = (J) => J ? H.videos.filter((v) => downloadReady(v) && v.stage !== "posted" && (J.videos || []).some((x) => x.id === v.id && x.downloaded)) : [];
