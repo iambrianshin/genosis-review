@@ -231,6 +231,11 @@ function render() {
   // A newer version this link wasn't made for (2026-12-13), or consent not settled: say so instead of "not up yet".
   if (d.newer_version || (d.paused && d.consent_note)) $("status").textContent = d.consent_note;
   if (d.video && d.consent_ok === false) $("status").textContent += ` ${d.consent_note}`;
+  // They approved this version and Genosis is making a newer one: it stays theirs to download (Brian, 2026-12-24).
+  else if (d.new_version_coming && d.video) {
+    $("status").textContent = `You approved v${d.video.render_no}${d.video.download ? " and can still download it" : ""}. Genosis is making a new version. You'll get a new link when it's ready.` +
+      (d.balance_note ? ` ${d.balance_note}${/[.!?]$/.test(d.balance_note) ? "" : "."}` : "");
+  }
   // The approval stands whatever happens to the file. "Download it" is said only next to a link; without one, the server's
   // reason and nothing else (2026-12-19 D2: an unpaid booking read "Download it and post when ready. Complete your balance").
   else if (state !== "draft" && lines[state] && ["done", "needs_check"].includes(d.state)) {
@@ -278,7 +283,7 @@ function render() {
 
   // Posted
   // After the clinic's own approval of this version only (2026-12-14: delivered/posted don't stand in for it).
-  $("postSec").hidden = onHold(d) || d.owner_approved !== true;
+  $("postSec").hidden = onHold(d) || d.owner_approved !== true || d.new_version_coming === true;
   for (const p of PLATFORMS) { const i = $(`u_${p}`); if (!i.value && d.posted_urls[p]) i.value = d.posted_urls[p]; }
   $("posted").textContent = state === "posted" ? "Update links" : "Mark as posted";
 }

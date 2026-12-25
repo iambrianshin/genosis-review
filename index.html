@@ -2685,6 +2685,9 @@ const toReview = (v) => v.stage === "needs_review" && !onHold(v);
 const FILTERS = [["all", "All"], ["needs_review", "To review"], ["approved", "Approved"], ["posted", "Posted"]];
 const inFilter = (v, k) => k === "all" || (k === "needs_review" ? toReview(v) : k === "approved" ? ["approved", "delivered"].includes(v.stage) : v.stage === k);
 const downloadReady = (v) => ["approved", "delivered", "posted"].includes(v.stage) && !onHold(v);
+/** What "Download all" covers: also a version they approved while Genosis makes a newer one (Brian, 2026-12-24). Home doesn't push
+ *  that one as ready to post, and asks for no post link on it. */
+const canGet = (v) => downloadReady(v) || (v.keeps_approved === true && !onHold(v));
 /** Is a patient in this video? (2026-12-22, Brian) The clinic answers per video, also before Genosis shares it: until then it
  *  can't be shared. H.consents comes from the server, which decides everything; the page never asks who the patient is. */
 const consentNeeded = () => ((H && H.consents) || []).filter((c) => c.state === "needed");
@@ -2754,7 +2757,7 @@ function renderVideos() {
   renderConsents();
   // Keep neither links nor pictures for jobs missing from the latest list, including an empty list.
   for (const x of [...$("dlAllBox").children]) {
-    if (x.dataset.job && !H.videos.some((v) => v.id === x.dataset.job && downloadReady(v) && String(v.version) === x.dataset.version)) x.remove();
+    if (x.dataset.job && !H.videos.some((v) => v.id === x.dataset.job && canGet(v) && String(v.version) === x.dataset.version)) x.remove();
   }
   $("vList").replaceChildren();
   const has = H.videos.length > 0;
@@ -2775,7 +2778,7 @@ function renderVideos() {
   const B = H.journey && H.journey.balance, locked = !!(B && B.lock && B.cents > 0);
   // Only videos of the booking with the open balance are locked by it; the rest stay downloadable (the server decides each one
   // and lists what it holds back). Review A, 2026-12-18: an old paid video read "Downloads locked" because of the next shoot.
-  const approved = H.videos.filter(downloadReady);
+  const approved = H.videos.filter(canGet);
   const owing = locked ? approved.filter((v) => (H.journey.videos || []).some((x) => x.id === v.id)) : [];
   const free = approved.length - owing.length;
   $("dlAllWrap").hidden = !free; $("dlAllLock").hidden = !owing.length;
@@ -3043,7 +3046,9 @@ function renderVideo() {
     editing: "We're still editing this one. You'll see it here when it's ready.",
     needs_review: "Watch it through, then approve it or tell us what to change.",
     changes_requested: "Thanks, we have your changes. The new version will show up here.",
-    updating: `${d.owner_approved && d.video ? `You approved v${d.video.render_no}. ` : ""}Genosis is making a new version. You can approve and download it here when it's ready.`,
+    updating: d.owner_approved && d.video
+      ? `You approved v${d.video.render_no}${d.can_download ? " and can still download it" : ""}. Genosis is making a new version. It will show up here when it's ready.`
+      : "Genosis is making a new version. You can approve and download it here when it's ready.",
     approved: `You approved v${d.approved_render_no}. Download it and post it when you're ready.`,
     delivered: `Delivered (v${d.approved_render_no}). Download it and post it when you're ready.`,
     posted: "Posted. Views show on Home a few times a week.",
@@ -3107,7 +3112,8 @@ function renderVideo() {
   $("captionSec").hidden = !d.caption; $("caption").textContent = d.caption || "";
   // Post links after the owner's own approval of this version (Brian's internal approval isn't enough; Codex R2), for
   // the studio too: delivered/posted don't stand in for it (2026-12-14 Codex G2/G3; the server refuses it).
-  $("postSec").hidden = d.owner_approved !== true;
+  // While a newer version is being made the server takes no links either: they go on that one.
+  $("postSec").hidden = d.owner_approved !== true || d.stage === "updating";
   for (const p of PLATFORMS) { const i = $(`u_${p}`); if (!i.value && d.posted_urls[p]) i.value = d.posted_urls[p]; }
   if (toPostLinks === d.id && !$("postSec").hidden) { toPostLinks = null; requestAnimationFrame(() => $("postSec").scrollIntoView({ block: "center" })); }
 }
@@ -3146,7 +3152,7 @@ const stillOpen = (d) => isStudio() ? d.review_state === "draft"
   : (d.review_state === "draft" && d.owner_can_change !== false) || (d.review_state === "approved" && d.owner_can_change === true);
 /** Why the approved video on screen can't be downloaded (the server's words), or null. */
 function videoLockReason(d) {
-  if (d.stage === "updating") return null;   // a new version is coming: that is why, and the page says so
+  if (d.stage === "updating" && !d.owner_approved) return null;   // a new version is coming: that is why, and the page says so
   const open = stillOpen(d);
   return !open && d.video && d.video.url && d.consent_ok && !d.can_download ? d.balance_note || null : null;
 }
@@ -3388,14 +3394,14 @@ let dlAllRun = 0;
 $("dlAll").onclick = async () => {
   $("dlAll").disabled = true;
   const box = $("dlAllBox"), run = ++dlAllRun;
-  const requested = new Map(H.videos.filter(downloadReady).map((v) => [v.id, v.version]));
+  const requested = new Map(H.videos.filter(canGet).map((v) => [v.id, v.version]));
   try {
     const r = await call({ action: "download_all" });
     if (run !== dlAllRun) return toast("Something changed. Press Download all again.");   // a video went on hold meanwhile
     box.replaceChildren(); box.hidden = false;
     // A newer Home may already have withdrawn a file while this response was in flight.
     const files = r.files.filter((f) => requested.has(f.job_id) &&
-      H.videos.some((v) => v.id === f.job_id && downloadReady(v) && v.version === requested.get(f.job_id)));
+      H.videos.some((v) => v.id === f.job_id && canGet(v) && v.version === requested.get(f.job_id)));
     if (!files.length) box.append(el("div", "small sec", "Nothing to download yet."));
     else box.append(el("div", "small sec", "Tap each to save (links work for 15 minutes)."));
     for (const f of files) { const it = el("div", "item"); it.dataset.job = f.job_id; it.dataset.version = String(requested.get(f.job_id)); const a = el("a", "btn sm", f.title); a.href = f.url; a.setAttribute("download", f.name); it.append(a); box.append(it); }
