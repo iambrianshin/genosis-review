@@ -2456,7 +2456,7 @@ function renderHome() {
     if (one) {
       const v = ready[0], wrap = el("div", "hsingle"), info = el("div", "info"), get = heroBtn("Download", async () => {
         get.disabled = true;
-        try { location.href = (await call({ action: "download", job_id: v.id, variant: "ig" })).url; }
+        try { location.href = (await call({ action: "download", job_id: v.id, variant: "ig" })).url; tookFile(); }
         catch (e) { toast(e.message); if (e.status >= 400 && e.status < 500) refreshHome(); } finally { get.disabled = false; }
       });
       info.append(el("h3", "", v.title), el("div", "small sec mt1", [v.duration_s ? clock(v.duration_s) : "", "Instagram size (1080p)"].filter(Boolean).join(" · ")), get);
@@ -3003,7 +3003,13 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.addEventListener("online", () => freshenHome());
 // A page that simply stays in view (a tablet at the front desk) has no such event: once a minute, look at the date, and read again
 // while an answer from Genosis is due (a date, a cancellation, a payment on its way; Duet review, 2026-12-24). Not while picking dates.
-const answerDue = () => { const J = journeyOf(); return !route.arg && (!!pendingRequest() || cancelOpen(J) || !!(J && J.balance?.processing_cents)); };
+// Also from the shoot until its videos are done: Genosis shares one, sends a new version, books the next day, or the clinic downloads
+// on another screen (second review, 2026-12-24: Home kept "Your video is ready" and never offered the next shoot).
+const answerDue = () => { const J = journeyOf(); return !route.arg && (!!pendingRequest() || cancelOpen(J) || !!(J && J.balance?.processing_cents)
+  || ["editing", "review", "approved"].includes(J?.booking.stage) || !!H.next_day_asked
+  || H.videos.some((v) => ["editing", "needs_review", "changes_requested", "updating"].includes(v.stage)) || !!J?.videos?.some((x) => !x.downloaded)); };
+/** A download link was just used: Home's next step can be another one. A moment later, so the download itself starts first. */
+const tookFile = () => setTimeout(refreshHome, 1_000);
 const HOME_TICK = setInterval(() => { if (document.visibilityState === "visible" && H && (homeDay !== localToday() || answerDue())) freshenHome(); }, 60_000);
 async function refreshHome() {
   const gen = clinicGen;
@@ -3386,7 +3392,7 @@ for (const [btn, variant] of [["download", "ig"], ["downloadOrig", "original"]])
     if (!V) return;
     const gen = videoGen; $(btn).disabled = true;
     // A link that arrives after the video came down (or was left) isn't used.
-    try { const r = await call({ action: "download", job_id: V.id, variant }); if (gen === videoGen) location.href = r.url; }
+    try { const r = await call({ action: "download", job_id: V.id, variant }); if (gen === videoGen) { location.href = r.url; tookFile(); } }
     catch (e) { if (gen === videoGen) heldBy(e); toast(e.message); } finally { $(btn).disabled = false; }
   };
 }
@@ -3406,6 +3412,7 @@ $("dlAll").onclick = async () => {
     else box.append(el("div", "small sec", "Tap each to save (links work for 15 minutes)."));
     for (const f of files) { const it = el("div", "item"); it.dataset.job = f.job_id; it.dataset.version = String(requested.get(f.job_id)); const a = el("a", "btn sm", f.title); a.href = f.url; a.setAttribute("download", f.name); it.append(a); box.append(it); }
     for (const h of r.held) { const it = el("div", "item"); it.append(el("div", "grow", h.title), el("span", "small sec", h.reason)); box.append(it); }
+    if (files.length) tookFile();
   } catch (e) { toast(e.message); } finally { $("dlAll").disabled = false; }
 };
 $("revCancel").onclick = () => { $("revForm").hidden = true; renderVideo(); };
@@ -5473,7 +5480,9 @@ function renderContentDayPlan() {
       ? `We'll add these to your shoot${to.shoot_date ? ` on ${fmtDay(to.shoot_date)}${to.start ? ` at ${hm(to.start)}` : ""}` : ""}.`
       : `We'll add these to the Content Day you booked on ${short(to.booked_on)} (${many ? `${bookRef(to)}, ` : ""}no shoot date yet).`} No new booking or payment.${others}`
     : `${IDEAS.next.after_current ? "Your last shoot's videos are still in editing, so this is for the Content Day after that. " : ""}` +
-      `Genosis ${SEL.size ? "reviews your ideas and " : ""}sets up your next Content Day${pkg ? ` (${pkg.name}, ${money(pkg.price_cents)})` : ""}. Nothing is charged now: the agreement, deposit and date come next, the same as last time.`;
+      `Genosis ${SEL.size ? "reviews your ideas and " : ""}sets up your next Content Day${pkg ? ` (${money(pkg.price_cents)}${pkg.reels ? `: ${pkg.reels} edited reels, up to ${pkg.hours} hours of filming` : ""})` : ""}.` +
+      `${pkg?.first && pkg.first.price_cents < pkg.price_cents ? ` Your first shoot was ${money(pkg.first.price_cents)} for ${pkg.first.reels} reels, a one-time price for new clinics.` : ""}` +
+      " Nothing is charged now. Next you sign the agreement, pay the deposit and choose the date.";
   $("planDates").hidden = add;
   for (const id of ["planHelp", "planIdeas", "planNoteLabel", "planNote", "planBack"]) $(id).hidden = false;
   $("planTitle").textContent = "Review your request";
