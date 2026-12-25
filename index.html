@@ -1319,7 +1319,7 @@
     <div class="group"><h2>Content Day requests</h2><div class="small sec">With or without saved ideas. A request is not a booking until you book it.</div><div class="list" id="stContent"></div></div>
     <div class="group"><h2>Shoot days</h2><div class="list" id="stShoots"></div></div>
     <div class="group"><h2>3-Shoot Bundles</h2><div class="small sec" id="stBundleNote"></div>
-      <div id="stBundleOffer" hidden><label for="bunClinic">Clinic</label><select id="bunClinic"></select><button class="mt3" id="bunOffer" type="button">Offer the bundle</button></div>
+      <div id="stBundleOffer" hidden><label for="bunClinic">Clinic</label><select id="bunClinic"></select><label class="check mt3" id="bunGeneralRow"><input type="checkbox" id="bunGeneral"><span>Not a clinic: use the general agreement and start with the bundle</span></label><button class="mt3" id="bunOffer" type="button">Offer the bundle</button></div>
       <div class="list" id="stBundles"></div></div>
     <div class="group"><h2>Change requests</h2><div class="list" id="stRevs"></div></div>
     <div class="group"><h2>Package</h2><div class="list" id="stPkgs"></div></div>
@@ -2261,6 +2261,9 @@ function cancelOpen(J = journeyOf()) { return !!J && (!!J.money?.cancel_asked ||
  *  cancellation comes as its id in cancel_open (review A2). Any other booking of the clinic goes on as usual. */
 /** The clinic's 3-Shoot Bundle (its offer, or its three shoots), and whether a booking is one of those shoots. */
 const bundleOf = (J = null) => (J || H?.journey)?.bundle || null;   // also when no booking stands any more
+/** A customer that starts with the bundle (its agreement isn't the clinics'): the booking its invite made is never signed. */
+const generalBundle = (J = journeyOf()) => bundleOf(J)?.text_set === "general";
+const bundleInstead = (J = journeyOf()) => generalBundle(J) && bundleOf(J).status === "offered" && !!J?.onboarding?.completed_at;
 const inBundle = (bookingId, J = journeyOf()) => !!bookingId && !!bundleOf(J)?.shoots.some((s) => s.booking_id === bookingId);
 const heldByCancel = (r, J = journeyOf()) => !!(r && r.booking_id) &&
   (J && r.booking_id === J.booking.id ? cancelOpen(J) : (H?.cancel_open || []).includes(r.booking_id));
@@ -2489,9 +2492,11 @@ function renderHome() {
     if (review.length) reviewFirst("h2");
     if (next) sideNext = nextLine(next);
     else if (pend) sideNext = nextLine(null, pend);
+  } else if (bundleInstead(J)) {
+    hero.append(heroText("Your 3-Shoot Bundle is ready", "Read the terms, pick three dates and sign."));
   } else if (setup) {
     hero.append(heroText(J.booking.stage === "payment" ? "Pay your deposit" : J.booking.stage === "agreement" ? "Review and sign" : "Welcome to Genosis"));
-    if (!DEMO && !isStudio() && !["agreement", "payment"].includes(J.booking.stage)) hero.append(introCard([["Set up", "details, sign, pay"], ["We film", "at your clinic"], ["Review", "approve, then post"]], true));
+    if (!DEMO && !isStudio() && !["agreement", "payment"].includes(J.booking.stage)) hero.append(introCard([["Set up", "details, sign, pay"], ["We film", generalBundle(J) ? "at your place" : "at your clinic"], ["Review", "approve, then post"]], true));
   } else if (review.length) {
     reviewFirst();
     if (next && next.date !== today) sideNext = nextLine(next);
@@ -2597,7 +2602,8 @@ function renderHome() {
   // beside it (desktop) or right under it (phone) and a one-tap way to Weekly. Nothing of the kind: GENOSIS Weekly moves up.
   const B = J && J.balance;
   HOME_TASK = asks.length > 0 || setup || cancelOpen(J) || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0) || !!bundle || ready.length > 0 || !!nextShootAsk(J);
-  const bc = $("hBundle"); bc.replaceChildren(); if (bundle) drawBundleCard(bc, bundle); bc.hidden = !bundle;
+  const bc = $("hBundle"); bc.replaceChildren(); const later = generalBundle(J) && bundle.status === "offered" && !bundleInstead(J);   // its details come first: signing needs them
+  if (bundle && !later) drawBundleCard(bc, bundle); bc.hidden = !bundle || later;
   $("hNext").replaceChildren(...(asks.length && !heroAsks ? [consentLine(asks)] : []), ...(sideNext ? [sideNext] : []), ...(unlinked(J).length && canAnswer() ? [linkLine(unlinked(J))] : []), ...(earlierHeld(next, J) ? [el("div", "banner", EARLIER)] : []));
   renderHomeSide();
   if ($("hWeekly").hidden === weeklyOnHome()) renderHomeWeekly();   // the first video just arrived (or this is another clinic)
@@ -2660,7 +2666,7 @@ function drawUsual(box, d) {
 /** How long after its shoot Home still asks to post a finished video. */
 const POST_DAYS = 90;
 /** Videos that can't be shared until the clinic says whether a patient is in them. */
-const consentAsk = (asks) => `Is a patient in ${asks.length > 1 ? `your ${asks.length} videos` : asks[0].title && asks[0].title !== "Video" ? `“${asks[0].title}”` : "your video"}?`;
+const consentAsk = (asks) => `${generalBundle() ? "Is permission on file for" : "Is a patient in"} ${asks.length > 1 ? `your ${asks.length} videos` : asks[0].title && asks[0].title !== "Video" ? `“${asks[0].title}”` : "your video"}?`;
 const toConsent = () => { go("videos"); window.scrollTo(0, 0); };
 function consentLine(asks) {
   const b = el("button", "nextline"); b.type = "button"; b.id = "hConsent";
@@ -2759,6 +2765,9 @@ const canGet = (v) => downloadReady(v) || (v.keeps_approved === true && !onHold(
 const consentNeeded = () => ((H && H.consents) || []).filter((c) => c.state === "needed");
 const canAnswer = () => !isStudio() && !READ_ONLY;
 const CONSENT_SAID = { no_patient: "No patient", on_file: "Patient, signed consent on file" };
+/** Not a clinic (2026-12-25): the same two answers, asked about everyone on camera. */
+const GENERAL_SAID = { on_file: "Yes, written permission on file", no_patient: "No one can be recognized" };
+const consentSaid = () => generalBundle() ? GENERAL_SAID : CONSENT_SAID;
 let busyConsent = false;
 async function answerConsent(c, body, done) {
   if (busyConsent) return;
@@ -2771,20 +2780,20 @@ async function answerConsent(c, body, done) {
 function renderConsents() {
   if (V && onHold(V)) holdText(V);
   const box = $("vConsent"), list = (H && H.consents) || [], open = box.querySelector("details")?.open; box.replaceChildren();
-  const need = consentNeeded(), wait = list.filter((c) => c.state === "genosis"), said = list.filter((c) => CONSENT_SAID[c.state]);
+  const need = consentNeeded(), wait = list.filter((c) => c.state === "genosis"), general = generalBundle(), SAID = consentSaid(), said = list.filter((c) => SAID[c.state]);
   box.hidden = !(need.length || wait.length || said.length);
   const row = (c, sub) => { const it = el("div", "item stack"), t = el("div", "grow");
     t.append(el("div", "", c.title), el("div", "small sec", sub)); it.append(t); it.dataset.job = c.id; return it; };
   const shot = (c) => (c.shoot_date ? `Shot ${short(c.shoot_date)}` : "");
   if (need.length) {
-    box.append(el("h2", "", "Is a patient in these videos?"),
-      el("p", "sec", "We can only share a video after you answer. Keep the signed consents at your clinic. Please don't send us names or treatment details."));
+    box.append(el("h2", "", general ? "Do you have everyone's permission?" : "Is a patient in these videos?"),
+      el("p", "sec", general ? "We can only share a video after you answer. Everyone who can be recognized needs to give written permission. For anyone under 18, a parent or guardian gives it. Keep the signed forms with you." : "We can only share a video after you answer. Keep the signed consents at your clinic. Please don't send us names or treatment details."));
     const l = el("div", "list mt3");
     for (const c of need) {
       const it = row(c, shot(c));
       if (canAnswer()) {
-        const acts = el("div", "consentacts"); acts.setAttribute("role", "group"); acts.setAttribute("aria-label", `Is a patient in ${c.title}?`);
-        for (const [answer, label] of Object.entries(CONSENT_SAID)) {
+        const acts = el("div", "consentacts"); acts.setAttribute("role", "group"); acts.setAttribute("aria-label", general ? `Permission for ${c.title}` : `Is a patient in ${c.title}?`);
+        for (const [answer, label] of Object.entries(SAID)) {
           const b = el("button", "sm", label); b.type = "button"; b.disabled = busyConsent; b.dataset.answer = answer;
           b.onclick = () => answerConsent(c, { action: "consent_confirm", answer }, `Saved: ${label.toLowerCase()}`);
           acts.append(b);
@@ -2801,10 +2810,10 @@ function renderConsents() {
     box.append(l);
   }
   if (said.length) {
-    const d = el("details", "more mt3"); d.open = !!open; d.append(el("summary", "", `Your patient consent answers (${said.length})`));
+    const d = el("details", "more mt3"); d.open = !!open; d.append(el("summary", "", `Your ${general ? "permission" : "patient consent"} answers (${said.length})`));
     const l = el("div", "list");
     for (const c of said) {
-      const it = row(c, `${CONSENT_SAID[c.state]} · ${c.by}, ${new Date(c.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`);
+      const it = row(c, `${SAID[c.state]} · ${c.by}, ${new Date(c.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`);
       if (canAnswer()) {
         const b = el("button", "quiet sm", "Undo"); b.type = "button"; b.disabled = busyConsent; b.setAttribute("aria-label", `Undo the answer for ${c.title}`);
         b.onclick = async () => {
@@ -2986,7 +2995,7 @@ const HOLD_SECONDS = 60;   // on hold, the server is asked again this often (and
 /** Why it's on hold. When only the owner's answer is missing, it says so (also when Home's answer arrives after the video's). */
 function holdText(d) {
   $("decideText").textContent = d.paused && canAnswer() && consentNeeded().some((c) => c.id === d.id)
-    ? "This video is on hold until you say whether a patient is in it. You can answer under Videos."
+    ? `This video is on hold until you say whether ${generalBundle() ? "written permission is on file" : "a patient is in it"}. You can answer under Videos.`
     : (d.paused ? d.consent_note : d.checking_note) || "Genosis will share it again when it's ready.";
 }
 function renderHold(d) {
@@ -3509,7 +3518,10 @@ $("posted").onclick = async () => {
 /** What helps the day go smoothly: the same three things as the reminder email two days before (_shared/mail.ts shoot_reminder). */
 const GET_READY = ["Everyone on camera, staff and patients, has signed your marketing authorization.",
   "The rooms we’ll film in are tidy, with patient information out of view.", "Your team knows when we’ll arrive."];
-function readyList() { const ul = el("ul", "ready"); for (const t of GET_READY) ul.append(el("li", "", t)); return ul; }
+/** Not a clinic (2026-12-25): the same mail's words for everyone on camera. */
+const GENERAL_READY = ["You have written permission from everyone on camera. For anyone under 18, from a parent or guardian.",
+  "The space we’ll film in is tidy, with personal information out of view.", GET_READY[2]];
+function readyList() { const ul = el("ul", "ready"); for (const t of generalBundle() ? GENERAL_READY : GET_READY) ul.append(el("li", "", t)); return ul; }
 /** Where, what is still to pay, and how to get ready, for the booking this page is about. */
 function shootFacts(J, next) {
   const box = el("div", "facts"), row = (k, ...v) => { const d = el("div", "kv"), val = el("div"); val.append(...v); d.append(el("div", "k", k), val); box.append(d); return d; };
@@ -4224,14 +4236,17 @@ const DETAILS = [["owner_name", "Your name", 80, "", "name"], ["shoot_address", 
   ["brand_colors", "Brand colors", 120, "E.g. cream, black and gold, or hex codes", ""],
   ["video_style", "Video style you like", 500, "Calm and cinematic, or fast and trendy? Links welcome.", ""],
   ["special_requests", "Anything else", 1000, "Parking, staff on camera, rooms we can use…", ""]];
+const GENERAL_DETAILS = { instagram: ["Instagram", "@yourbusiness"], treatments: ["What you offer", "E.g. kids' classes, adult classes, private lessons"],
+  services_to_film: ["What you'd like filmed", "The 2 or 3 things you most want to promote"], special_requests: ["Anything else", "Parking, class times, people who shouldn't be filmed…"] };
 const ONE_LINE = new Set(["owner_name", "shoot_address", "instagram", "brand_colors"]);
 
 function renderJourney() {
   const J = journeyOf(), b = J && J.booking;
   const setup = !!(b && PRE_PAY.includes(b.stage));
-  $("jWrap").hidden = !setup || inBundle(b.id, J);
+  const instead = bundleInstead(J);   // the bundle takes this booking's place once the details are in
+  $("jWrap").hidden = !setup || instead || inBundle(b.id, J);
   if (payReturn && H) { toast(payReturn === "paid" ? "Payment received. It can take a moment to show here." : "Payment cancelled. Nothing was charged."); payReturn = null; }
-  if (!setup || inBundle(b.id, J)) return;   // a bundle was signed as a whole: its own card says what is next
+  if (!setup || instead || inBundle(b.id, J)) return;   // a bundle was signed as a whole: its own card says what is next
   // Genosis staff looking at a clinic: the server keeps the booking at "invited" until the owner opens the portal
   // themselves, and only the owner may sign and pay. Saved details then show as done, with the owner's next step.
   const staffWait = isStudio() && (b.stage === "invited" || b.stage === "onboarding") && !!(J.onboarding && J.onboarding.completed_at);
@@ -4314,11 +4329,12 @@ function drawDetails(card, J, onDone) {
     if (i.tagName === "TEXTAREA") i.rows = 2;
     box.append(l, i);
   };
-  for (const d of DETAILS) if (req.has(d[0])) field(...d, card);
+  const general = generalBundle(J), fields = general ? DETAILS.map((d) => GENERAL_DETAILS[d[0]] ? [d[0], ...GENERAL_DETAILS[d[0]].slice(0, 1), d[2], GENERAL_DETAILS[d[0]][1], d[4]] : d) : DETAILS;
+  for (const d of fields) if (req.has(d[0])) field(...d, card);
   // Explicit, one-time copy. No overwriting a draft or silently linking the two fields.
   if (req.has("treatments") && req.has("services_to_film")) {
     const source = $("ob_treatments"), target = $("ob_services_to_film");
-    const same = el("button", "quiet sm", "Use main treatments");
+    const same = el("button", "quiet sm", general ? "Same as above" : "Use main treatments");
     same.type = "button";
     const sync = () => { same.hidden = !source.value.trim() || !!target.value.trim(); };
     same.onclick = () => {
@@ -4329,16 +4345,16 @@ function drawDetails(card, J, onDone) {
     // Beside the label, not on a row of its own: the form keeps its button on the first phone screen.
     const row = el("div", "lblrow"), label = target.previousElementSibling; label.before(row); row.append(label, same); sync();
   }
-  const more = el("details", "more mt4"); const ms = el("summary", "", "Clinic preferences (optional)"); const mb = el("div", "doc");
-  for (const d of DETAILS) if (!req.has(d[0])) field(...d, mb);
+  const more = el("details", "more mt4"); const ms = el("summary", "", general ? "Preferences (optional)" : "Clinic preferences (optional)"); const mb = el("div", "doc");
+  for (const d of fields) if (!req.has(d[0])) field(...d, mb);
   more.append(ms, mb); if (onDone || DETAILS.some((d) => !req.has(d[0]) && o[d[0]])) more.open = true;
   card.append(more);
   const row = el("div", "row mt5");
-  const save = el("button", "primary" + (onDone ? "" : " block"), onDone || isStudio() ? "Save details" : "Review agreement");
+  const save = el("button", "primary" + (onDone ? "" : " block"), onDone || isStudio() ? "Save details" : general ? "Continue" : "Review agreement");
   save.onclick = async () => {
     const body = { action: "onboarding_save", complete: true };
     for (const [k] of DETAILS) body[k] = $(`ob_${k}`).value.trim();
-    const missing = DETAILS.filter(([k]) => req.has(k) && !body[k]);
+    const missing = fields.filter(([k]) => req.has(k) && !body[k]);
     if (missing.length) { toast(`Please fill in ${missing.map((m) => m[1].toLowerCase()).join(", ")}.`); $(`ob_${missing[0][0]}`).focus(); return; }
     save.disabled = true;
     try { takeJourney(await call(body)); toast("Saved"); if (onDone) onDone(); else { renderAll(); window.scrollTo(0, 0); } } catch (e) { toast(e.message); } finally { save.disabled = false; }
@@ -4539,7 +4555,7 @@ function drawZelleTo(card, J) {
   line("Name your bank should show", z.name, false);
   line("Memo (every transfer)", z.ref, true);
   box.append(el("p", "small mt2", "Already sent it? Don’t pay again while we confirm your transfer."));
-  box.append(el("p", "small sec mt1", `If your bank shows a different name, or anyone asks you to pay somewhere else, stop and contact us at ${CONTACT}. No patient information in the memo, please.`));
+  box.append(el("p", "small sec mt1", `If your bank shows a different name, or anyone asks you to pay somewhere else, stop and contact us at ${CONTACT}. No ${generalBundle() ? "personal" : "patient"} information in the memo, please.`));
   card.append(box); return true;
 }
 /** How to pay a Zelle booking (2026-12-17): the money, both amounts (deposit or everything), where to send it, then
@@ -6063,14 +6079,16 @@ async function loadStudioBundles() {
   const box = $("stBundles");
   try {
     const r = await call({ action: "bundles" }), clinics = STUDIO.clients, name = (id) => clinics.find((c) => c.id === id)?.name || "Clinic";
-    const ready = r.open && r.text_ready; $("stBundleOffer").hidden = !ready;
-    $("stBundleNote").textContent = ready ? "Offer it in person once a clinic likes its first reels. The clinic reads, picks three dates and signs in its portal."
+    const ready = r.open && (r.text_ready || r.general_ready), gen = $("bunGeneral"); $("stBundleOffer").hidden = !ready;
+    $("bunGeneralRow").hidden = !r.general_ready; if (!r.text_ready) gen.checked = true; gen.disabled = !r.text_ready;
+    $("stBundleNote").textContent = ready && !r.text_ready ? "Open only for a customer that isn't a clinic. Clinics stay closed until an attorney has checked their terms."
+      : ready ? "Offer it in person once a clinic likes its first reels. The clinic reads, picks three dates and signs in its portal."
       : "Sign-up is closed: no clinic can see or sign a bundle. It opens after an attorney has checked the terms and they are published.";
     const sel = $("bunClinic"), was = sel.value; sel.replaceChildren(...clinics.map((c) => { const o = el("option", "", c.name); o.value = c.id; return o; })); if (clinics.some((c) => c.id === was)) sel.value = was;
     const run = async (body, msg) => { try { const x = await call(body); toast(msg); STUDIO = await call({ action: "studio_home" }); renderStudio(); refreshHome(); return x; } catch (e) { toast(e.message); return null; } };
     $("bunOffer").onclick = async () => {
-      if (!(await ask({ title: `Offer ${name(sel.value)} the bundle?`, body: "Three Content Days at $1,500 each. The clinic sees it on its Home, picks three dates and signs. Nothing is charged now.", ok: "Offer it" }))) return;
-      $("bunOffer").disabled = true; try { await run({ action: "bundle_offer", client_id: sel.value }, "Offered. It's on the clinic's Home now."); } finally { $("bunOffer").disabled = false; }
+      if (!(await ask({ title: `Offer ${name(sel.value)} the bundle?`, body: gen.checked ? "Three Content Days at $1,500 each, with the general agreement. It replaces the first booking from the invite, if that isn't signed or paid. Nothing is charged now." : "Three Content Days at $1,500 each. The clinic sees it on its Home, picks three dates and signs. Nothing is charged now.", ok: "Offer it" }))) return;
+      $("bunOffer").disabled = true; try { await run({ action: "bundle_offer", client_id: sel.value, text_set: gen.checked ? "general" : "clinic" }, "Offered. It's on their Home now."); } finally { $("bunOffer").disabled = false; }
     };
     box.replaceChildren();
     for (const B of r.bundles) box.append(studioBundle(B, name(B.client_id), run));
