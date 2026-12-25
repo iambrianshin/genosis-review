@@ -1035,11 +1035,8 @@
         <!-- Notes at a moment (owner's revision round), or a change request (studio / older flow) -->
         <div class="composer" id="noteForm" hidden>
           <label for="noteBody" style="margin-top:0">What should change?</label>
-          <textarea id="noteBody" maxlength="1000" placeholder="At 00:12, please use the wider shot of the treatment room."></textarea>
-          <div class="row mt2">
-            <button type="button" class="sm stamp" id="noteStamp">Add 00:00</button>
-            <span class="small sec grow" id="noteAtHint"></span>
-          </div>
+          <textarea id="noteBody" maxlength="1000" placeholder="Please use the wider shot of the treatment room."></textarea>
+          <p class="small sec mt2" id="noteAtHint"></p>
           <div class="row mt3"><button class="primary" id="noteSave">Save note</button><button id="noteCancel">Cancel</button></div>
           <p class="small error mt2" id="noteErr" role="alert"></p>
         </div>
@@ -1084,10 +1081,10 @@
         <div class="group" id="postSec" hidden>
           <h2>Where did it go live?</h2>
           <p class="small sec">Approving doesn't post anything. Once you post it, paste the links here and we'll track the views.</p>
-          <label for="u_instagram">Instagram</label><input id="u_instagram" inputmode="url" placeholder="https://www.instagram.com/reel/…">
-          <label for="u_tiktok">TikTok</label><input id="u_tiktok" inputmode="url" placeholder="https://www.tiktok.com/@…">
-          <label for="u_youtube">YouTube</label><input id="u_youtube" inputmode="url" placeholder="https://youtube.com/shorts/…">
-          <label for="u_facebook">Facebook</label><input id="u_facebook" inputmode="url" placeholder="https://www.facebook.com/reel/…">
+          <label for="u_instagram">Instagram</label><input id="u_instagram" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://www.instagram.com/reel/…">
+          <label for="u_tiktok">TikTok</label><input id="u_tiktok" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://www.tiktok.com/@…">
+          <label for="u_youtube">YouTube</label><input id="u_youtube" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://youtube.com/shorts/…">
+          <label for="u_facebook">Facebook</label><input id="u_facebook" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://www.facebook.com/reel/…">
           <div class="row mt4"><button id="posted">Save links</button></div>
         </div>
       </div>
@@ -1356,7 +1353,7 @@ const FUNCTION_URL = (window.GENOSIS_FUNCTION_URL || `${SUPABASE_URL}/functions/
 const MAKE_SCRIPT_URL = (window.GENOSIS_MAKE_SCRIPT_URL || `${SUPABASE_URL}/functions/v1/make-script`);
 const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook"];
 const STAGES = {
-  editing: ["Editing", ""], needs_review: ["Ready for review", "warn"], changes_requested: ["Changes requested", "accent"],
+  editing: ["Editing", ""], needs_review: ["Ready for review", "warn"], changes_requested: ["Changes requested", "accent"], updating: ["New version coming", ""],
   approved: ["Approved", "ok"], delivered: ["Delivered", "ok"], posted: ["Posted", "ok"],
 };
 const SLOTS = [["any", "Any time"], ["morning", "Morning"], ["midday", "Midday"], ["afternoon", "Afternoon"]];
@@ -2598,7 +2595,7 @@ function drawUsual(box, d) {
   layUsual = lay; lay();
 }
 /** Videos that can't be shared until the clinic says whether a patient is in them. */
-const consentAsk = (asks) => `Is a patient in ${asks.length === 1 ? "your video" : `your ${asks.length} videos`}?`;
+const consentAsk = (asks) => `Is a patient in ${asks.length > 1 ? `your ${asks.length} videos` : asks[0].title && asks[0].title !== "Video" ? `“${asks[0].title}”` : "your video"}?`;
 const toConsent = () => { go("videos"); window.scrollTo(0, 0); };
 function consentLine(asks) {
   const b = el("button", "nextline"); b.type = "button"; b.id = "hConsent";
@@ -3001,8 +2998,10 @@ async function freshenHome(every = 30_000) {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") cameBack(); });
 window.addEventListener("online", () => freshenHome());
-// A page that simply stays in view (a tablet at the front desk) has no such event: look at the date once a minute.
-const HOME_TICK = setInterval(() => { if (document.visibilityState === "visible" && H && homeDay !== localToday()) freshenHome(); }, 60_000);
+// A page that simply stays in view (a tablet at the front desk) has no such event: once a minute, look at the date, and read again
+// while an answer from Genosis is due (a date, a cancellation, a payment on its way; Duet review, 2026-12-24). Not while picking dates.
+const answerDue = () => { const J = journeyOf(); return !route.arg && (!!pendingRequest() || cancelOpen(J) || !!(J && J.balance?.processing_cents)); };
+const HOME_TICK = setInterval(() => { if (document.visibilityState === "visible" && H && (homeDay !== localToday() || answerDue())) freshenHome(); }, 60_000);
 async function refreshHome() {
   const gen = clinicGen;
   try { const h = await call({ action: "home" }); if (oldClinic(gen)) return; H = h; renderAll(); } catch (_) {}
@@ -3038,12 +3037,13 @@ function renderVideo() {
   // "draft" here = still open for this viewer's decision. For the clinic owner, Brian's internal approval keeps it open
   // until they approve or ask for changes themselves (2026-12-13 P0: owner_can_change from the server).
   const studio = isStudio(), hasVideo = !!(d.video && d.video.url);
-  const draft = d.review_state === "draft" || (!studio && d.review_state === "approved" && d.owner_can_change === true);
+  const draft = stillOpen(d);
   const openRev = d.revisions.some((r) => r.open);
   const lines = {
     editing: "We're still editing this one. You'll see it here when it's ready.",
     needs_review: "Watch it through, then approve it or tell us what to change.",
     changes_requested: "Thanks, we have your changes. The new version will show up here.",
+    updating: `${d.owner_approved && d.video ? `You approved v${d.video.render_no}. ` : ""}Genosis is making a new version. You can approve and download it here when it's ready.`,
     approved: `You approved v${d.approved_render_no}. Download it and post it when you're ready.`,
     delivered: `Delivered (v${d.approved_render_no}). Download it and post it when you're ready.`,
     posted: "Posted. Views show on Home a few times a week.",
@@ -3056,7 +3056,7 @@ function renderVideo() {
   const composing = !$("noteForm").hidden || !$("revForm").hidden;
   const canDecide = draft && hasVideo && onCurrent && !openRev;
   // Unsent notes and Approve never stand side by side: approving makes the version final and the notes would never go.
-  $("approve").hidden = !canDecide || unsent || composing;
+  $("approve").hidden = !canDecide || unsent || composing || d.stage === "updating";
   $("approve").textContent = d.video ? `Approve v${d.video.render_no}` : "Approve";
   $("approve").disabled = !d.consent_ok;
   $("askChanges").hidden = !canDecide || composing || unsent;
@@ -3140,9 +3140,14 @@ function balanceOpens(j, videoId) {
   return !!(j?.booking?.id && j.balance?.lock && j.balance.cents > 0 && !cancelOpen(j) && !j.balance.processing_cents &&
     j.videos?.some((v) => v.id === videoId));
 }
+/** Still open for this viewer's say. The clinic's own approval closes it for them, also while Genosis makes a newer version
+ *  (the edit is a draft again then, but not the version they approved: Duet review, 2026-12-24). */
+const stillOpen = (d) => isStudio() ? d.review_state === "draft"
+  : (d.review_state === "draft" && d.owner_can_change !== false) || (d.review_state === "approved" && d.owner_can_change === true);
 /** Why the approved video on screen can't be downloaded (the server's words), or null. */
 function videoLockReason(d) {
-  const open = d.review_state === "draft" || (!isStudio() && d.review_state === "approved" && d.owner_can_change === true);
+  if (d.stage === "updating") return null;   // a new version is coming: that is why, and the page says so
+  const open = stillOpen(d);
   return !open && d.video && d.video.url && d.consent_ok && !d.can_download ? d.balance_note || null : null;
 }
 function drawVideoLock() {
@@ -3256,7 +3261,7 @@ function setVideoOnce() {
 }
 // The player takes the video's own shape (9:16, 4:5, 16:9): nothing is cropped.
 $("video").addEventListener("loadedmetadata", () => { const v = $("video"); if (v.videoWidth && v.videoHeight) v.style.setProperty("--ar", `${v.videoWidth} / ${v.videoHeight}`); });
-$("video").addEventListener("timeupdate", () => { const t = stamp($("video").currentTime); $("noteStamp").textContent = `Add ${t}`; $("revStamp").textContent = `Add ${t}`; });
+$("video").addEventListener("timeupdate", () => { $("revStamp").textContent = `Add ${stamp($("video").currentTime)}`; });
 // Back returns where the owner came from (Home or Videos, with its filter and scroll); a shared link falls back to Videos.
 const cameIn = () => !!(history.state && history.state.d > 0);
 $("vBack").onclick = () => { if (cameIn()) history.back(); else go("videos", { replace: true }); refreshHome(); };
@@ -3269,22 +3274,22 @@ function insertStamp(ta) {
   ta.value = before + sep + t + ta.value.slice(e);
   const pos = (before + sep + t).length; ta.focus(); ta.setSelectionRange(pos, pos);
 }
-$("noteStamp").onclick = () => insertStamp($("noteBody"));
 $("revStamp").onclick = () => insertStamp($("revBody"));
 // The note belongs to the version and second on screen when the composer opened (a renewal that brings a newer version
 // while typing doesn't move it).
 let composer = null;
 $("video").addEventListener("timeupdate", () => {
-  if (composer && V && shownItem(V) && shownItem(V).render_no === composer.render_no) composer.at = $("video").currentTime;
+  if (composer && V && shownItem(V) && shownItem(V).render_no === composer.render_no) { composer.at = $("video").currentTime; noteAt(composer.at); }
 });
+/** The note is saved at this spot by itself, so its words don't need the time (it showed three times: Duet review, 2026-12-24). */
+function noteAt(t) { $("noteAtHint").textContent = `This note goes on ${stamp(t)}. Move the video to change the spot.`; }
 function openComposer() {
   const vid = $("video"); vid.pause();   // the spot stays where it was
   composer = V && V.video ? { id: V.id, render_no: V.video.render_no, at: vid.currentTime } : null;
-  const owner = !isStudio() && (V.review_state === "draft" || V.owner_can_change === true) && Array.isArray(V.drafts);
+  const owner = !isStudio() && stillOpen(V) && Array.isArray(V.drafts);
   if (owner) {
     $("noteForm").hidden = false; $("noteErr").textContent = "";
-    $("noteAtHint").textContent = "Pause on the moment, then add its time.";
-    $("noteStamp").textContent = `Add ${stamp(vid.currentTime)}`;
+    noteAt(vid.currentTime);
     renderVideo(); $("noteBody").focus();
   } else {
     revisionOf = onScreen(); $("revForm").hidden = false; $("revStamp").textContent = `Add ${stamp(vid.currentTime)}`; renderVideo(); $("revBody").focus();
@@ -3337,7 +3342,7 @@ $("noteSave").onclick = async () => {
   const body = $("noteBody").value.trim(); if (!body) { $("noteErr").textContent = "Write the note first."; return; }
   if (showing !== "current") { $("noteErr").textContent = `Notes go on the newest version. Switch to v${V.video.render_no} first.`; return; }
   $("noteSave").disabled = true; $("noteErr").textContent = "";
-  const owner = !isStudio() && (V.review_state === "draft" || V.owner_can_change === true) && Array.isArray(V.drafts);
+  const owner = !isStudio() && stillOpen(V) && Array.isArray(V.drafts);
   try {
     // The version on screen goes with the note, so a share that happened while watching can't move it to another version.
     const on = composer && composer.id === V.id ? composer : { render_no: V.video.render_no, at: $("video").currentTime };
@@ -3407,8 +3412,9 @@ $("revSend").onclick = async () => {
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText(V.caption || ""); toast("Caption copied"); } catch (_) { toast("Select the caption and copy it"); } };
 $("posted").onclick = async () => {
   const urls = {};
-  for (const p of PLATFORMS) { const v = $(`u_${p}`).value.trim(); if (v) urls[p] = v; }
-  for (const v of Object.values(urls)) if (!v.startsWith("https://")) return toast("Links start with https://");
+  for (const p of PLATFORMS) { const v = $(`u_${p}`).value.trim().replace(/^https:\/\//i, "https://"); if (v) urls[p] = v; }
+  const bad = Object.keys(urls).find((p) => !urls[p].startsWith("https://"));
+  if (bad) { $(`u_${bad}`).focus(); return toast(`The ${document.querySelector(`label[for="u_${bad}"]`).textContent} link must start with https://`); }
   $("posted").disabled = true;
   try { V = await askVideo({ action: "posted", job_id: V.id, urls, ...(V.video ? { render_no: V.video.render_no } : {}) }); renderVideo(); toast("Saved"); refreshHome(); }
   catch (e) { toast(e.message); } finally { $("posted").disabled = false; }
@@ -3442,7 +3448,7 @@ function renderShoots() {
       el("div", "", `${fmtDay(pend.preferred_date, { weekday: "short", month: "short", day: "numeric" })}${pend.alt_date ? ` · Backup ${short(pend.alt_date)}` : ""}`),
       el("div", "sec mt1", [SLOTS.find((x) => x[0] === pend.time_slot)?.[1], "Genosis will confirm your shoot date."].filter(Boolean).join(" · ")));
     if (pend.note) rc.append(el("div", "small sec mt1", `Your note: ${pend.note}`));
-    const c = el("button", "quiet danger sm mt2", "Cancel request"); c.style.marginLeft = "-8px"; c.onclick = () => cancelReq(pend);
+    const c = el("button", "quiet danger sm mt2", "Withdraw request"); c.style.marginLeft = "-8px"; c.onclick = () => cancelReq(pend);
     rc.append(c); box.append(rc);
   }
   if (next) {
@@ -3489,6 +3495,7 @@ function renderShoots() {
   }
   if (J && J.cancel_terms && (!next || next.held) && !asked && !PRE_PAY.includes(J.booking.stage)) {
     const c = el("button", "quiet danger sm mt3", "Cancel booking"); c.onclick = () => cancelAgreement(J); box.append(c);
+    if (pend) box.append(el("p", "small sec mt1", "This ends your whole agreement. To change only the date, withdraw the request above."));
   }
   // Earlier and closed requests
   const list = $("reqList"); list.replaceChildren();
@@ -3530,7 +3537,7 @@ async function cancelReq(r) {
   finally { busyCancel = false; }
 }
 /** The refund a cancellation leads to, in the owner's words, from the server's quote (J.cancel_terms). */
-function cancelText(q) {
+function cancelText(q, J) {
   const lines = [];
   const away = q.days_before === null ? "" : q.days_before > 1 ? `${q.days_before} days away` : q.days_before === 1 ? "tomorrow" : q.days_before === 0 ? "today" : "past";
   if (q.paid_cents <= 0) lines.push("You haven't paid anything, so there's nothing to refund.");
@@ -3542,8 +3549,8 @@ function cancelText(q) {
     lines.push(`Genosis may keep only its documented, unrecovered costs and lost booking income (less what it saves or earns from another booking), up to ${money(q.fee_cap_cents)}.`);
     lines.push(`You get back at least ${money(q.refund_min_cents)} and up to ${money(q.refund_max_cents)}. The unpaid balance isn't charged.`);
   }
-  if (q.paid_cents > 0) lines.push(`Genosis reviews your request and starts any refund by ${fmtDay(q.start_refund_by, { weekday: "long", month: "short", day: "numeric" })} (5 business days), by Zelle to the account your payment came from. Nothing is refunded automatically.`);
-  lines.push(q.shoot_date ? "Only want a different date? Keep your booking and use Change date instead."
+  if (q.paid_cents > 0) lines.push(`Genosis reviews your request and starts any refund by ${fmtDay(q.start_refund_by, { weekday: "long", month: "short", day: "numeric" })} (5 business days), ${J.agreement_rail === "manual" ? "by Zelle to the account your payment came from" : "to your original payment method"}. Nothing is refunded automatically.`);
+  if (!q.shoot_date || J.change_terms) lines.push(q.shoot_date ? "Only want a different date? Keep your booking and use Change date instead."
     : "Only want different dates? Keep your booking and request other dates.");
   return lines.join("\n\n");
 }
@@ -3552,7 +3559,7 @@ async function cancelAgreement(J) {
   if (cancelOpen(J)) { toast("You already asked to cancel this booking. Genosis will contact you."); return; }
   const q = J.cancel_terms, shown = () => journeyOf()?.booking.id === J.booking.id;
   if (!q) { toast(`Please contact Genosis at ${CONTACT}.`); return; }
-  if (!(await ask({ title: "Cancel your booking?", body: cancelText(q), ok: "Send cancellation request", cancel: "Keep my booking", danger: true }))) return;
+  if (!(await ask({ title: "Cancel your booking?", body: cancelText(q, J), ok: "Send cancellation request", cancel: "Keep my booking", danger: true }))) return;
   busyCancel = true;
   try {
     const after = await call({ action: "cancel_agreement", booking_id: J.booking.id, refund_min_cents: q.refund_min_cents });
