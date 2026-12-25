@@ -2267,8 +2267,10 @@ function nextShootAsk(J = journeyOf()) {
   if (!J || J.booking.stage !== "complete" || J.balance?.cents > 0 || bundleOf(J) || cancelOpen(J) || confirmedNext() || pendingRequest()) return null;
   return H.next_day_asked ? "asked" : "open";
 }
-const planNext = () => { SEL.clear(); planKey = crypto.randomUUID(); planPick = null; $("planDone").hidden = true; go("ideas/plan"); };
+/** Read again first: what the page knew before the last download or answer said "still in editing". */
+const planNext = () => { IDEAS = null; ideasFailed = false; SEL.clear(); planKey = crypto.randomUUID(); planPick = null; $("planDone").hidden = true; go("ideas/plan"); };
 const ASKED_LINE = () => `${H.next_day_asked.preferred_date ? `You asked for ${short(H.next_day_asked.preferred_date)}. ` : ""}Genosis will reach out to set it up. Nothing is booked or charged yet.`;
+const DECLINED_LINE = (d) => `Genosis couldn’t take ${d.preferred_date ? `your request for ${short(d.preferred_date)}` : "your last request"}.${d.note ? ` “${d.note}”` : ""} You can ask again with another day.`;
 /** Can this clinic request dates right now (and if not, why not)? */
 const PROPOSAL_TEXT = "Your studio is preparing your Brand Film proposal. You'll review, sign and pay before choosing dates.";
 function canRequest(J = journeyOf()) {
@@ -2465,7 +2467,7 @@ function renderHome() {
       const rail = el("div", "rail"); rail.setAttribute("aria-label", "Videos to download"); for (const v of ready) rail.append(tile(v));
       hero.append(rail, heroBtn(`Download ${ready.length} videos`, async () => {
         // The new screen goes to its top on the next frame: that first, then down to the links (else a quick answer lost).
-        go("videos"); await new Promise((r) => requestAnimationFrame(r)); await $("dlAll").onclick(); $("dlAllBox").scrollIntoView({ block: "center" });
+        go("videos"); await new Promise((r) => requestAnimationFrame(r)); await $("dlAll").onclick();
       }));
     }
     if (next && next.date !== today) sideNext = nextLine(next);
@@ -2489,7 +2491,7 @@ function renderHome() {
     if (J.shoot) hero.append(heroBtn("View shoot", () => go("shoots"), ""));
   } else if (nextShootAsk(J)) {
     const open = nextShootAsk(J) === "open";
-    hero.append(heroText(open ? "Plan your next shoot" : "Next shoot requested", open ? "Pick a day that works, with or without saved ideas." : ASKED_LINE()),
+    hero.append(heroText(open ? "Plan your next shoot" : "Next shoot requested", open ? (H.next_day_declined ? DECLINED_LINE(H.next_day_declined) : "Pick a day that works, with or without saved ideas.") : ASKED_LINE()),
       open ? heroBtn("Plan my next shoot", planNext) : heroBtn("View request", () => go("ideas"), ""));
   } else if (h.videos.length && !cr.ok) {
     heroIsVideos = true;
@@ -3412,6 +3414,8 @@ $("dlAll").onclick = async () => {
     else box.append(el("div", "small sec", "Tap each to save (links work for 15 minutes)."));
     for (const f of files) { const it = el("div", "item"); it.dataset.job = f.job_id; it.dataset.version = String(requested.get(f.job_id)); const a = el("a", "btn sm", f.title); a.href = f.url; a.setAttribute("download", f.name); it.append(a); box.append(it); }
     for (const h of r.held) { const it = el("div", "item"); it.append(el("div", "grow", h.title), el("span", "small sec", h.reason)); box.append(it); }
+    // The button is the last thing on the page, so the links came up behind the tab bar and the tap seemed to do nothing.
+    box.scrollIntoView({ block: "center" });
     if (files.length) tookFile();
   } catch (e) { toast(e.message); } finally { $("dlAll").disabled = false; }
 };
@@ -3428,6 +3432,7 @@ $("posted").onclick = async () => {
   for (const p of PLATFORMS) { const v = $(`u_${p}`).value.trim().replace(/^https:\/\//i, "https://"); if (v) urls[p] = v; }
   const bad = Object.keys(urls).find((p) => !urls[p].startsWith("https://"));
   if (bad) { $(`u_${bad}`).focus(); return toast(`The ${document.querySelector(`label[for="u_${bad}"]`).textContent} link must start with https://`); }
+  if (!Object.keys(urls).length) { $(`u_${PLATFORMS[0]}`).focus(); return toast("Paste at least one link to your post."); }
   $("posted").disabled = true;
   try { V = await askVideo({ action: "posted", job_id: V.id, urls, ...(V.video ? { render_no: V.video.render_no } : {}) }); renderVideo(); toast("Saved"); refreshHome(); }
   catch (e) { toast(e.message); } finally { $("posted").disabled = false; }
@@ -3497,7 +3502,7 @@ function renderShoots() {
       box.append(el("p", "sec", "Your shoot is done. We're editing your videos."));
       const ch = el("button", "quiet sm", "Shoot didn't happen? Choose a new date"); ch.onclick = () => startPicking(J.shoot.request_id); box.append(ch);
     } else if (J?.booking.stage === "editing") box.append(el("p", "sec", "Your shoot is done. We're editing your videos."));
-    else if (nextShootAsk(J)) box.append(el("p", "sec", nextShootAsk(J) === "open" ? "Your last shoot is wrapped up. Ready for the next one?" : ASKED_LINE()),
+    else if (nextShootAsk(J)) box.append(el("p", "sec", nextShootAsk(J) === "open" ? (H.next_day_declined ? DECLINED_LINE(H.next_day_declined) : "Your last shoot is wrapped up. Ready for the next one?") : ASKED_LINE()),
       nextShootAsk(J) === "open" ? heroBtn("Plan my next shoot", planNext, "primary mt3") : heroBtn("View request", () => go("ideas"), "mt3"));
     else box.append(heroBtn("View shoot ideas", () => go("ideas")));
   }
@@ -4290,6 +4295,13 @@ function drawSign(card, J) {
   const a = J.agreement;
   if (!a) { card.append(el("h2", "", "Your agreement"), el("p", "small sec", "Genosis is finishing your agreement. We'll let you know when it's ready.")); return; }
   card.append(el("h2", "", a.title));
+  // What they sign for, before the text (third Duet review, 2026-12-24: asked for the $1,750 day, booked the $1,250 one, and the price
+  // was only in a folded part). A shoot of the bundle has its own price screen.
+  if (!inBundle(J.booking.id)) {
+    const b = J.booking, what = el("div", "mt2"); what.id = "signPrice";
+    what.append(el("h3", "", `${b.package.name} · ${money(b.price_cents)}`), el("p", "small sec", `Deposit ${money(b.deposit_cents)}. Nothing is charged until you pay on the next screen.`));
+    card.append(what);
+  }
   // 2026-12-17: the server only offers a signature when the agreement, the Booking Policy and "Before you pay" are all
   // published, one version, written for how this booking is paid. Otherwise say why, and show no signature box.
   if (a.ready === false) { card.append(el("p", "small sec", a.problem || "Genosis is finishing your agreement. We'll let you know when it's ready.")); return; }
@@ -5554,6 +5566,7 @@ $("planSend").onclick = async () => {
     $("planTitle").textContent = "Request sent"; window.scrollTo(0, 0);
     const d = $("planDone"); d.replaceChildren(
       el("p", "", r.request.kind === "add_to_shoot" ? `We'll add these ideas to your ${r.request.shoot?.shoot_date ? `${short(r.request.shoot.shoot_date)} ` : ""}shoot and confirm with you.` : "Genosis will reach out to set up your next Content Day. Nothing has been booked or charged yet."));
+    planSent = r.request.id;
     const back = el("button", "mt3", r.request.items.length ? "View saved ideas" : "Back to Home"); back.onclick = () => go(r.request.items.length ? "ideas" : "home"); d.append(back);
     d.hidden = false; $("planSend").hidden = true; $("planNote").value = "";
   } catch (e) {
@@ -5564,6 +5577,27 @@ $("planSend").onclick = async () => {
     }
   }
 };
+
+// "Request sent" left open: once Genosis answered, it says what the answer is (third Duet review, 2026-12-24: declined, and it still
+// said "sent"). Asked once a minute while it is looked at, and on coming back.
+let planSent = null;
+async function planAnswer() {
+  if (!planSent || $("tPlan").hidden || $("planDone").hidden || document.visibilityState !== "visible") return;
+  const id = planSent, gen = clinicGen;
+  let data; try { data = await call({ action: "ideas" }); } catch (_) { return; }
+  if (oldClinic(gen) || planSent !== id || $("planDone").hidden) return;
+  const r = (data.requests || []).find((x) => x.id === id);
+  if (!r || !["booked", "added", "declined"].includes(r.status)) return;
+  planSent = null; ideaRevision++; setIdeas(data); refreshHome();
+  const [title, line] = r.status === "booked" ? ["Your Content Day is ready", "Review and sign the agreement on Home, then pay the deposit and choose your day."]
+    : r.status === "added" ? ["Added to your shoot", "Genosis added your ideas to your booked shoot."]
+    : ["Request declined", r.kind === "new_content_day" ? DECLINED_LINE({ preferred_date: r.preferred_date, note: r.studio_note }) : `Genosis couldn’t add these ideas to your shoot.${r.studio_note ? ` “${r.studio_note}”` : ""} They stay saved.`];
+  $("planTitle").textContent = title;
+  const home = el("button", "primary mt3", "Back to Home"); home.onclick = () => go("home");
+  $("planDone").replaceChildren(el("p", "", line), home);
+}
+setInterval(planAnswer, 60_000);
+document.addEventListener("visibilitychange", planAnswer);
 
 // Weekly operations (V3, 2026-12-14): research health, each clinic's publication (reason, last success, preview, safe
 // retry) and Genosis's own re-booking funnel. Numbers come from weekly_status; nothing here changes a clinic's data except
