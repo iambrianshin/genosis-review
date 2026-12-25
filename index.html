@@ -172,6 +172,10 @@
   .today::before { content:""; width:8px; height:8px; border-radius:8px; background:var(--accent); flex:none; }
   .hero h1 { margin-bottom:var(--s1); }
   .hero .lead { color:var(--sec); }
+  .nextup { font-size:15px; line-height:20px; font-weight:600; color:var(--accent); margin-bottom:var(--s1); }
+  .hero .ready { margin-top:var(--s4); }
+  .hmain > .hbal { margin-top:var(--s4); padding:18px; border-radius:var(--r); box-shadow:var(--lift); }
+  #hWeekly > .nextline { margin-top:0; padding:14px 16px; border:0; border-radius:var(--r); box-shadow:var(--lift); }
   .hero .cta { margin-top:var(--s4); }
   .nextline { display:flex; align-items:center; gap:var(--s3); width:100%; text-align:left; margin-top:var(--s4); padding:14px 0; border:0;
     border-top:1px solid var(--line); border-bottom:1px solid var(--line); border-radius:0; background:none; font-weight:400; color:var(--ink); }
@@ -270,8 +274,6 @@
   .wk-cover .topic { font-size:16px; line-height:20px; font-weight:650; letter-spacing:-.005em; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:break-word; }
   .wk-cover .hook { font-size:13px; line-height:17px; opacity:.86; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   .wk-cover .foot { display:flex; align-items:center; gap:6px; padding-right:48px; min-height:24px; }
-  .wk-cover .mult { font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
-  .wk-cover .mult.early { opacity:.8; }
     .wk-meta .src { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .wk-meta .grow { color:var(--accent); font-size:13px; font-weight:600; }
   .wk-meta .wk-note { margin-right:4px; }
@@ -374,6 +376,11 @@
   /* shoots */
   .shootrow, .received { padding:18px; border-radius:var(--r); background:var(--surface); box-shadow:var(--lift); }
   .shootrow + .shootrow, .shootrow + .received, .received + .shootrow, .received + .received { margin-top:var(--s4); }
+  .facts { margin-top:var(--s4); border-top:1px solid var(--line); }
+  .facts .kv { grid-template-columns:72px minmax(0, 1fr) auto; align-items:center; } .facts .kv .k { align-self:start; } .facts .kv b { font-weight:600; }
+  .getready { margin-top:var(--s4); padding-top:14px; border-top:1px solid var(--line); } .getready h3 { font-size:15px; line-height:20px; margin:0; }
+  .ready { margin:var(--s2) 0 0; padding:0 0 0 20px; } .ready li { padding:3px 0; font-size:15px; line-height:21px; } .ready li::marker { color:var(--sec); }
+  .cancelline { margin-top:var(--s5); } .cancelline button { color:var(--sec); }
   .shootrow .when { font-family:var(--disp); font-size:26px; line-height:30px; font-weight:700; letter-spacing:-.023em; margin:14px 0 4px; }
   .calhead { display:flex; align-items:center; justify-content:space-between; margin:var(--s4) 0 var(--s2); }
   .calhead .mname { font-family:var(--disp); font-size:21px; line-height:26px; font-weight:700; letter-spacing:-.019em; }
@@ -431,6 +438,11 @@
   .pickbar .txt { flex:1; min-width:0; font-size:15px; line-height:20px; }
   .pickbar .txt b { display:block; font-size:16px; }
   body.typing .pickbar { display:none; }
+  /* Review your request: Send stays in sight (Duet UX review, 2026-12-25: it sat behind Safari's own bar). While the note is typed
+     on a phone it stands at the end of the page instead, clear of the keyboard; with a mouse there is no keyboard to clear. */
+  #reqBar { flex-wrap:wrap; } #reqBar #bookErr { flex:0 0 100%; margin:0; } #reqBar #bookErr:empty { display:none; }
+  body.typing #reqBar { display:flex; position:static; margin-top:var(--s5); padding:12px 0; }
+  @media (hover:hover) and (pointer:fine) { body.typing #reqBar { position:fixed; margin-top:0; padding:12px var(--pad) calc(12px + var(--safeB)); } }
   .kv { display:grid; grid-template-columns:auto 1fr auto; gap:var(--s1) var(--s4); align-items:baseline; padding:14px 0; border-top:1px solid var(--line); }
   .kv:first-child { border-top:0; }
   .kv .k { color:var(--sec); font-size:15px; min-width:84px; }
@@ -536,7 +548,7 @@
     .review { display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:var(--s6); align-items:start; }
     .review .stage { position:sticky; top:calc(var(--hdr) + var(--modeH, 0px) + 16px); }
     .player video { max-height:calc(100svh - 160px); }
-    .pickbar { left:232px; padding-left:40px; padding-right:40px; }
+    .pickbar, body.typing #reqBar { left:232px; padding-left:40px; padding-right:40px; }
     #tPick, #tReq, #tAccSub, #tAccount, #tShoots { max-width:560px; }
     .toast, body.focus .toast { bottom:24px; }
   }
@@ -613,7 +625,7 @@
   .wk-cover .mid { margin:auto 0; padding-bottom:28px; gap:6px; }
   .wk-cover .topic { order:2; font-size:12px; line-height:16px; letter-spacing:0; text-transform:none; font-weight:600; opacity:.85; -webkit-line-clamp:2; }
   .wk-cover .hook { order:1; font-size:19px; line-height:24px; font-weight:700; letter-spacing:-.02em; -webkit-line-clamp:5; overflow-wrap:break-word; }
-  /* "552× usual views", the app's pill: blue when low, red when high (usualColor). */
+  /* "Far above usual", in the app's pill colours: blue when low, red when high (usualColor). */
   .wk-cover .usual { position:absolute; left:8px; bottom:8px; max-width:calc(100% - 16px); padding:4px 10px; border-radius:99px; color:#fff; font-size:13px; line-height:16px; font-weight:700;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
   .wk-cover .ref { align-self:flex-start; margin-top:10px; font-size:12px; line-height:16px; font-weight:600; padding:4px 10px; border-radius:99px; background:#fff; color:var(--ink); }
@@ -940,6 +952,7 @@
     <div id="hBody" hidden>
       <div class="today" id="hToday" hidden></div>
       <div class="hmain" id="hMain">
+        <p class="nextup" id="hNextUp" hidden>Next step</p>
         <div class="group hero" id="hHero"></div>
         <div class="group" id="hPlan" hidden></div>
         <div class="group" id="jWrap" hidden>
@@ -953,11 +966,11 @@
         <div class="hbal" id="hPay" hidden></div>
         <div id="hWkLink"></div>
       </aside>
-      <div class="group" id="hWeekly" hidden></div>
       <div class="group" id="hLatest" hidden>
         <div class="row between"><h2 style="margin:0">Latest videos</h2><button type="button" class="quiet sm" id="hLatestAll">View all</button></div>
         <div class="rail" id="hLatestRail"></div>
       </div>
+      <div class="group" id="hWeekly" hidden></div>
       <div class="group" id="hMonth" hidden>
         <h2>This month</h2>
         <div id="hMonthLine" class="sec"></div>
@@ -1138,11 +1151,13 @@
     <div class="hint">Genosis confirms the exact start time.</div>
     <label for="bookNote">Anything we should know? (optional)</label>
     <textarea id="bookNote" maxlength="500" placeholder="Treatments to film, staff on camera, parking…"></textarea>
-    <button class="primary block mt5" id="bookSend">Send request</button>
-    <p class="small error mt2" id="bookErr" role="alert"></p>
-    <p class="small sec mt2">This is a request, not a booking. Nothing is charged.</p>
-    <p class="small sec mt1" id="reqBalance" hidden></p>
+    <p class="small sec mt4" id="reqBalance" hidden></p>
   </section>
+  <div class="pickbar" id="reqBar" hidden>
+    <p class="small error" id="bookErr" role="alert"></p>
+    <div class="txt"><b id="reqBarDay"></b>A request. Nothing is charged.</div>
+    <button type="button" class="primary" id="bookSend">Send request</button>
+  </div>
 
   <!-- Account -->
   <section class="view" id="tAccount" hidden>
@@ -1462,13 +1477,19 @@ function paintMono(box, name) {
 }
 /** "In 20 days" beside a date that is coming. */
 function daysChip(day) { const n = daysUntil(day); return n < 0 ? null : el("span", "chip", n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`); }
-/** The colour of "N× usual views" (app/lib/design/outlier_color.dart): 2× blue, 45× purple, 1000× red, on a log scale. */
+/** The colour of the "more views than usual" pill: the staff app's "N× usual views" (app/lib/design/outlier_color.dart): 2× blue, 45× purple, 1000× red, on a log scale. */
 function usualColor(x) {
   const L = [36, 87, 197], M = [160, 26, 168], H2 = [215, 0, 21], t = !(x > 2) ? 0 : Math.min(Math.log(x / 2) / Math.log(500), 1);
   const [a, b, k] = t < .5 ? [L, M, t * 2] : [M, H2, t * 2 - 1];
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(", ")})`;
 }
-const usualLabel = (x) => `${x >= 10 ? Math.round(x) : Number(x).toFixed(1)}×`;
+/** In an owner's words, not "563× usual views" (Duet UX review, 2026-12-25). The colour still says how far above it is. */
+const usualPill = (x) => (x >= 10 ? "Far above usual" : x >= 1.5 ? "Above usual" : "About usual");   // on a cover, over the views count
+const moreThanUsual = (x) => (x >= 10 ? "Far more views than usual" : x >= 1.5 ? "More views than usual" : "About its usual views");
+/** The two numbers behind it, when both are known: "1.2M views. This account usually gets about 2.1K." */
+const usualCount = (v) => (v.views > 0 && v.outlier > 0 ? v.views / v.outlier : null);
+const roundly = (n) => { const k = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1), x = Math.max(1, Math.round(n / k) * k); return x >= 1000 && x < 10000 ? `${+(x / 1000).toFixed(1)}K` : num(x); };
+const usualSaid = (v) => { const n = usualCount(v); return n ? `This account usually gets about ${roundly(n)}` : moreThanUsual(v.outlier); };
 function playIcon() { const d = el("div", "play"); d.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5v11l9-5.5-9-5.5z" fill="#fff"/></svg>'; return d; }
 function edition(v) { const m = /^(\d{4})-(\d{2})/.exec(v || ""); return m ? `${new Date(Date.UTC(+m[1], +m[2] - 1, 15)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })} edition` : ""; }
 // Bottom tabs and the date bar step aside while typing, so they never sit between the field and the keyboard.
@@ -1646,7 +1667,7 @@ function modeBar() {
     b.append(document.createTextNode(" · "), sw);
   }
   document.body.prepend(b); document.body.classList.add(`mode-${MODE}`);
-  if (DEMO) $("hWeekly").before($("hDash"));   // their own results before other people's trends (Brian, 2026-12-23)
+  if (DEMO) $("hSide").after($("hDash"), $("hWeekly"));   // their own results before other people's trends (Brian, 2026-12-23)
   // The top bar and the desktop sidebar start under this bar (they sat behind it).
   const fit = () => document.documentElement.style.setProperty("--modeH", `${b.offsetHeight}px`); fit(); window.addEventListener("resize", fit);
 }
@@ -2157,7 +2178,8 @@ function applyRoute(restore) {
   if (sec === "tAccSub") renderAccountSub(arg);
   if (sec === "tPick" || sec === "tReq") renderPicker();
   $("pickBar").hidden = sec !== "tPick";
-  document.body.classList.toggle("picking", sec === "tPick");
+  $("reqBar").hidden = sec !== "tReq";
+  document.body.classList.toggle("picking", sec === "tPick" || sec === "tReq");
   if (sec === "tBundle") renderBundle();
   if (["tHome", "tShoots", "tPick", "tReq", "tBundle"].includes(sec)) freshenHome();
   if (sec === "tReq") renderRequestReview();
@@ -2352,6 +2374,10 @@ async function renderHomeWeekly() {
     renderHomeSide();
     return;
   }
+  if (!DEMO) {   // the owner's own things come first: here one small card, the videos themselves are in the Weekly tab (2026-12-25)
+    g.append(weeklyLine(latest)); renderHomeSide();
+    return;
+  }
   if (latest.unread) h.append(el("span", "newtag", "NEW"));
   // V4: "See all" is the one way into the whole issue; a card opens that video's own details right here.
   const head = el("div", "wk-head-row");
@@ -2408,6 +2434,27 @@ function renderHome() {
   const ready = J && !(J.balance?.lock && J.balance.cents > 0)
     ? h.videos.filter((v) => downloadReady(v) && v.stage !== "posted" && (J.videos || []).some((x) => x.id === v.id && !x.downloaded)) : [];
 
+  // Approved videos of an earlier shoot that aren't posted yet (this booking's own have their download and link steps).
+  const post = canAnswer() ? h.videos.filter((v) => downloadReady(v) && v.stage !== "posted" && v.shoot_date && daysUntil(v.shoot_date) >= -POST_DAYS && !(J?.videos || []).some((x) => x.id === v.id)) : [];
+  let step = "";
+  const postFirst = () => {
+    heroIsVideos = true;
+    const one = post.length === 1, v = post[0];
+    hero.append(heroText(one ? "Post your video" : `Post your ${post.length} videos`, `${one ? "It’s" : "They’re"} approved. Post ${one ? "it" : "them"}, then add the link and we’ll track the views.`));
+    if (one) {
+      const wrap = el("div", "hsingle"), info = el("div", "info");
+      info.append(el("h3", "", v.title), el("div", "small sec mt1", [v.duration_s ? clock(v.duration_s) : "", "Approved"].filter(Boolean).join(" · ")), heroBtn("Open video", () => go(`videos/${v.id}`)));
+      wrap.append(tile(v, { meta: false }), info); hero.append(wrap);
+    } else {
+      const rail = el("div", "rail"); rail.setAttribute("aria-label", "Videos to post"); for (const x of post) rail.append(tile(x));
+      hero.append(rail, heroBtn("Open first video", () => go(`videos/${v.id}`)));
+    }
+  };
+
+  const askFirst = () => {
+    heroAsks = true;
+    hero.append(heroText(consentAsk(asks), `We need your answer before we can share ${asks.length === 1 ? "it" : "them"}.`), heroBtn("Answer now", toConsent));
+  };
   const reviewFirst = (tag) => {
     heroIsVideos = true;
     const shootDays = [...new Set(review.map((v) => v.shoot_date).filter(Boolean))];
@@ -2473,19 +2520,31 @@ function renderHome() {
     if (next && next.date !== today) sideNext = nextLine(next);
     else if (pend) sideNext = nextLine(null, pend);
   } else if (next && !next.held) {
-    hero.append(heroText("Your next shoot", [fmtDay(next.date), next.start ? hm(next.start) : "", h.clinic.city].filter(Boolean).join(" · ")));
-    // One solid button: money due today, else a plan waiting for their answer (2026-12-22 review), else the shoot.
-    const M = J && J.money, owe = !!(M && M.due_now_cents > 0), plan = ((J && J.shot_plans) || []).some((p) => p.owner_status === "pending");
-    hero.append(heroBtn("View shoot", () => go("shoots"), owe || plan ? "" : "primary"));
+    // One thing to do on top (Duet UX review, 2026-12-25): money due today, else a plan waiting for their answer (2026-12-22 review), else
+    // a finished video to post, else getting ready in the last week. The shoot is the line under it; with nothing to do it leads.
+    const M = J && J.money, owe = !!(M && M.due_now_cents > 0) || !!bundle?.pay_now, plan = ((J && J.shot_plans) || []).some((p) => p.owner_status === "pending");
+    const when = [fmtDay(next.date), next.start ? hm(next.start) : "", h.clinic.city].filter(Boolean).join(" · ");
+    if (owe) { step = "pay"; hero.append(heroText("Pay your balance", `For your shoot on ${fmtDay(next.date)}.`)); }
+    else if (plan) { step = "plan"; hero.append(heroText("Approve your shot plan", `For your shoot on ${fmtDay(next.date)}.`)); }
+    else if (asks.length) askFirst();
+    else if (post.length) { step = "post"; postFirst(); }
+    else {
+      const near = daysUntil(next.date) <= 7;
+      hero.append(heroText(near ? "Get ready for your shoot" : "Your next shoot", when), ...(near ? [readyList()] : []), heroBtn("View shoot", () => go("shoots")));
+      if (near) step = "ready";
+    }
+    if (heroAsks || (step && step !== "ready")) sideNext = nextLine(next);
     drawShotPlans($("hPlan"), J, !owe); $("hPlan").hidden = !$("hPlan").childElementCount;
+  } else if (post.length && (pend || J?.booking.stage === "editing")) {
+    step = "post"; postFirst();
+    if (pend) sideNext = nextLine(null, pend);
   } else if (pend) {
     hero.append(heroText("Shoot requested", `${short(pend.preferred_date)} · Waiting for Genosis to confirm.`));
     if (pend.alt_date) hero.append(el("p", "small sec mt1", `Backup ${short(pend.alt_date)}`));
     hero.append(heroBtn("View request", () => go("shoots")));
   } else if (asks.length) {
     // A finished video that can't be shared until they answer: their move, so Home doesn't say it is still being edited (2026-12-24).
-    heroAsks = true;
-    hero.append(heroText(consentAsk(asks), `We need your answer before we can share ${asks.length === 1 ? "it" : "them"}.`), heroBtn("Answer now", toConsent));
+    askFirst();
   } else if (J && J.booking.stage === "editing") {
     hero.append(heroText("We're editing your videos", "We'll add them here when they're ready."));
     if (J.shoot) hero.append(heroBtn("View shoot", () => go("shoots"), ""));
@@ -2511,6 +2570,7 @@ function renderHome() {
     hero.append(heroText("Your videos will live here", "Save ideas for your next shoot."), heroBtn("Explore ideas", () => go("ideas")));
   }
 
+  $("hNextUp").hidden = !(step || heroAsks || (heroIsVideos && (review.length || ready.length)));
   if (next && next.held && !sideNext) sideNext = nextLine(next);   // an older booking's date, on hold: kept in sight, never the lead
   // Another booking still stands: after what it needs, and named apart, so it isn't read as the cancelled one (review A F1).
   if (h.cancelled && J) hero.append(el("p", "small sec mt3", `Your newer booking was cancelled on ${fmtDay(h.cancelled.day)}. This booking isn’t part of that. Questions? Email ${CONTACT}.`));
@@ -2525,11 +2585,12 @@ function renderHome() {
   const pay = $("hPay"), wasOpen = !!($("payMore") && $("payMore").open); pay.replaceChildren();
   if (bundle?.pay_now && !(ours && setup)) drawBundlePay(pay, bundle); else if (J && !setup && !ours) drawBalance(pay, J);
   if (wasOpen && $("payMore")) $("payMore").open = true; pay.hidden = !pay.childElementCount;
+  if (step === "pay") $("hHero").after(pay); else $("hNext").after(pay);   // the next step is paying: the amount and its button are right under it
   // One solid button on Home: money that is due now comes first (as with a shoot ahead, above). Before that, what waits for their
   // answer; a button that only opens something never competes with Pay.
   const paySolid = pay.querySelector("button.primary"), lead = [...hero.querySelectorAll("button.primary"), ...$("hPlan").querySelectorAll("button.primary")];
   if (paySolid && lead.length) {
-    const owed = !!bundle?.pay_now || !!(J?.money?.due_now_cents > 0), todo = heroAsks || review.length > 0 || ready.length > 0 || !!$("hPlan").querySelector("button.primary");
+    const owed = !!bundle?.pay_now || !!(J?.money?.due_now_cents > 0), todo = heroAsks || step === "post" || review.length > 0 || ready.length > 0 || !!$("hPlan").querySelector("button.primary");
     for (const b of owed || !todo ? lead : [paySolid]) b.classList.remove("primary");
   }
   // V4: something to do, a shoot on the calendar or requested, or money owed? Then that leads, with the schedule and money
@@ -2596,6 +2657,8 @@ function drawUsual(box, d) {
   box.append(head, el("p", "sec small mt1", `${best.title} got ${k(best.views)} views. Your usual post gets ${k(mid)}.`), bars);
   layUsual = lay; lay();
 }
+/** How long after its shoot Home still asks to post a finished video. */
+const POST_DAYS = 90;
 /** Videos that can't be shared until the clinic says whether a patient is in them. */
 const consentAsk = (asks) => `Is a patient in ${asks.length > 1 ? `your ${asks.length} videos` : asks[0].title && asks[0].title !== "Video" ? `“${asks[0].title}”` : "your video"}?`;
 const toConsent = () => { go("videos"); window.scrollTo(0, 0); };
@@ -2623,17 +2686,18 @@ function nextLine(next, pend) {
 /** The summary beside (desktop) or under (phone) the main task: next shoot or request, balance, and, when a task leads,
  *  one line straight into this week's GENOSIS Weekly. */
 let HOME_TASK = false;
+function weeklyLine(latest) {
+  const b = el("button", "nextline"); b.type = "button"; b.id = "hWeeklyLink";
+  const t = el("span", "grow");
+  t.append(el("span", "lbl", weekLabel(latest.week)), el("b", "", "GENOSIS Weekly"));
+  if (latest.unread) t.append(el("span", "newtag new", "NEW"));
+  b.append(iconTile("bulb", "amber"), t, chev()); b.onclick = () => go(`ideas/w-${latest.week}`); return b;
+}
 function renderHomeSide() {
   const wl = $("hWkLink"); wl.replaceChildren(); wl.hidden = false;
   const latest = weeklyOnHome() && (WL.reports || [])[0];
-  $("hBody").classList.toggle("wkfirst", !HOME_TASK && !!latest);   // a Weekly that isn't out yet never goes above the first step
-  if (H && HOME_TASK && latest) {
-    const b = el("button", "nextline"); b.type = "button"; b.id = "hWeeklyLink";
-    const t = el("span", "grow");
-    t.append(el("span", "lbl", weekLabel(latest.week)), el("b", "", "GENOSIS Weekly"));
-    if (latest.unread) t.append(el("span", "newtag new", "NEW"));
-    b.append(iconTile("bulb", "amber"), t, chev()); b.onclick = () => go(`ideas/w-${latest.week}`); wl.append(b);
-  }
+  $("hBody").classList.toggle("wkfirst", DEMO && !HOME_TASK && !!latest);   // a Weekly that isn't out yet never goes above the first step
+  if (DEMO && H && HOME_TASK && latest) wl.append(weeklyLine(latest));
   $("hSide").hidden = !($("hNext").childElementCount || !$("hPay").hidden || wl.childElementCount);
   // The shortcut is for when the Weekly block itself is out of the first screen (a long setup or several videos to review).
   if (wl.childElementCount) requestAnimationFrame(() => {
@@ -3189,6 +3253,15 @@ function drawHold(box, title, reason, videoId) {
   view.onclick = () => viewBalance(view, videoId);
   box.append(view);
 }
+/** Home was just opened to pay the balance of booking [J]: its amount and deadline are on top. */
+function showBalance(J) {
+  requestAnimationFrame(() => {
+    const pay = $("hPay");
+    if (route.view !== "home" || pay.hidden || J !== journeyOf()) return;
+    if ($("payMore")) $("payMore").open = true;   // they came to pay: the recipient and memo are open
+    pay.tabIndex = -1; pay.focus({ preventScroll: true }); pay.scrollIntoView({ block: "start" });   // the amount and its deadline first
+  });
+}
 async function viewBalance(btn, videoId) {
   const gen = clinicGen, from = location.hash, asked = journeyOf()?.booking.id;
   const here = () => !oldClinic(gen) && location.hash === from;
@@ -3204,13 +3277,7 @@ async function viewBalance(btn, videoId) {
       if (V) await refreshVideo();
       return;
     }
-    H = home; renderAll(); go("home");
-    requestAnimationFrame(() => {
-      const pay = $("hPay");
-      if (route.view !== "home" || pay.hidden || fresh !== journeyOf()) return;
-      if ($("payMore")) $("payMore").open = true;   // they came to pay: the recipient and memo are open
-      pay.tabIndex = -1; pay.focus({ preventScroll: true }); pay.scrollIntoView({ block: "start" });   // the amount and its deadline first
-    });
+    H = home; renderAll(); go("home"); showBalance(fresh);
   } catch (err) {
     if (!err.stale && here()) toast("Couldn’t check the balance. Please try again.", { error: true });
   } finally { btn.disabled = false; }
@@ -3439,6 +3506,21 @@ $("posted").onclick = async () => {
 };
 
 // ---------- shoots ----------
+/** What helps the day go smoothly: the same three things as the reminder email two days before (_shared/mail.ts shoot_reminder). */
+const GET_READY = ["Everyone on camera, staff and patients, has signed your marketing authorization.",
+  "The rooms we’ll film in are tidy, with patient information out of view.", "Your team knows when we’ll arrive."];
+function readyList() { const ul = el("ul", "ready"); for (const t of GET_READY) ul.append(el("li", "", t)); return ul; }
+/** Where, what is still to pay, and how to get ready, for the booking this page is about. */
+function shootFacts(J, next) {
+  const box = el("div", "facts"), row = (k, ...v) => { const d = el("div", "kv"), val = el("div"); val.append(...v); d.append(el("div", "k", k), val); box.append(d); return d; };
+  const mine = J && J.shoot && J.shoot.date === next.date, B = mine && !inBundle(J.booking.id, J) && J.balance, addr = mine && J.onboarding?.shoot_address;
+  if (addr) row("Where", addr);
+  if (B && B.cents > 0) {
+    const moving = B.processing_cents > 0, d = row("Balance", el("b", "", money(B.cents)), el("div", "small sec", moving ? "Bank payment processing" : !B.next ? "" : B.next.when === "before_shoot" && !B.next.auto && B.next.on ? `Due ${fmtDay(B.next.on)} by 5:00 p.m. ET` : nextLabel(B.next)));
+    if (!moving && !B.next?.auto) { const b = el("button", "quiet sm", "Pay"); b.type = "button"; b.setAttribute("aria-label", `Pay the ${money(B.cents)} balance`); b.onclick = () => { go("home"); showBalance(J); }; d.append(b); }
+  } else if (B && J.money?.confirmed_cents > 0) row("Balance", "Paid in full");
+  return box.childElementCount ? box : null;
+}
 const REQ_CHIP = { requested: ["Requested", "warn"], confirmed: ["Confirmed", "ok"], declined: ["Not possible", "neg"] };
 /** The booking a date is being picked for: the one Home is about, or another shoot of the bundle (its own journey answer). */
 let pickJ = null;
@@ -3479,15 +3561,21 @@ function renderShoots() {
     if (next.held && !asked) row.append(el("div", "banner", `Cancellation requested. Genosis is reviewing it and will contact you. Questions? Email ${CONTACT}.`));
     const acts = el("div", "row mt3");
     const ct = J && J.change_terms, held = next.held;
+    const facts = !held && shootFacts(J, next); if (facts) row.append(facts);
     if (J && J.shoot && J.shoot.date === next.date && !held && ct) { const ch = el("button", "sm", "Change date"); ch.onclick = () => startPicking(J.shoot.request_id); acts.append(ch); }
-    if (r && !held && !inBundle(r.booking_id, J)) { const c = el("button", "quiet danger sm", J && r.booking_id ? "Cancel booking" : "Cancel shoot"); c.onclick = () => cancelReq(r); acts.append(c); }
     if (acts.childElementCount) row.append(acts);
     if (ct && !held) row.append(el("div", "small sec mt2", ct.kind === "free" ? `Free date changes left: ${ct.free_left} (7 or more days before, Eastern time).`
       : ct.kind === "needs_genosis" ? "You've used your 2 free date changes. Another change needs Genosis's OK in writing."
       : ct.kind === "late_once" ? `Less than 7 days to go: you can move it once, to a date on or before ${fmtDay(ct.latest_date, { month: "short", day: "numeric", year: "numeric" })}.`
       : `A change now needs Genosis's OK (same day, or your late change is used). For illness, weather or a building problem, send the request and contact ${CONTACT}.`));
+    if (!held) { const g = el("div", "getready"); g.append(el("h3", "", "Before we arrive"), readyList()); row.append(g); }
     box.append(row);
     if (J) { const plans = el("div", "mt3"); drawShotPlans(plans, J); if (plans.childElementCount) box.append(plans); }
+    // Under the card and its plan, never beside Change date (Duet UX review, 2026-12-25).
+    if (r && !held && !inBundle(r.booking_id, J)) {
+      const line = el("div", "row between cancelline"), booked = J && r.booking_id, c = el("button", "quiet sm", booked ? "Cancel booking" : "Cancel shoot");
+      c.type = "button"; c.onclick = () => cancelReq(r); line.append(el("span", "small sec", "Can’t do this shoot at all?"), c); box.append(line);
+    }
   } else if (J && J.booking.stage === "scheduling") drawShotPlans(box, J);   // shared before there is a date: its email leads here too
   if (!pend && (!next || next.held) && !asked) {
     if (cr.ok) {
@@ -3702,7 +3790,7 @@ function renderRequestReview() {
   row("Backup", pick2 ? fmtDay(pick2, { weekday: "long", month: "short", day: "numeric" }) : "None", pick2 ? change("pick2", "Change", "Change backup date") : change("pick2", "Add", "Add a backup date"));
   const ss = $("slotSeg"); ss.replaceChildren();
   for (const [k, label] of SLOTS) { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", String(slot === k)); b.onclick = () => { slot = k; renderRequestReview(); }; ss.append(b); }
-  $("bookSend").textContent = rescheduleId ? "Send new date" : "Send request";
+  $("bookSend").textContent = rescheduleId ? "Send new date" : "Send request"; $("reqBarDay").textContent = fmtDay(pick1);
   const M = J && J.money; $("reqBalance").hidden = !(M && M.balance_cents > 0 && M.balance_rule === "before_shoot");
   if (!$("reqBalance").hidden) $("reqBalance").textContent = `Your balance (${money(M.balance_cents)}) is due by 5:00 p.m. ET the day before your confirmed shoot.`;
 }
@@ -4571,12 +4659,12 @@ function ideaCard(v, o = {}) {
   b.append(el("div", "ttl", [treat, TYPE_LABELS[v.content_type] || "Video"].filter(Boolean).join(" · ")));
   // Numbers as published in that Weekly ("At publication"); newer public counts only on their own line, with their date.
   const asOf = v.as_of ? `At publication (${short(dayOf(v.as_of))}): ` : "";
-  const counts = [v.views !== null && v.views !== undefined ? `${num(v.views)} views` : "", v.outlier ? `${v.outlier}× usual` : ""].filter(Boolean).join(" · ");
+  const counts = [v.views !== null && v.views !== undefined ? `${num(v.views)} views` : "", v.outlier ? moreThanUsual(v.outlier).toLowerCase() : ""].filter(Boolean).join(" · ");
   b.append(el("div", "small sec", [o.slot ? SLOT_LABELS[o.slot] : "", `${who(v)} on ${PLAT[v.platform] || v.platform}`].filter(Boolean).join(" · ")));
   if (counts) b.append(el("div", "small sec", asOf + counts));
   if (v.latest && (v.latest.views !== null || v.latest.outlier !== null)) {
     b.append(el("div", "small sec", `Latest available${v.latest.checked_at ? ` (${short(dayOf(v.latest.checked_at))})` : ""}: ` +
-      [v.latest.views !== null ? `${num(v.latest.views)} views` : "", v.latest.outlier ? `${v.latest.outlier}× usual` : ""].filter(Boolean).join(" · ")));
+      [v.latest.views !== null ? `${num(v.latest.views)} views` : "", v.latest.outlier ? moreThanUsual(v.latest.outlier).toLowerCase() : ""].filter(Boolean).join(" · ")));
   }
   const line = (label, text) => { const p = el("p", "why"); p.append(el("b", "", `${label} `), document.createTextNode(text)); return p; };
   if (o.fold && (o.reason || o.idea)) {
@@ -4779,7 +4867,7 @@ const shootName = (x) => x.shoot_date ? `${fmtDay(x.shoot_date)}${x.start ? `, $
 function renderIdeaBar() {
   const on = route.view === "ideas" && !route.arg && SEL.size > 0;
   $("ideaBar").hidden = !on; if (on) requestAnimationFrame(syncBarH);
-  document.body.classList.toggle("picking", on || (route.view === "shoots" && route.arg === "pick"));
+  document.body.classList.toggle("picking", on || onDateScreen());
   if (!IDEAS) return;
   const add = IDEAS.next && IDEAS.next.kind === "add_to_shoot";
   const b = el("b", "", plural(SEL.size, "idea") + " picked");
@@ -4847,7 +4935,7 @@ function wkFacts(c) {
   const topic = v.content_type ? `${treat ? `${treat}: ` : ""}${TYPE_TOPIC[v.content_type] || type}` : (treat ? `${treat} video` : "A standout post");
   const early = c.signal && c.signal !== "outlier";
   return { type, treat, topic, hook: TYPE_HOOK[v.content_type] || "Lead with the strongest second.",
-    mult: v.outlier ? `${v.outlier}×` : "", early, src: `${PLAT[v.platform] || v.platform || ""}${v.views ? ` · ${num(v.views)} views` : ""}` };
+    early, src: `${PLAT[v.platform] || v.platform || ""}${v.views ? ` · ${num(v.views)} views` : ""}` };
 }
 
 /** Sales demo only (Brian 2026-12-21): the post's own cover over our type, once it has loaded; without internet our cover stays.
@@ -4865,14 +4953,14 @@ function wkCard(c, section) {
   const tone = wkTone(c, section), off = v.available === false, ref = c.fit === "market_reference";
   const cover = el("button", `wk-cover t-${section} tone-${tone}${off ? " off" : ""}`); cover.type = "button";
   cover.dataset.v = c.video_id;
-  cover.setAttribute("aria-label", `${off ? "No longer available" : f.hook} ${f.topic}. ${ref ? "Market reference. " : ""}${f.src}${f.mult ? `, ${f.mult} the account's usual views${f.early ? " (early signal)" : ""}` : ""}. Open details${v.embed ? " and play" : ""}`);
+  cover.setAttribute("aria-label", `${off ? "No longer available" : f.hook} ${f.topic}. ${ref ? "Market reference. " : ""}${f.src}${v.outlier ? `, ${moreThanUsual(v.outlier).toLowerCase()}${f.early ? " (early signal)" : ""}` : ""}. Open details${v.embed ? " and play" : ""}`);
   const confirmed = !c.type_status || c.type_status === "confirmed";
   // Design System 1.0: the cover is always our own type (a platform's picture has no clear right to be a clinic's cover):
-  // where it's from, whether it's only a market reference, the hook, and "16× usual views" in words. What it's about and its views are under it.
+  // where it's from, whether it's only a market reference, the hook, and how it did beside the account's usual views, in words. What it's about and its views are under it.
   cover.append(el("div", "kind", PLAT[v.platform] || ""));
   if (ref) cover.append(el("span", "ref", "Market reference"));
   const mid = el("div", "mid"); mid.append(el("div", "hook", off ? "No longer available" : f.hook)); cover.append(mid);
-  if (!off && v.outlier) { const u = el("span", "usual", `${usualLabel(v.outlier)} usual views`); u.style.background = usualColor(v.outlier); cover.append(u); }
+  if (!off && v.outlier) { const u = el("span", "usual", usualPill(v.outlier)); u.style.background = usualColor(v.outlier); cover.append(u); }
   if (!off) wkPicture(cover, v);
   cover.onclick = () => wkOpen(c, section, cover);
   const save = el("button", "wk-save"); save.type = "button"; save.dataset.v = c.video_id;
@@ -5095,12 +5183,12 @@ function wkOpen(c, section, from = null) {
   }
   const title = el("h2", "", off ? "This post isn't available anymore" : f.hook); title.id = "wkDlgTitle";
   info.append(title);
-  // The numbers in one plain line: views, and "× usual" spelled out.
+  // The numbers in one plain line: views, and what this account usually gets.
   const gr = c.growth || c.velocity;
   if (!off) {
     const facts = el("div", "dlg-facts");
     if (v.views) { const s = el("span"); s.append(el("b", "", num(v.views)), document.createTextNode(" views")); facts.append(s); }
-    if (v.outlier) { const s = el("span"); s.append(el("b", "", `${v.outlier}×`), document.createTextNode(` the account's usual${f.early ? " (early signal)" : ""}`)); facts.append(s); }
+    if (v.outlier) { facts.append(el("span", "", `${usualSaid(v)}${f.early ? " (early signal)" : ""}`)); }
     facts.append(el("span", "", `${who(v)} on ${PLAT[v.platform] || v.platform}`));
     info.append(facts);
     const notes = el("div", "row mt2");
@@ -5112,7 +5200,7 @@ function wkOpen(c, section, from = null) {
   // Why it fits (the clinic's own services) and how we'd film it (our idea) come first; why it's trending (only the
   // numbers we have) after. We never claim what's in the first seconds, retention or why it worked: we didn't measure those.
   const treatName = f.treat || "this treatment";
-  const trendBits = [v.views ? `${num(v.views)} views` : "", v.outlier ? `${v.outlier}× this account's usual views${f.early ? " (early signal)" : ""}` : "",
+  const trendBits = [v.views ? `${num(v.views)} views` : "", v.outlier ? `${moreThanUsual(v.outlier).toLowerCase()} for this account${f.early ? " (early signal)" : ""}` : "",
     gr && gr.gained > 0 ? `+${num(gr.gained)} views in ${Math.round(gr.hours / 24 * 10) / 10} days between our checks` : "",
     v.posted_at ? `posted ${fmtDay(v.posted_at, { month: "short", day: "numeric" })}` : ""].filter(Boolean);
   const why = el("div", "wk-why");
@@ -5145,11 +5233,11 @@ function wkOpen(c, section, from = null) {
   line("Creator", `${who(v)} on ${PLAT[v.platform] || v.platform}`);
   line("Posted", v.posted_at ? fmtDay(v.posted_at, { month: "short", day: "numeric", year: "numeric" }) : "Unknown");
   line(`Views${v.as_of ? ` (at publication, ${short(dayOf(v.as_of))})` : ""}`, v.views !== null && v.views !== undefined ? num(v.views) : "Unknown");
-  line("Vs. the account's usual", v.outlier ? `${v.outlier}×` : "Unknown");
+  line("This account's usual views", usualCount(v) ? `About ${roundly(usualCount(v))}` : "Unknown");
   if (c.signal && c.signal !== "outlier") line("Signal", c.signal === "early_signal" ? "Early signal" : "Not enough data");
   if (gr && gr.gained > 0) line("Growth between our checks", `+${num(gr.gained)} in ${Math.round(gr.hours / 24 * 10) / 10} days`);
   if (v.latest) line(`Latest available${v.latest.checked_at ? ` (${short(dayOf(v.latest.checked_at))})` : ""}`,
-    [v.latest.views !== null ? `${num(v.latest.views)} views` : "", v.latest.outlier ? `${v.latest.outlier}×` : ""].filter(Boolean).join(" · "));
+    v.latest.views !== null ? `${num(v.latest.views)} views` : v.latest.outlier ? moreThanUsual(v.latest.outlier) : "");
   nums.append(kv, el("p", "hint", "Public numbers when we checked. We don't know other clinics' bookings or revenue."));
   info.append(nums);
   grid.append(media, info);
@@ -5277,7 +5365,7 @@ async function openWeekly(week) {
   how.append(hs);
   const hd = el("div", "doc");
   if (howFacts) hd.append(el("p", "", howFacts));
-  hd.append(el("p", "", "Each video is compared with its own account's usual views (“16× usual views”). We pick the strongest public reactions in med spa video, then the ones that fit the treatments your clinic lists. Posts about other treatments are marked Market reference."));
+  hd.append(el("p", "", "We compare each video with what its own account usually gets, so “Far above usual” means at least 10 times as many. We pick the strongest public reactions in med spa video, then the ones that fit the treatments your clinic lists. Posts about other treatments are marked Market reference."));
   if (T && T.headline && !DEMO) hd.append(el("p", "", `14-day trend (${short(T.from)}–${short(T.to)}, a separate window): ${T.headline}`));
   hd.append(el("p", "small sec", "Public numbers when we checked. We don't know other clinics' bookings or revenue."));
   how.append(hd);
