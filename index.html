@@ -319,9 +319,9 @@
   /* P1-B modes: view as owner (read-only) and the sales demo */
   .modebar { position:sticky; top:0; z-index:60; padding:8px var(--pad); font-size:13px; line-height:18px; font-weight:600; text-align:center;
     background:var(--ink); color:#fff; }
-  .modebar.demo { background:var(--accent); }
+  .modebar.demo { background:var(--accentSoft); color:var(--accentInk); }   /* quieter than the screen it is about (GPT review, 2026-12-26) */
   .modebar.ended { position:static; background:var(--warnSoft); color:var(--warn); }
-  .modebar .linkbtn { color:#fff; min-height:0; font-size:13px; }
+  .modebar .linkbtn { color:#fff; min-height:0; font-size:13px; } .modebar.demo .linkbtn { color:inherit; text-decoration:underline; text-underline-offset:2px; }
   .demopick { padding:var(--s6) var(--pad); max-width:560px; margin:0 auto; }
   .democlinic { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; margin-top:var(--s3); padding:var(--s4);
     text-align:left; border-radius:var(--r); }
@@ -455,7 +455,7 @@
   #jCard:has(#ob_owner_name) > .row { margin-top:var(--s3); }
   /* Where someone is in a few steps (Brian, 2026-12-26: "like the lead page"): the same bar as app/lib/features/sales/stage_bar.dart. */
   .sbar { margin:0 0 var(--s5); }
-  .sbar .say { display:flex; justify-content:space-between; gap:var(--s3); font-size:15px; line-height:20px; margin-bottom:10px; } .sbar .say b { font-weight:600; } .sbar .say span { color:var(--sec); }
+  .sbar .say { display:flex; justify-content:space-between; gap:var(--s3); font-size:15px; line-height:20px; margin-bottom:10px; } .sbar .say b { font-weight:600; }
   .sbar .segs { display:flex; gap:6px; }
   .sbar .segs > div { flex:1; min-width:0; font-size:12px; line-height:16px; font-weight:500; color:var(--sec); text-align:center; }
   .sbar .segs > .on { color:var(--ink); font-weight:700; }
@@ -477,8 +477,17 @@
   .scene .foot.stick { position:sticky; bottom:0; z-index:2; padding:var(--s3) 0 calc(var(--s2) + var(--safeB)); margin-top:auto; background:var(--bg); }   /* a calendar is taller than a phone: its button stays in sight */
   .scene button, dialog.up button { -webkit-tap-highlight-color:transparent; }
   .scene .foot > button { width:100%; } .scene .foot .small { margin-top:var(--s3); }
+  /* Review & sign (2026-12-26): one fact a row, the label beside it while there is room and above it when there isn't (a small phone, large text). */
+  .facts { margin:var(--s3) 0 0; padding:0 var(--s4); border:1px solid var(--line2); border-radius:var(--rs); background:var(--surface); }
+  .facts > div { display:flex; flex-wrap:wrap; gap:2px var(--s4); padding:12px 0; border-top:1px solid var(--line); } .facts > div:first-child { border-top:0; }
+  .facts dt { flex:1 1 7.5em; color:var(--sec); } .facts dd { flex:999 1 11.5em; margin:0; min-width:0; overflow-wrap:break-word; } .facts .main dd { font-weight:600; }
+  .rsign h2 { margin-top:var(--s6); } .rsign .list { margin-top:var(--s2); } .rsign + .foot { margin-top:var(--s5); } .rsign + .foot > button { width:100%; } .rsign + .foot .small { margin-top:var(--s2); } .rsign .list > button.item, #bizAdd .list > button.item { justify-content:space-between; font-size:17px; }
+  .donestate { display:flex; flex-wrap:wrap; align-items:center; gap:2px var(--s2); margin:0; font-size:15px; line-height:22px; color:var(--sec); } .donestate + h1 { margin-top:var(--s1); } p + .donestate { margin-top:var(--s3); } .donestate > span { flex:1 0 100%; display:flex; flex-wrap:wrap; align-items:center; gap:2px var(--s2); } .donestate b { color:var(--ok); font-weight:600; }
+  .donestate .linkbtn, .facts .linkbtn { min-height:44px; } .facts .linkbtn { margin:-11px 0; }
+  .signline { margin:var(--s4) 0 0; text-wrap:pretty; }
+  .signline .linkbtn { display:inline; min-height:0; font-size:inherit; line-height:inherit; text-align:left; white-space:normal; }
   .scene .link { align-self:flex-start; padding-left:0; padding-right:0; }
-  .scene .price { font-family:var(--disp); font-size:21px; line-height:28px; font-weight:600; letter-spacing:-.015em; color:var(--sec); }
+  .scene .price { font-family:var(--disp); font-size:21px; line-height:28px; font-weight:600; letter-spacing:-.015em; color:var(--ink); }
   .scene .check { font-size:17px; line-height:24px; }
   .scene .shots { display:grid; margin:var(--s4) 0 0; padding:0 var(--s4); list-style:none; border:1px solid var(--line2); border-radius:var(--rs); }
   .scene .shots li { display:flex; justify-content:space-between; gap:var(--s4); padding:12px 0; border-top:1px solid var(--line); } .scene .shots li:first-child { border-top:0; }
@@ -692,8 +701,8 @@
   .wk-cover .mid { margin:auto 0; padding-bottom:28px; gap:6px; }
   .wk-cover .topic { order:2; font-size:12px; line-height:16px; letter-spacing:0; text-transform:none; font-weight:600; opacity:.85; -webkit-line-clamp:2; }
   .wk-cover .hook { order:1; font-size:19px; line-height:24px; font-weight:700; letter-spacing:-.02em; -webkit-line-clamp:5; overflow-wrap:break-word; }
-  /* "Far above usual", in the app's pill colours: blue when low, red when high (usualColor). */
-  .wk-cover .usual { position:absolute; left:8px; bottom:8px; max-width:calc(100% - 16px); padding:4px 10px; border-radius:99px; color:#fff; font-size:13px; line-height:16px; font-weight:700;
+  /* "Far above usual": one quiet pill, so the hook leads (GPT review, 2026-12-26; it ran from blue to red). */
+  .wk-cover .usual { position:absolute; left:8px; bottom:8px; max-width:calc(100% - 16px); padding:4px 10px; border-radius:99px; background:rgba(255,255,255,.94); color:var(--ink); font-size:13px; line-height:16px; font-weight:600;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
   .wk-cover .ref { align-self:flex-start; margin-top:10px; font-size:12px; line-height:16px; font-weight:600; padding:4px 10px; border-radius:99px; background:#fff; color:var(--ink); }
   .wk-cover.off { background:var(--sec); }
@@ -755,9 +764,9 @@
   .idea.flash { background:var(--accentSoft); border-radius:var(--rs); }
   .idea label.pick { display:flex; align-items:center; justify-content:center; width:var(--tap); height:var(--tap); margin:0 -8px 0 -10px; cursor:pointer; flex:none; }
   /* The app's monogram grounds (GMonogram), dark enough for white text. */
-  .tone-forest, .tone-sage { background:linear-gradient(160deg,#3E6B59,#234438); } .tone-walnut { background:linear-gradient(160deg,#84525C,#583039); }
-  .tone-mauve { background:linear-gradient(160deg,#65558A,#42355F); } .tone-ochre { background:linear-gradient(160deg,#4B6A92,#2C4567); }
-  .tone-clay, .tone-olive { background:linear-gradient(160deg,#8A5E35,#5F3E1F); } .tone-slate, .tone-ink, .tone-stone { background:linear-gradient(160deg,#3B6D74,#1F464C); }
+  .tone-forest, .tone-sage { background:linear-gradient(160deg,#374A43,#1F2B27); } .tone-walnut { background:linear-gradient(160deg,#4E3C41,#2E2226); }
+  .tone-mauve { background:linear-gradient(160deg,#433F50,#282531); } .tone-ochre { background:linear-gradient(160deg,#3A485A,#212A36); }
+  .tone-clay, .tone-olive { background:linear-gradient(160deg,#50453A,#2F2821); } .tone-slate, .tone-ink, .tone-stone { background:linear-gradient(160deg,#36494D,#1E2A2D); }
 
   /* Home: the one thing to do, then the schedule and money at a glance, then GENOSIS Weekly. */
   #hBody { display:flex; flex-direction:column; }
@@ -946,7 +955,7 @@
     <form id="codeForm" class="mt5">
       <label for="codeIn">6-digit code</label>
       <input id="codeIn" class="codein" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000">
-      <div class="hint">The code is on the Genosis screen. Or just open the link Genosis sent you.</div>
+      <div class="hint">Enter the code Genosis showed you. No code? Use the sign-in link we emailed you, or ask for a new one below.</div>
       <button class="primary block mt4" id="codeBtn" type="submit">Continue</button>
       <p class="small error mt2" id="codeErr" role="alert"></p>
     </form>
@@ -1121,6 +1130,7 @@
         </div>
         <p class="sec mt3" id="decideText"></p>
         <button class="sm mt3" id="holdCheck" hidden>Check again</button>
+        <div class="group" id="vPeople" hidden></div>
 
         <!-- Notes at a moment (owner's revision round), or a change request (studio / older flow) -->
         <div class="composer" id="noteForm" hidden>
@@ -1185,6 +1195,7 @@
   <section class="view" id="tShoots" hidden>
     <h1>Shoots</h1>
     <div class="group mt4" id="sSummary"></div>
+    <div class="group" id="sPermits" hidden></div>
     <div class="group" id="sPast" hidden><h2>Earlier</h2><div class="list" id="reqList"></div></div>
     <details class="more group" id="policySec" hidden>
       <summary id="policyTitle">Booking policy</summary>
@@ -1250,13 +1261,13 @@
         <button type="button" aria-pressed="false"><b>Brand Film</b><strong>From $3,500</strong>Custom film for your website or launch<br><small>Final price by written proposal</small></button>
         <button type="button" aria-pressed="true"><b>Content Day <em>Recommended</em></b><strong>$1,750 <small>per shoot</small></strong>4 edited reels · Up to 4 hours<br><small>For returning clinics · No monthly fee</small></button>
         <button type="button" aria-pressed="false" data-for="returning"><b>2-Reel Content Day</b><strong>$1,250 <small>per shoot</small></strong>2 edited reels · Up to 2 hours<br><small>For returning clinics · No monthly fee</small></button>
-        <button type="button" aria-pressed="false" data-for="new"><b>First Content Day</b><strong><s aria-label="Regular price $1,250">$1,250</s> $997 <small>one time</small></strong>2 edited reels · Up to 2 hours<br><small>New clinics only · $1,250 after the first</small></button>
+        <button type="button" aria-pressed="false" data-for="new"><b>First Content Day</b><strong><s aria-label="Regular price $1,250">$1,250</s> $997 <small>one time</small></strong>2 edited reels · Up to 2 hours<br><small>New clinics only · $1,250 for 2 reels after that</small></button>
       </div>
       <div class="offers" hidden>
         <button type="button" disabled><b>Scale <i>Coming soon</i></b><strong>$3,500 <small>/ month</small></strong>2 shoots · 8 reels · Everything in Growth<br><small>$2,500 setup · After 3 months on Growth</small></button>
         <button type="button" disabled><b>Growth <i>Coming soon</i></b><strong>$2,750 <small>/ month</small></strong>4 reels · Meta ads · Automated follow-up<br><small>$1,500 setup · 3-month minimum</small></button>
-        <button type="button" aria-pressed="true"><b>3-Shoot Bundle</b><strong>$1,500 <small>per shoot</small></strong>4 edited reels · Up to 4 hours, each shoot<br><small>Pay before each shoot · No monthly fee</small></button>
-        <p>Three shoots come to $4,500, $750 less than three single Content Days. Growth and Scale exclude ad spend.</p>
+        <button type="button" aria-pressed="true"><b>3-Shoot Bundle</b><strong>$1,500 <small>per shoot</small></strong>4 edited reels · Up to 4 hours, each shoot<br><small>$4,500 total · Pay before each shoot · No monthly fee</small></button>
+        <p>The bundle is $750 less than three single Content Days. Growth and Scale exclude ad spend.</p>
       </div>
       <p class="mt3">For comparison only. Your signed terms stay the same. Ask your studio about changing plans.</p>
     </details>
@@ -1297,7 +1308,7 @@
     <div id="accBilling" hidden>
       <h1>Billing</h1>
       <div class="list mt4" id="billList"></div>
-      <p class="small sec mt3" id="billCard" hidden>Receipts and invoices open on Stripe. Genosis never stores your card details.</p>
+      <p class="small sec mt3" id="billCard" hidden>Receipts and invoices open on Stripe. Stripe keeps any saved card; Genosis never sees the number.</p>
     </div>
     <div id="accAgreements" hidden>
       <h1>Agreements</h1>
@@ -1396,7 +1407,7 @@
     <div class="group"><h2>Content Day requests</h2><div class="small sec">With or without saved ideas. A request is not a booking until you book it.</div><div class="list" id="stContent"></div></div>
     <div class="group"><h2>Shoot days</h2><div class="list" id="stShoots"></div></div>
     <div class="group"><h2>3-Shoot Bundles</h2><div class="small sec" id="stBundleNote"></div>
-      <div id="stBundleOffer" hidden><label for="bunClinic">Customer</label><select id="bunClinic"></select><label class="check mt3" id="bunGeneralRow"><input type="checkbox" id="bunGeneral"><span>This customer isn't a clinic and has no patients: use the general agreement</span></label><button class="mt3" id="bunOffer" type="button">Offer the bundle</button></div>
+      <div id="stBundleOffer" hidden><label for="bunClinic">Customer</label><select id="bunClinic"></select><button class="mt3" id="bunOffer" type="button">Offer the bundle</button></div>
       <div class="list" id="stBundles"></div></div>
     <div class="group"><h2>Change requests</h2><div class="list" id="stRevs"></div></div>
     <div class="group"><h2>Package</h2><div class="list" id="stPkgs"></div></div>
@@ -1405,18 +1416,21 @@
     <div class="group"><h2>Messages to clinics</h2><div class="list" id="stMessages"></div></div>
     <div class="group">
       <div id="stPending" class="list"></div>
-      <h2>New client invite</h2>
-      <p class="small sec">The owner registers on their phone. Each code works once, within 24 hours.</p>
+      <h2>Businesses</h2>
+      <div id="bizAdd"></div>
+      <div id="bizReview" class="mt4"></div>
+      <div id="invBox" hidden>
+      <h3 class="mt4" id="invWho"></h3>
+      <p class="small sec mt1">The owner registers on their own phone. The code works once, within 24 hours. Nothing is sent until you share it.</p>
       <label for="invPkg">Package</label>
       <select id="invPkg"><option value="content_day">First Content Day — $997</option><option value="content_day_repeat">Content Day — $1,750</option><option value="brand_film">Brand Film — from $3,500</option><option value="content_partner" disabled>3-Shoot Bundle — not open yet</option></select>
-      <label for="invName">Business name</label>
-      <input id="invName" maxlength="80" autocomplete="off">
       <label for="invEmail">Owner email</label>
       <input id="invEmail" type="email" maxlength="200" autocomplete="off" autocapitalize="none">
       <button class="primary mt4" id="invSend">Create QR</button>
       <div id="invOut" hidden class="mt3">
         <div id="invCode"></div>
         <div class="row mt3"><button id="invCopy">Copy link</button><button id="invShare">Share…</button></div>
+      </div>
       </div>
     </div>
   </section>
@@ -1474,7 +1488,7 @@ const VIEW_TOKEN = DEMO ? null : (() => {
 })();
 const MODE = DEMO ? "demo" : VIEW_TOKEN ? "view" : "live";
 const READ_ONLY = MODE === "view";
-const VIEW_ACTIONS = new Set(["me", "home", "video", "version", "journey", "billing", "weekly_list", "weekly_open", "ideas", "idea_open"]);
+const VIEW_ACTIONS = new Set(["me", "home", "video", "version", "journey", "billing", "weekly_list", "weekly_open", "ideas", "idea_open", "permissions"]);
 // Outside "live" there is no Supabase session at all (and in the demo the library isn't even on the page).
 const noAuth = { getSession: async () => ({ data: { session: { access_token: MODE } } }), signOut: async () => {},
   onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
@@ -1557,13 +1571,7 @@ function paintMono(box, name) {
 }
 /** "In 20 days" beside a date that is coming. */
 function daysChip(day) { const n = daysUntil(day); return n < 0 ? null : el("span", "chip", n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`); }
-/** The colour of the "more views than usual" pill: the staff app's "N× usual views" (app/lib/design/outlier_color.dart): 2× blue, 45× purple, 1000× red, on a log scale. */
-function usualColor(x) {
-  const L = [36, 87, 197], M = [160, 26, 168], H2 = [215, 0, 21], t = !(x > 2) ? 0 : Math.min(Math.log(x / 2) / Math.log(500), 1);
-  const [a, b, k] = t < .5 ? [L, M, t * 2] : [M, H2, t * 2 - 1];
-  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(", ")})`;
-}
-/** In an owner's words, not "563× usual views" (Duet UX review, 2026-12-25). The colour still says how far above it is. */
+/** In an owner's words, not "563× usual views" (Duet UX review, 2026-12-25). */
 const usualPill = (x) => (x >= 10 ? "Far above usual" : x >= 1.5 ? "Above usual" : "About usual");   // on a cover, over the views count
 const moreThanUsual = (x) => (x >= 10 ? "Far more views than usual" : x >= 1.5 ? "More views than usual" : "About its usual views");
 /** The two numbers behind it, when both are known: "1.2M views. This account usually gets about 2.1K." */
@@ -1624,7 +1632,7 @@ function show(id) {
 /** Studio questions about every clinic: their answers stay good when Brian switches clinic (second review R2D-4), and are
  *  dropped only when the account changes. */
 const ALL_CLINICS = new Set(["qr_create","qr_register","partner_status","partner_details","partner_sign","partner_checkout","me", "studio_home", "confirm_booking", "decline_booking", "resolve_package", "resolve_revision",
-      "bookings", "close_booking", "cancel_booking_studio", "cancel_request_close", "cancel_request_record", "edit_complete", "charge_balance", "message_handled", "invite_create", "invite_refresh", "collect",
+      "bookings", "close_booking", "cancel_booking_studio", "cancel_request_close", "cancel_request_record", "edit_complete", "charge_balance", "message_handled", "business_add", "business_set", "business_review", "invite_create", "invite_refresh", "collect",
       "bundles", "bundle_offer", "bundle_withdraw", "bundle_stop_record", "bundle_resume", "bundle_extend", "bundle_settle", "bundle_refund_sent",
       "content_requests", "content_request_update", "content_request_book", "content_request_brief", "content_request_script"]);
 const STUDIO_WIDE = new Set([...ALL_CLINICS, "weekly_status", "weekly_retry"]);
@@ -1727,7 +1735,7 @@ function viewEnded(msg) {
 function demoPicker() {
   show("vApp"); $("vApp").hidden = true;
   const box = el("section", "demopick"); box.id = "demoPick";
-  box.append(el("p", "small sec", "GENOSIS · Sales demo"), el("h1", "", "Choose a sample clinic"),
+  box.append(el("p", "small sec", "GENOSIS"), el("h1", "", "Choose a sample clinic"),
     el("p", "sec mt1", "Each one has its own videos, Weekly ideas, shoot dates and sample numbers. Nothing here is a real client."));
   for (const c of window.GENOSIS_DEMO.clinics) {
     const b = el("button", "democlinic"); b.type = "button";
@@ -1741,7 +1749,7 @@ function demoPicker() {
 function modeBar() {
   if (MODE === "live") return;
   const b = el("div", `modebar ${MODE}`); b.id = "modeBar"; b.setAttribute("role", "status");
-  b.textContent = MODE === "view" ? "Genosis view · what the owner sees · read-only" : "Sales demo · sample clinic · sample data";
+  b.textContent = MODE === "view" ? "Genosis view · what the owner sees · read-only" : "Sales demo · Sample data";
   if (MODE === "demo") {
     const sw = el("button", "linkbtn", "Switch clinic"); sw.type = "button"; sw.onclick = () => { history.replaceState(null, "", "#/home"); location.reload(); };   // fresh sample state, from Home
     b.append(document.createTextNode(" · "), sw);
@@ -1979,6 +1987,8 @@ async function boot() {
   if (MODE === "demo") { if (!DEMO_PICKED) return demoPicker(); await start(); return; }
   const hash = new URLSearchParams(location.hash.slice(1));
   if (MODE === "live" && PAY_TOKEN.test(hash.get("pay") || "")) return payLink(hash.get("pay"), hash);
+  if (MODE === "live" && PAY_TOKEN.test(hash.get("permit") || "")) return permitForm(hash.get("permit"));
+  if (MODE === "live" && PAY_TOKEN.test(hash.get("unpermit") || "")) return permitStop(hash.get("unpermit"));
   if (MODE === "live" && await joinRoute(hash)) return;
   // "I want a video like this" from GENOSIS Weekly: remember which video (this browser only) and open it after sign-in.
   // Opening never saves anything: saving is a button on that screen. The id was in the #fragment, which no server sees.
@@ -2116,7 +2126,7 @@ function dropClinic() {
 function dropAccount() {
   draftQR = null;
   $("invOut").hidden = true;
-  $("invCode").replaceChildren(); $("invName").value = $("invEmail").value = "";
+  $("invCode").replaceChildren(); $("invEmail").value = ""; INV = null; $("invBox").hidden = true; $("bizAdd").replaceChildren(); $("bizReview").replaceChildren();
   $("invCopy").onclick = $("invShare").onclick = null;
   accountGen++; dropClinic(); STUDIO = ME = null; clinicId = null; HERR = null; scrollMem.clear(); }
 /** An answer for a clinic that isn't the one on screen any more (switched, or signed out, while it was on its way). */
@@ -2590,7 +2600,7 @@ function renderHome() {
   } else if (bundleInstead(J)) {
     hero.append(heroText("Your 3-Shoot Bundle is ready", "Read the terms, pick your first day and sign."));
   } else if (setup) {
-    hero.append(heroText(J.booking.stage === "payment" ? "Pay your deposit" : J.booking.stage === "agreement" ? "Review and sign" : "Welcome to Genosis"));
+    hero.append(heroText(J.booking.stage === "payment" ? "Pay your deposit" : J.booking.stage === "agreement" ? (UX2() ? "Review & sign" : "Review and sign") : "Welcome to Genosis"));
     if (!DEMO && !isStudio() && !["agreement", "payment"].includes(J.booking.stage)) hero.append(introCard([["Set up", "details, sign, pay"], ["We film", generalBundle(J) ? "at your place" : "at your clinic"], ["Review", "approve, then post"]], true));
   } else if (review.length) {
     reviewFirst();
@@ -2968,7 +2978,7 @@ function renderVideos() {
   const free = approved.length - owing.length;
   $("dlAllWrap").hidden = !free; $("dlAllLock").hidden = !owing.length;
   $("dlAll").textContent = `Download all approved videos (${free})`;
-  $("dlAllHint").textContent = "Instagram size (1080p), whatever the filter. Anything on hold is listed with its reason.";
+  $("dlAllHint").textContent = "Every approved video, sized for Instagram (1080p). If one is on hold, we tell you why.";
   if (owing.length) {
     const mine = owing.find((v) => balanceOpens(H.journey, v.id));
     drawHold($("dlAllLock"), free ? `${plural(owing.length, "download")} locked` : "Downloads locked", cancelOpen(H.journey) ? CANCEL_LOCK
@@ -3269,7 +3279,7 @@ function renderVideo() {
   const canDecide = draft && hasVideo && onCurrent && !openRev;
   // Unsent notes and Approve never stand side by side: approving makes the version final and the notes would never go.
   $("approve").hidden = !canDecide || unsent || composing || d.stage === "updating";
-  $("approve").textContent = d.video ? `Approve v${d.video.render_no}` : "Approve";
+  $("approve").textContent = "Approve";   // the version is said beside the title, and asked again before it is final
   $("approve").disabled = !d.consent_ok;
   $("askChanges").hidden = !canDecide || composing || unsent;
   $("actbar").hidden = $("approve").hidden && $("askChanges").hidden;
@@ -3280,7 +3290,7 @@ function renderVideo() {
   $("download").hidden = !(d.can_download && dls.ig);
   $("downloadOrig").hidden = !(d.can_download && dls.original);
   const lockNote = videoLockReason(d);
-  drawVideoLock();
+  drawVideoLock(); drawPeople(d);
   renderBookingLink(d, studio);
   if (lockNote) $("decideText").textContent = $("decideText").textContent.replace(" Download it and post it when you're ready.", "");
   const unshared = !!d.video && d.shared_render_no !== d.video.render_no;
@@ -3498,7 +3508,7 @@ $("video").addEventListener("timeupdate", () => {
   if (composer && V && shownItem(V) && shownItem(V).render_no === composer.render_no) { composer.at = $("video").currentTime; noteAt(composer.at); }
 });
 /** The note is saved at this spot by itself, so its words don't need the time (it showed three times: Duet review, 2026-12-24). */
-function noteAt(t) { $("noteAtHint").textContent = `This note goes on ${stamp(t)}. Move the video to change the spot.`; }
+function noteAt(t) { $("noteAtHint").textContent = `Note at ${stamp(t)}. Play or scrub the video to move it.`; }
 function openComposer() {
   const vid = $("video"); vid.pause();   // the spot stays where it was
   composer = V && V.video ? { id: V.id, render_no: V.video.render_no, at: vid.currentTime } : null;
@@ -3654,7 +3664,7 @@ function shootFacts(J, next) {
   const mine = J && J.shoot && J.shoot.date === next.date, B = mine && !inBundle(J.booking.id, J) && J.balance, addr = mine && J.onboarding?.shoot_address;
   if (addr) row("Where", addr);
   if (B && B.cents > 0) {
-    const moving = B.processing_cents > 0, d = row("Balance", el("b", "", money(B.cents)), el("div", "small sec", moving ? "Bank payment processing" : !B.next ? "" : B.next.when === "before_shoot" && !B.next.auto && B.next.on ? `Due ${fmtDay(B.next.on)} by 5:00 p.m. ET` : nextLabel(B.next)));
+    const moving = B.processing_cents > 0, d = row("Balance", el("b", "", money(B.cents)), el("div", "small sec", moving ? "Bank payment processing" : !B.next ? "" : B.next.when === "before_shoot" && !B.next.auto && B.next.on ? `Due ${fmtDay(B.next.on)} by 5 PM ET` : nextLabel(B.next)));
     if (!moving && !B.next?.auto) { const b = el("button", "quiet sm", "Pay"); b.type = "button"; b.setAttribute("aria-label", `Pay the ${money(B.cents)} balance`); b.onclick = () => { go("home"); showBalance(J); }; d.append(b); }
   } else if (B && J.money?.confirmed_cents > 0) row("Balance", "Paid in full");
   return box.childElementCount ? box : null;
@@ -3741,6 +3751,7 @@ function renderShoots() {
     const c = el("button", "quiet danger sm mt3", "Cancel booking"); c.onclick = () => cancelAgreement(J); box.append(c);
     if (pend) box.append(el("p", "small sec mt1", "This ends your whole agreement. To change only the date, withdraw the request above."));
   }
+  drawPermits(); if (route.view === "shoots" && permitsGen !== clinicGen) loadPermits();
   // Earlier and closed requests
   const list = $("reqList"); list.replaceChildren();
   const older = H.shoots.requests.filter((r) => r.status !== "cancelled" && r !== pend && r !== heldReq && !(inBundle(r.booking_id, J) && (r.status === "requested" || r.confirmed_date >= today)) && !(r.status === "confirmed" && next && r.confirmed_date === next.date));
@@ -3930,7 +3941,7 @@ function renderRequestReview() {
   for (const [k, label] of SLOTS) { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", String(slot === k)); b.onclick = () => { slot = k; renderRequestReview(); }; ss.append(b); }
   $("bookSend").textContent = rescheduleId ? "Send new date" : "Send request"; $("reqBarDay").textContent = fmtDay(pick1);
   const M = J && J.money; $("reqBalance").hidden = !(M && M.balance_cents > 0 && M.balance_rule === "before_shoot");
-  if (!$("reqBalance").hidden) $("reqBalance").textContent = `Your balance (${money(M.balance_cents)}) is due by 5:00 p.m. ET the day before your confirmed shoot.`;
+  if (!$("reqBalance").hidden) $("reqBalance").textContent = `Your balance (${money(M.balance_cents)}) is due by 5 PM ET the day before your confirmed shoot.`;
 }
 $("bookSend").onclick = async () => {
   if (!pick1 || $("bookSend").disabled) return;
@@ -4046,7 +4057,7 @@ function drawBundleShoots(box, B, acts = null) {
     const when = day ? fmtDay(day, { weekday: "short", month: "long", day: "numeric" }) : `Shoot ${s.seq}`, charge = s.auto && (s.auto.charge_day || (s.asked_date && chargeDay(s.asked_date)));
     const pay = s.cancelled ? "" : s.processing_cents > 0 && s.processing_cents >= s.balance_cents ? `${usd(s.processing_cents)} processing` : s.balance_cents <= 0 ? `${usd(s.paid_cents)} paid`
       : B.status === "stopping" ? (s.paid_cents ? `${usd(s.paid_cents)} paid` : "")
-      : s.extra_cents ? `${usd(s.balance_cents)} due now` : s.auto ? charge ? `${s.seq === nextUp ? "Next: " : ""}${usd(s.balance_cents)} on ${short(charge)}` : `${usd(s.balance_cents)}, 3 days before this shoot` : s.due ? s.due.passed ? `${usd(s.balance_cents)} due now` : `${usd(s.balance_cents)} by 5 PM on ${fmtDay(s.due.day)}`
+      : s.extra_cents ? `${usd(s.balance_cents)} due now` : s.auto ? charge ? `${s.seq === nextUp ? "Next: " : ""}${usd(s.balance_cents)} on ${short(charge)}` : `${usd(s.balance_cents)}, charged no earlier than 3 days before` : s.due ? s.due.passed ? `${usd(s.balance_cents)} due now` : `${usd(s.balance_cents)} by 5 PM on ${fmtDay(s.due.day)}`
       : `${usd(s.balance_cents)} due ${s.seq === 1 ? "now" : "the day before this shoot"}`;
     t.append(el("b", "", when), el("div", "small sec", [s.date && s.start && !s.filmed ? hm(s.start) : "", pay].filter(Boolean).join(" · ")));
     if (s.date && s.asked_date && !s.filmed && !s.cancelled && B.status === "signed") t.append(el("div", "small mt1", `New date asked: ${fmtDay(s.asked_date, { weekday: "short", month: "long", day: "numeric" })}. ${short(s.date)} stands until Genosis confirms it.`));
@@ -4078,7 +4089,7 @@ function drawBundleCard(box, B) {
   const filmed = B.shoots.filter((s) => s.filmed).length, c = el("div", "card");
   c.append(el("h2", "", B.name));
   if (B.status === "offered") {
-    c.append(el("p", "sec mt1", `Three shoots at ${usd(B.price_cents)} each instead of ${usd(B.regular_price_cents)}. Pick your first day, sign, then pay one shoot at a time.`), heroBtn("See the offer", () => go("bundle")));
+    c.append(el("p", "sec mt1", `Three shoots at ${usd(B.price_cents)} each${UX2() ? `, ${usd(B.total_cents)} in all` : ` instead of ${usd(B.regular_price_cents)}`}. Pick your first day, sign, then pay one shoot at a time.`), heroBtn("See the offer", () => go("bundle")));
   } else {
     c.append(el("p", "sec mt1", B.status === "ended" ? `Ended · ${plural(filmed, "shoot")} filmed` : `${filmed} of ${B.count} filmed · all three by ${short(B.window_ends)}`));
     if (B.status === "ended") c.append(el("p", "mt2", endedLine(B)));
@@ -4152,7 +4163,7 @@ function askNextDate(box, B, head) {
       // The day is asked for. The ideas go to the same shoot; if they can't, they are still saved and the day stands.
       let sent = !picks.length;
       if (picks.length) try { const r = await call({ action: "content_day_request", idea_ids: picks, booking_id: N.booking_id, shoot_date: null, time_slot: "any", note: "", request_key: crypto.randomUUID() }); if (oldClinic(gen)) return; ideaRevision++; setIdeas(r); sent = true; } catch (_) { if (oldClinic(gen)) return; }
-      (journeyOf()?.booking.id === N.booking_id ? takeRequests : addRequests)(j); toast(sent ? `${longDate(day)} is requested. We’ll email you to confirm it.` : `${longDate(day)} is requested. Your ideas weren’t sent; they’re still in Saved.`); renderAll(); await refreshHome();
+      (journeyOf()?.booking.id === N.booking_id ? takeRequests : addRequests)(j); toast(sent ? `We have your request for ${longDate(day)}. We’ll email you to confirm it.` : `We have your request for ${longDate(day)}. Your ideas weren’t sent; they’re still in Saved.`); renderAll(); await refreshHome();
     } catch (e) { if (oldClinic(gen)) return; busy(send, false); draw(); err.textContent = e.message; await refreshHome(); }
   }); send.id = "nextDateGo";
   const draw = () => { drawDays(cal, { ...N.window, taken, mine: new Set(H.shoots.upcoming), S, changed: draw }); send.disabled = !S.dates.length; send.textContent = S.dates.length ? `Request ${longDate(S.dates[0])}` : "Pick a day"; };
@@ -4194,7 +4205,7 @@ function renderBundle() {
   const N = nextDate(B);
   if (N) { const c = el("div", "card mt4"); askNextDate(c, B, (t, x) => { const d = el("div"); d.append(el("h2", "", t), el("p", "sec mt1", x)); return d; }); box.append(c); }
   const list = el("div", "mt4"); drawBundleShoots(list, B, (s) => (s.booking_id === N?.booking_id ? null : shootActs(s, B))); box.append(list);
-  if (!N && B.status === "signed" && B.shoots.some((s) => s.seq > 1 && !s.filmed && !s.cancelled && !s.date && !s.asked_date)) box.append(el("p", "small sec mt3", "We ask you for the next day once your videos are in. You can pick it earlier."));
+  if (!N && B.status === "signed" && B.shoots.some((s) => s.seq > 1 && !s.filmed && !s.cancelled && !s.date && !s.asked_date)) box.append(el("p", "small sec mt3", "We’ll ask for your next date once your videos are in, or about 3 weeks after the shoot. You can pick it sooner."));
   const acts = el("div", "scene still mt5"), f = foot();   // the look of a step's buttons, on a page that isn't a step: nothing slides
   f.style.paddingTop = 0;
   if (B.status === "signed" && B.shoots.some((s) => s.seq > 1 && !s.cancelled && s.balance_cents > 0)) { const p = el("button", "", "Payment"); p.type = "button"; p.onclick = () => paymentSheet(B); f.append(p); }
@@ -4392,10 +4403,10 @@ async function loadBilling() {
       }
       // "Paid in full" only once the money is in (an abandoned full-payment page used to show it with $0 paid).
       left.append(el("div", "", `${bk.package} · ${bk.bundle_seq ? (bk.cents <= 0 && bk.paid_cents > 0 ? "Paid" : bk.processing_cents ? "Processing" : "Not paid yet") : bk.cents <= 0 && bk.paid_cents > 0 ? "Paid in full" : bk.option === "full" ? "Pay in full" : bk.option === "split" ? "Deposit + balance" : "Not chosen yet"}`),
-        el("div", "small sec", `Paid ${money(bk.paid_cents)} · Remaining ${money(bk.cents)}`),
+        el("div", "small sec", !bk.next && bk.cents <= 0 && bk.paid_cents > 0 ? `${money(bk.paid_cents)} paid` : `Paid ${money(bk.paid_cents)} · Remaining ${money(bk.cents)}`),
         // A goodwill refund Genosis gave after full payment: said as such, so "$797 paid of $997" adds up (N9, 2026-12-16).
         ...(bk.service_credit_cents > 0 ? [el("div", "small sec", `Price ${money(bk.price_cents)} · Goodwill refund ${money(bk.service_credit_cents)} (not owed)`)] : []),
-        el("div", "small sec", bk.next ? `${money(bk.next.amount_cents)} · ${nextLabel(bk.next)}` : "Nothing more to pay"));
+        ...(bk.next ? [el("div", "small sec", `${money(bk.next.amount_cents)} · ${nextLabel(bk.next)}`)] : []));
       it.append(left); list.append(it);
     }
     for (const p of r.payments) {
@@ -4455,7 +4466,7 @@ function stepBar(host, names, at) {
     for (const n of names) { const d = el("div"), i = el("i"); d.setAttribute("role", "listitem"); i.append(el("b")); d.append(i, document.createTextNode(n)); segs.append(d); }
     host.replaceChildren(el("div", "say"), segs); void host.offsetWidth;
   }
-  const say = host.firstChild; say.replaceChildren(el("b", "", left < 0 ? "All done" : `Step ${at + 1} of ${names.length}`), el("span", "", left < 0 ? "" : left ? `${left} more after this` : "Last step"));
+  const say = host.firstChild; say.className = UX2() ? "sr" : "say"; say.replaceChildren(el("b", "", left < 0 ? "Request sent" : `Step ${at + 1} of ${names.length}`));   // sent isn't confirmed: the day is Genosis's to confirm
   [...host.lastChild.children].forEach((d, i) => {
     const b = d.querySelector("b"), turn = i > was ? i - was - 1 : 0;
     d.className = i === at ? "on" : ""; if (i === at) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current");
@@ -4504,9 +4515,13 @@ const points = (lines) => { const ul = el("ul", "points"); for (const t of lines
 /** An agreement published before 2026-12-26 calls the ticked box part of the signature. It keeps its box. */
 const TICKED = (body) => /ticking the box/i.test(String(body || ""));
 
-const CONFIRM = "We’ll email you to confirm the day and start time. You can move it later.";
+const MAILED = "We’ll email you to confirm the day and start time.", CONFIRM = `${MAILED} You can move it free, up to 2 times, until 7 days before.`;
 const FLOW = { more: null, dates: [], month: null, picked: false };
 const ONE = ["Pay", "Sign", "Pick a day"], THREE = ["Pay", "Pick a day", "Sign"];
+/** The review and signing screens of 2026-12-26 are on (the server's SIGN_UX=v2). Off: the ones before them, word for word. */
+let linkUx = false;   // on a payment link nobody is signed in yet: the link's own answer says it
+const UX2 = () => linkUx || H?.journey?.sign_ux === 2;
+const oneSteps = () => (UX2() ? ["Payment", "Review & sign", "Request a date"] : ONE), threeSteps = () => (UX2() ? ["Payment", "First date", "Review & sign"] : THREE);
 /** What someone who paid first does next, or null: the portal as it always is. */
 function flowNow() {
   if (!H || isStudio() || MODE !== "live" || !["home", "shoots", "bundle"].includes(route.view)) return null;
@@ -4527,7 +4542,7 @@ function syncFlow() {
   const J = H.journey, stage = $("flStage"), sw = $("flClinic"), many = clinicChoices().length > 1; sw.hidden = !many; sw.textContent = H.clinic.name; sw.setAttribute("aria-label", `${H.clinic.name}. Switch clinic`); sw.onclick = () => $("clinicBtn").onclick();
   if (step === "more") { stepBar($("flBar"), FLOW.more.names, FLOW.more.names.length); return scene(stage, "more", (n) => drawMore(n, J)); }
   if (step === "days3" || step === "sign3") return bundleSteps($("flBar"), stage, J.bundle, true);
-  stepBar($("flBar"), ONE, step === "sign" ? 1 : 2);
+  stepBar($("flBar"), oneSteps(), step === "sign" ? 1 : 2);
   if (step === "sign") scene(stage, `sign ${J.agreement?.id} ${J.agreement?.ready}`, (n) => drawAgree(n, J));
   else scene(stage, `day ${JSON.stringify(J.calendar)}`, (n) => drawOneDay(n, J));
 }
@@ -4537,17 +4552,29 @@ const YOURS = "Use them in your own marketing, paid ads too. Genosis keeps the c
 const LATER_REFUND = (cap) => `Later: we may keep documented costs and lost booking income, up to ${usd(cap)}.`;
 /** One shoot, paid: the terms that matter in a few lines, the whole text one tap away, a name and one button. */
 function drawAgree(n, J) {
+  if (UX2()) return reviewSingle(n, J);
   const a = J.agreement, b = J.booking, p = J.pay_first; n.append(el("h1", "", "Paid. Now sign."));
   if (!a || a.ready === false) { n.append(el("p", "sec mt3", a?.problem || "Genosis is finishing your agreement. We’ll email you when it’s ready.")); return; }
   const docs = [a, J.policy, J.before_pay].filter(Boolean), what = WHAT[b.package.code], terms = mdSection(stripTitle(a.body), /key terms/i);
   if (b.balance_cents > 0) n.append(el("p", "sec mt3", `You paid ${usd(p.amount_cents)}. The other ${usd(b.balance_cents)} is due by 5 PM the day before your shoot.`));
-  if (what) n.append(points([what, "First edits within 5 business days after the shoot.", YOURS, `Cancel 7 or more days ahead: full refund. ${LATER_REFUND(b.deposit_cents)}`, "You get your patients’ written permission before we film them."]));
+  if (what) n.append(points([what, "First edits within 5 business days after the shoot.", YOURS, `Cancel 7 or more days ahead: full refund. ${LATER_REFUND(b.deposit_cents)}`, permitPoint(a.body)]));
   else { const t = el("div", "doc mt4"); renderMd(t, terms || stripTitle(a.body)); n.append(t); }
   signHere(n, { docs, name: J.onboarding?.owner_name || "", note: "Not ready? Until you sign, you can get a full refund." }, async (name) => {
     takeJourney(await call({ action: "sign", booking_id: b.id, template_id: a.id, shown: ["service", ...(J.policy ? ["policy"] : []), ...(J.before_pay ? ["payment"] : [])], typed_name: name, agreed: true }));
   });
 }
 const the = (title) => (/^before/i.test(title) ? title : `the ${title}`);
+/** Right above "Agree and sign": every text it accepts, by name, each a tap from its full words, and for whom (2026-12-26). */
+function signLine(docs) {
+  const p = el("p", "small sec signline", "By tapping Agree and sign, you accept ");
+  for (const [i, d] of docs.entries()) {
+    const b = linkBtn(d.title, () => readAll([d])); b.className = "linkbtn"; b.setAttribute("aria-label", `Read ${the(d.title)}`);
+    p.append(i ? i === docs.length - 1 ? " and " : ", " : "", /^before/i.test(d.title) ? "" : "the ", b);
+  }
+  p.append(` for ${H.clinic.name}, and confirm you’re authorized to sign for it.`); return p;
+}
+/** The agreement asks for everyone's permission, not only patients' (the versions from 2026-12-26 on). The points say what the text says. */
+const permitPoint = (body) => (/written permission from everyone else/i.test(String(body || "")) ? "You get written permission from your patients and everyone else on camera before we film them." : "You get your patients’ written permission before we film them.");
 /** The full text, the name and "Agree and sign". extra: one more question of its own, which holds nothing up. */
 function signHere(n, { docs, name, note, typed = null, extra = null }, sign) {
   const box = TICKED(docs[0].body), l = el("label", "", "Your full name"), i = el("input"), err = lineErr(), chk = el("label", "check"), cb = el("input");
@@ -4561,9 +4588,82 @@ function signHere(n, { docs, name, note, typed = null, extra = null }, sign) {
   go_.id = "signGo"; const ready = () => { go_.disabled = !(i.value.trim().length >= 2 && (cb.checked || !box)); };
   i.oninput = () => { typed?.(i.value); ready(); }; i.onkeydown = (e) => { if (e.key === "Enter") i.blur(); }; cb.onchange = ready;
   const read = linkBtn("Read the full agreement", () => readAll(docs)); read.className = "quiet link mt2";
-  n.append(read, ...(extra ? [extra.node] : []), l, i, ...(box ? [chk] : []), err, foot(go_, lineSay(note))); ready();
+  n.append(read, ...(extra ? [extra.node] : []), l, i, ...(box ? [chk] : [signLine(docs)]), err, foot(go_, lineSay(note))); ready();
 }
 const longDate = (d) => fmtDay(d, { month: "long", day: "numeric" });
+
+// ---------- review and sign, 2026-12-26 (SIGN_UX=v2): what is bought, what it costs and what it asks of them in short rows, nothing important folded; then
+// each text by name, to open and to keep; an empty line for the name; one button. The amounts are the booking's and the signed texts' own.
+/** One text on a sheet: read it, keep it. What is typed on the screen under it stays. */
+const readOne = (d) => sheetUp(d.title, (box, close) => {
+  const t = el("div", "doc mt4"); renderMd(t, stripTitle(d.body)); const b = el("div", "bottom"), keep = linkBtn("Save a copy", () => saveDoc(d.title, t)); keep.id = "docSave"; b.append(solidBtn("Done", close), keep); box.append(t, b);
+});
+/** A file that opens anywhere and prints. */
+function saveDoc(title, node) {
+  const d = document.implementation.createHTMLDocument(title), a = el("a"); d.documentElement.lang = "en"; d.head.append(Object.assign(d.createElement("meta"), { name: "viewport", content: "width=device-width" }));
+  const st = d.createElement("style"); st.textContent = "body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:42em;margin:2em auto;padding:0 1em}"; d.head.append(st);
+  d.body.append(Object.assign(d.createElement("h1"), { textContent: title }), d.importNode(node, true));
+  a.href = URL.createObjectURL(new Blob([`<!doctype html>${d.documentElement.outerHTML}`], { type: "text/html" })); a.download = `${title.replace(/[^\w -]+/g, "")}.html`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+}
+/** What is behind them, small: paid, signed, and the copy that was kept. */
+function doneState(...parts) { const p = el("p", "donestate"); for (const x of parts.filter(Boolean)) p.append(typeof x === "string" ? el("b", "", x) : x); return p; }
+const signedState = () => { const x = el("span"); x.append(el("b", "", "Agreement signed"), viewCopy()); return x; };
+const viewCopy = () => { const b = linkBtn("View copy", async () => {
+  busy(b, true); try { const [s] = (await call({ action: "agreements" })).signatures; if (s) readOne({ title: s.name ? `${s.name}, signed` : "Your signed agreement", body: s.body_snapshot }); } catch (e) { toast(e.message, { error: true }); } finally { busy(b, false); }
+}); b.className = "linkbtn"; b.setAttribute("aria-label", "View your signed copy"); return b; };
+function facts(rows) {
+  const d = el("dl", "facts"); for (const [k, v, main] of rows.filter(Boolean)) { const r = el("div", main ? "main" : ""), dd = el("dd"); dd.append(...[v].flat()); r.append(el("dt", "", k), dd); d.append(r); } return d;
+}
+const consentRow = (body, general = false) => ["Before we film", general ? "You get written permission from everyone on camera." : /written permission from everyone else/i.test(String(body || "")) ? "You get written permission from your patients and everyone else on camera." : "You get your patients’ written permission."];
+const TWO_REELS = { content_day: ["2 hours", "2 edited reels, 1 round of changes each"], content_day_repeat: ["Up to 4 hours", "4 edited reels, 1 round of changes each"] };
+/** groups: [heading, rows]. docs: every text that is accepted. sign(name) sends it; a text that changed meanwhile comes back as an error and the page is read again. */
+function reviewSign(n, { product, groups, plain = null, docs, note, extra = null, id = "sign" }, sign) {
+  const clinic = H.clinic.name, box = el("div", "rsign"), list = el("div", "list ruled"), l = el("label", "", "Your full name"), i = el("input"), err = lineErr();
+  box.append(...(id === "sig" ? [] : [el("h1", "", "Review & sign")]), el("p", "sec mt2", `${product} for ${clinic}`));   // Home says it above the card
+  if (plain) box.append(plain);
+  for (const [title, rows] of groups) box.append(el("h2", "", title), facts(rows));
+  if (extra) box.append(extra.node);
+  box.append(el("h2", "", "Review your agreement"), el("p", "small sec mt1", `${clinic} · ${product}`));
+  for (const d of docs) { const b = el("button", "item"); b.type = "button"; b.append(el("span", "", d.title), chev()); b.setAttribute("aria-haspopup", "dialog"); b.onclick = () => readOne(d); list.append(b); }
+  l.htmlFor = i.id = `${id}Name`; l.style.marginTop = "var(--s5)"; i.maxLength = 80; i.autocomplete = "off"; i.enterKeyHint = "done"; i.value = FLOW.typed || "";   // never filled in for them; what they typed comes back with the page
+  const line = el("p", "small sec signline", "By selecting Agree and sign, I accept ");
+  for (const [k, d] of docs.entries()) { const b = linkBtn(d.title, () => readOne(d)); b.className = "linkbtn"; b.setAttribute("aria-label", `Read ${the(d.title)}`); line.append(k ? k === docs.length - 1 ? " and " : ", " : "", /^before/i.test(d.title) ? "" : "the ", b); }
+  line.append(` for ${clinic} and confirm I’m authorized to sign on its behalf.`);
+  const go_ = solidBtn("Agree and sign", async () => {
+    if (go_.disabled) return; busy(go_, true); err.textContent = ""; const gen = clinicGen;
+    try { await sign(i.value.trim()); if (oldClinic(gen)) return; FLOW.typed = ""; renderAll(); }
+    catch (e) { if (oldClinic(gen)) return; busy(go_, false); ready(); err.textContent = e.message; if (e.status === 409) refreshHome(); }
+  });
+  go_.id = `${id}Go`; const ready = () => { go_.disabled = i.value.trim().length < 2; };
+  i.oninput = () => { FLOW.typed = i.value; ready(); }; i.onkeydown = (e) => { if (e.key === "Enter") i.blur(); };
+  box.append(list, l, i, line, err); n.append(box, foot(go_, lineSay(note))); ready();
+}
+/** One shoot: paid already (the QR), or signed first and paid on the next screen. */
+function reviewSingle(n, J, id) {
+  const a = J.agreement, b = J.booking, first = paidFirst(J), two = TWO_REELS[b.package.code], split = b.deposit_cents < b.price_cents;
+  if (first) n.append(doneState("Payment received"));
+  if (!a || a.ready === false) { n.append(el("h1", "", "Your agreement"), el("p", "sec mt3", a?.problem || "Genosis is finishing your agreement. We’ll email you when it’s ready.")); return; }
+  const docs = [a, J.policy, J.before_pay].filter(Boolean), when = b.package.balance_due === "before_shoot" ? "by 5 PM ET the day before your shoot" : "before final delivery", rest = b.price_cents - b.deposit_cents;
+  const money_ = [["Total", usd(b.price_cents), true], first ? ["Paid", usd(first.amount_cents)] : ["Next", split ? `${usd(b.deposit_cents)} deposit, or ${usd(b.price_cents)} in full` : usd(b.price_cents)],
+    first ? b.balance_cents > 0 && ["Balance", `${usd(b.balance_cents)} ${when}`] : split && ["Balance", `After a deposit, ${usd(rest)} ${when}`]];
+  let plain = null; if (!two) { plain = el("div", "doc mt4"); renderMd(plain, mdSection(stripTitle(a.body), /key terms/i) || stripTitle(a.body)); }
+  reviewSign(n, { product: b.package.name, plain, docs, id, note: first ? "Until you sign, you can get a full refund." : "Nothing is charged until you pay on the next screen.",
+    groups: [["Payment", money_], ...(two ? [["What you get", [["Filming", two[0]], ["Videos", two[1]], ["First edits", "Within 5 business days after the shoot"], ["Use", "Your own marketing, paid ads too. Genosis keeps the copyright."]]],
+      ["Good to know", [["Move your date", "Free up to 2 times, until 7 days before"], ["Cancel", `7 or more days before: full refund. Later: we may keep documented costs and lost booking income, up to ${usd(b.deposit_cents)}.`], consentRow(a.body)]]] : [])] },
+  async (name) => takeJourney(await call({ action: "sign", booking_id: b.id, template_id: a.id, shown: ["service", ...(J.policy ? ["policy"] : []), ...(J.before_pay ? ["payment"] : [])], typed_name: name, agreed: true })));
+}
+/** The bundle: one signature for three shoots. The day asked for stands on the page and can be changed. */
+function reviewBundle(n, B, early, change, sign) {
+  const o = B.offer, S = FLOW, each = usd(B.price_cents), day = el("span", "", `${longDate(S.dates[0])} `), b = linkBtn("Change", change), P = o.autopay ? payBox(B, o.autopay.body) : null; b.className = "linkbtn"; b.setAttribute("aria-label", "Change your first date");
+  const general = B.text_set === "general", extra = usd(B.regular_price_cents - B.price_cents); if (early) n.append(doneState("Payment received"));
+  reviewSign(n, { product: B.name, docs: [...o.documents.slice(1), o.documents[0]], extra: P, note: early ? "Until you sign, you can get a full refund." : `Nothing is charged now. Next: ${each} for shoot 1.`,
+    groups: [["Payment", [["Total", `${usd(B.total_cents)} for ${B.count || 3} shoots`, true], [early ? "Paid" : "Next", `${each} for shoot 1`], ["Shoots 2 and 3", `${each} each, by 5 PM ET the day before that shoot`]]],
+      ["What you get", [["First date", [day, b]], ["Each shoot", "Up to 4 hours of filming. 4 edited reels, 1 round of changes each."], ["First edits", "Within 5 business days after each shoot"],
+        ["Time", `All ${B.count || 3} within ${B.months} months of signing. If one is left for a reason on your side, you can ask once for up to 60 more days.`], ["Use", "Your own marketing, paid ads too. Genosis keeps the copyright."]]],
+      ["Good to know", [["Stop early", `You can stop any time. You then owe ${extra} more for each shoot already filmed, and nothing for shoots that aren’t booked.`],
+        ["Late stop", `Stop 7 or more days before a date: full refund for that shoot. Later: we may keep documented costs and lost booking income, up to ${usd(B.late_cap_cents)}, only from what you paid for that shoot.`],
+        ["Move a date", "Free up to 2 times, until 7 days before"], consentRow(o.documents[1]?.body, general), ...(B.beside || []).map((x) => ["Also booked", besideLine(x)])]]] }, (name) => sign(name, P));
+}
 function drawOneDay(n, J) {
   const cal = el("div"), err = lineErr(), S = FLOW, open = { ...J.calendar.window, taken: new Set(J.calendar.taken), mine: new Set(H.shoots.upcoming) };
   S.dates = S.dates.filter((d) => d >= open.first && d <= open.last && !open.taken.has(d)).slice(0, 1); cal.id = "flCal";
@@ -4571,20 +4671,20 @@ function drawOneDay(n, J) {
     const day = S.dates[0]; if (!day || send.disabled) return; busy(send, true); err.textContent = ""; const gen = clinicGen;
     try {
       const j = await call({ action: "request_shoot", booking_id: J.booking.id, preferred_date: day, alt_date: null, time_slot: "any", note: "" }); if (oldClinic(gen)) return;
-      S.more = { title: `${longDate(day)} is requested.`, names: ONE, to: "home" }; S.dates = []; takeRequests(j); renderAll(); refreshHome();
+      S.more = { day, names: oneSteps(), to: "home" }; S.dates = []; takeRequests(j); renderAll(); refreshHome();
     } catch (e) {
       if (oldClinic(gen)) return; busy(send, false); draw(); toast(e.message, { error: true }); await refreshHome();   // a day taken meanwhile: the calendar comes back with it closed
     }
   }); send.id = "dayGo";
   const draw = () => { drawDays(cal, { ...open, S, changed: draw }); send.disabled = !S.dates.length; send.textContent = S.dates.length ? `Request ${longDate(S.dates[0])}` : "Pick a day"; };
-  n.append(el("h1", "", "Pick your day."), cal, err, stick(send, lineSay(CONFIRM))); draw();
+  n.append(...(UX2() ? [doneState("Payment received", signedState()), el("h1", "", "Request a date")] : [el("h1", "", "Pick your day.")]), cal, err, stick(send, lineSay(CONFIRM))); draw();
 }
 /** The date is asked for. What is left is short, and may wait. */
 function drawMore(n, J) {
   const m = FLOW.more, out = () => { FLOW.more = null; go(m.to, { replace: true }); renderAll(); };
-  n.append(tick(), el("h1", "", m.title));
+  n.append(tick(), el("h1", "", UX2() ? "Date requested" : "Your request is in."), el("p", "sec mt2", `${longDate(m.day)}. ${MAILED}`), ...(UX2() ? [doneState("Payment received", signedState())] : []));
   if (!detailsLater(J)) { n.append(foot(solidBtn("Done", out))); return; }
-  n.append(el("p", "sec mt2", "Two quick things before we film.")); twoThings(n, J, (save) => n.append(foot(save, linkBtn("Later", out))), out);
+  n.append(el("h2", "mt5", "Two quick things before we film")); twoThings(n, J, (save) => n.append(foot(save, linkBtn("Later", out))), out);
 }
 /** Where, and what: all Genosis needs before filming. Everything else is optional, under Account. */
 function twoThings(box, J, place, then = null) {
@@ -4606,27 +4706,30 @@ function twoThings(box, J, place, then = null) {
 /** The bundle: the first day, then one signature (Brian, 2026-12-26: "첫 촬영 날짜만"). early: its first shoot is paid already; otherwise
  *  paying comes last, on Home. The other two days are asked for one at a time (askNextDate). */
 function bundleSteps(bar, stage, B, early) {
-  const o = B.offer, S = FLOW, names = early ? THREE : ["Pick a day", "Sign", "Pay"], taken = new Set(o.taken), had = S.dates[0];
+  const o = B.offer, S = FLOW, names = early ? threeSteps() : UX2() ? ["First date", "Review & sign", "Payment"] : ["Pick a day", "Sign", "Pay"], taken = new Set(o.taken), had = S.dates[0];
   S.dates = S.dates.filter((d) => d >= o.window.first && d <= o.window.last && !taken.has(d)).slice(0, 1); if (!S.dates.length) { if (S.picked && had) toast("That day was just taken. Pick another."); S.picked = false; }
   const at = S.picked ? 1 : 0; stepBar(bar, names, early ? at + 1 : at); const redo = () => bundleSteps(bar, stage, B, early);
   if (!at) return scene(stage, `days ${JSON.stringify([B.id, o.window, o.taken])}`, (n) => {
     const cal = el("div"), next = solidBtn("", () => { S.picked = true; redo(); }); cal.id = "bunCal"; next.id = "bunNext";
     const draw = () => { drawDays(cal, { ...o.window, taken, mine: new Set(H.shoots.upcoming), S, changed: draw }); next.disabled = !S.dates.length; next.textContent = S.dates.length ? `Continue with ${longDate(S.dates[0])}` : "Pick a day"; };
-    n.append(el("h1", "", "Pick your first day."), ...(early ? [] : [el("p", "sec mt2", `${usd(B.price_cents)} per shoot instead of ${usd(B.regular_price_cents)}. ${usd(B.total_cents)} in all, one payment for each shoot.`)]),
-      el("p", "sec mt2", "You pick the next one after your videos are in."), ...(B.beside || []).map((x) => el("p", "small sec mt2", besideLine(x))), cal, stick(next, lineSay(CONFIRM))); draw();
+    if (UX2()) n.append(...(early ? [doneState("Payment received")] : []), el("h1", "", "Choose your first date"), el("p", "sec mt2", `${early ? "" : `${B.name}: ${usd(B.price_cents)} per shoot, ${usd(B.total_cents)} in all, one payment for each shoot. `}We’ll ask for the next date later.`), ...(B.beside || []).map((x) => el("p", "small sec mt2", besideLine(x))), cal, stick(next, lineSay(CONFIRM)));
+    else n.append(el("h1", "", "Pick your first day."), ...(early ? [] : [el("p", "sec mt2", `${usd(B.price_cents)} per shoot instead of ${usd(B.regular_price_cents)}. ${usd(B.total_cents)} in all, one payment for each shoot.`)]),
+      el("p", "sec mt2", "We’ll ask for shoot 2 once your videos are in. You can pick it sooner."), ...(B.beside || []).map((x) => el("p", "small sec mt2", besideLine(x))), cal, stick(next, lineSay(CONFIRM))); draw();
   }, { back: stage.dataset.key?.startsWith("bsign") });
+  const send = async (name, P) => {
+    const day = S.dates[0], j = await call({ action: "bundle_sign", bundle_id: B.id, template_id: o.template_id, typed_name: name, agreed: true, dates: [day], time_slot: "any",
+      ...(P ? P.ticked ? { pay_choice: "auto", autopay_agreed: true, autopay_template_id: o.autopay.id } : { pay_choice: "each" } : {}) });
+    S.name = name; S.dates = []; S.month = null; S.picked = false; if (early) S.more = { day, names, to: "bundle" }; takeRequests(j); if (!early) go("home", { replace: true }); refreshHome();
+  };
   scene(stage, `bsign ${B.id} ${o.template_id} ${o.autopay?.id}`, (n) => {
+    if (UX2()) return reviewBundle(n, B, early, () => { S.picked = false; redo(); }, send);
     n.append(el("h1", "", "Now sign.")); const change = linkBtn("Change", () => { S.picked = false; redo(); }), days = el("p", "sec mt2", `First shoot: ${longDate(S.dates[0])} `); change.className = "linkbtn"; change.setAttribute("aria-label", "Change your day"); days.append(change); n.append(days);
     n.append(points([`3 shoots within ${B.months} months, ${usd(B.price_cents)} each. 4 edited reels per shoot, first edits within 5 business days.`, YOURS,
       `Stop any time. Each shoot already filmed then costs ${usd(B.regular_price_cents)}, so you’d owe ${usd(B.regular_price_cents - B.price_cents)} more for each.`,
       `You can move a day, but not cancel one on its own. Stop 7 or more days before a day: full refund for that shoot. ${LATER_REFUND(B.late_cap_cents)}`,
-      B.text_set === "general" ? "You get written permission from everyone on camera before we film them." : "You get your patients’ written permission before we film them.", ...(B.beside || []).map((x) => besideLine(x))]));
+      B.text_set === "general" ? "You get written permission from everyone on camera before we film them." : permitPoint(o.documents[1]?.body), ...(B.beside || []).map((x) => besideLine(x))]));
     const P = o.autopay ? payBox(B, o.autopay.body) : null, docs = [...o.documents.slice(1), o.documents[0]];
-    signHere(n, { docs, name: S.name || H.journey?.onboarding?.owner_name || "", typed: (v) => { S.name = v; }, extra: P, note: early ? "Not ready? Until you sign, you can get a full refund." : `Next: ${usd(B.price_cents)} for shoot 1.` }, async (name) => {
-      const day = S.dates[0], j = await call({ action: "bundle_sign", bundle_id: B.id, template_id: o.template_id, typed_name: name, agreed: true, dates: [day], time_slot: "any",
-        ...(P ? P.ticked ? { pay_choice: "auto", autopay_agreed: true, autopay_template_id: o.autopay.id } : { pay_choice: "each" } : {}) });
-      S.name = name; S.dates = []; S.month = null; S.picked = false; if (early) S.more = { title: `${longDate(day)} is requested.`, names, to: "bundle" }; takeRequests(j); if (!early) go("home", { replace: true }); refreshHome();
-    });
+    signHere(n, { docs, name: S.name || H.journey?.onboarding?.owner_name || "", typed: (v) => { S.name = v; }, extra: P, note: early ? "Not ready? Until you sign, you can get a full refund." : `Next: ${usd(B.price_cents)} for shoot 1.` }, (name) => send(name, P));
   });
 }
 /** Automatic payments: a box of its own under its own words, never ticked beforehand. It holds nothing up (Duet's sales check, 2026-12-26):
@@ -4655,24 +4758,25 @@ async function payCall(body) {
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "That didn’t work. Try again."), { status: r.status, reload: j.reload === true }); return j;
 }
 async function payLink(token, hash) {
-  const stage = $("flStage"), secret = paySecret(token), names = (b) => (b ? THREE : ONE); $("flClinic").hidden = true; show("vFlow");
+  const stage = $("flStage"), secret = paySecret(token), names = (b) => (b ? threeSteps() : oneSteps()), ux = (r) => { linkUx = r.sign_ux === 2; }; $("flClinic").hidden = true; show("vFlow");
   const say = (key, title, text, btn = null, done = false) => scene(stage, key, (n) => { if (done) n.append(tick()); n.append(el("h1", "", title), ...(text ? [el("p", "sec mt3", text)] : []), ...(btn ? [foot(btn)] : [])); });
   const again = () => solidBtn("Try again", () => { delete stage.dataset.key; payLink(token, new URLSearchParams(location.hash.slice(1))); });
   /** Paid: in, signed in, at the next step. Stripe tells the server a moment later than this page sometimes. */
   const come = async () => {
-    let bundle = false; say("paid", "Paid.", "One moment…", null, true);
+    let bundle = false; say("paid", "Confirming payment…", "This takes a few seconds. Please don’t pay again.");
     for (let i = 0; i < 24; i++) {
       let r; try { r = await payCall({ action: "pay_claim", token, claim: secret }); } catch (e) { if (e.status && e.status !== 409 && e.status < 500) return say("ended", "This link has ended.", e.message.replace(/^This payment link has ended\. /, "")); r = { state: "waiting" }; }
-      if ("bundle" in r) { bundle = r.bundle; stepBar($("flBar"), names(bundle), 0); }
+      if ("bundle" in r) { bundle = r.bundle; ux(r); stepBar($("flBar"), names(bundle), 0); }
       if (r.state === "refunded") return say("refunded", "Payment refunded.", "Your money is back on your card in 5 to 10 business days.");
-      if (r.state === "email") return say("mail", "Paid. Check your email.", `We sent ${r.email || "you"} a link to sign and pick your ${bundle ? "first day" : "day"}.`, null, true);
+      if (r.state === "email") return say("mail", "Payment received. Check your email.", `We sent ${r.email || "you"} a link to sign and pick your ${bundle ? "first day" : "day"}.`, null, true);
+      if (r.state === "review") return say("review", "Payment received.", "Genosis will contact you about the next step.");
       if (r.state === "in") {
         const { error } = await sb.auth.verifyOtp({ token_hash: r.token_hash, type: r.type });
         if (!error) { forgetSecret(token); history.replaceState(null, "", `${location.pathname}${location.search}`); await start(); return; }
       }
       await new Promise((ok) => setTimeout(ok, Math.min(4000, 900 + i * 300)));
     }
-    say("slow", "Your payment is on its way.", `We’ll email you a link to sign and pick your ${bundle ? "first day" : "day"}.`);
+    say("slow", "Still confirming your payment.", `Please don’t pay again. We’ll email you a link to sign and pick your ${bundle ? "first day" : "day"}.`);
   };
   if (hash.get("paid")) return come();
   let o; const back = hash.has("back");
@@ -4680,7 +4784,7 @@ async function payLink(token, hash) {
   catch (e) { return say("ended", e.status === 404 || e.status === 410 ? "This link has ended." : "We couldn’t open your payment.", e.message.replace(/^This payment link has ended\. /, ""), e.status === 404 || e.status === 410 ? null : again()); }
   if (o.state === "paid") return come();
   if (o.state === "refunded") return say("refunded", "Payment refunded.", "Your money is back on your card in 5 to 10 business days.");
-  stepBar($("flBar"), names(o.bundle), 0);
+  ux(o); stepBar($("flBar"), names(o.bundle), 0);
   const err = lineErr(), pay = async (btn, auto) => {
     busy(btn, true); err.textContent = "";
     try {
@@ -4698,21 +4802,127 @@ async function payLink(token, hash) {
     }); b.id = "payMail"; return [b];
   };
   const what = o.what ? [el("p", "sec mt2", o.what)] : [];
-  const refund = "Full refund any time before you sign.", test = o.test ? [el("p", "small sec mt3", "Test mode. No real money moves.")] : [];
+  const refund = el("p", "mt3", "Full refund any time before you sign."), uncharged = back ? [lineSay("Nothing was charged.")] : [], test = o.test ? [el("p", "small sec mt3", "Test mode. No real money moves.")] : [];
   if (!o.bundle) {
-    const btn = solidBtn("Continue to payment", () => pay(btn, false)); btn.id = "payGo";
-    scene(stage, "pay", (n) => n.append(el("p", "sec", o.name), el("h1", "", money(o.amount_cents)), ...what, ...test, err, foot(btn, ...later(), lineSay(back ? `Nothing was charged. ${refund}` : refund))));
+    const btn = solidBtn(`Pay ${usd(o.amount_cents)}`, () => pay(btn, false)); btn.id = "payGo";
+    scene(stage, "pay", (n) => n.append(el("p", "sec", o.name), el("h1", "", money(o.amount_cents)), ...what, refund, ...test, err, foot(...uncharged, btn, ...later())));
     window.onpageshow = (e) => { if (e.persisted) busy(btn, false); };
     if (!back) await pay(btn, false);   // straight on to Stripe: one tap less
     return;
   }
   scene(stage, "pay", (n) => {
-    const each = usd(o.price_cents), btn = solidBtn("Continue to payment", () => pay(btn, ticked)); let ticked = false; btn.id = "payGo";
-    n.append(el("p", "sec", o.name), el("h1", "", `${usd(o.amount_cents)} today.`), el("p", "price", `Then ${each} before shoot 2 and ${each} before shoot 3. ${usd(o.price_cents * o.shoots)} in all.`), ...what, ...test);
-    if (o.consent) { const c = consentBox(o.consent.body, "Leave it empty to pay each time yourself.", (on) => { ticked = on; }); c.className = "mt5"; n.append(c); }
-    n.append(err, foot(btn, ...later(), lineSay(back ? `Nothing was charged. ${refund}` : refund)));
+    const each = usd(o.price_cents), btn = solidBtn(`Pay ${usd(o.amount_cents)}`, () => pay(btn, ticked)); let ticked = false; btn.id = "payGo";
+    n.append(el("p", "sec", o.name), el("h1", "", `${usd(o.amount_cents)} today.`), el("p", "price", `${usd(o.price_cents * o.shoots)} total for ${o.shoots} shoots.`),
+      el("p", "sec mt2", `Then ${each} before shoot 2 and ${each} before shoot 3.${o.months ? ` All ${o.shoots} within ${o.months} months of signing.` : ""}`), ...what, refund, ...test);
+    if (o.consent) { const c = consentBox(o.consent.body, "Leave it empty to pay each time yourself.", (on) => { ticked = on; }); c.className = "mt5"; c.prepend(el("h2", "", "Pay automatically (optional)")); n.append(c); }
+    n.append(err, foot(...uncharged, btn, ...later()));
     window.onpageshow = (e) => { if (e.persisted) busy(btn, false); };
   });
+}
+
+// Filming permission for one shoot (portal/permission.ts, #permit=<token>), for staff and adult models: signed on a phone, without an account. One phone may
+// go round the room, so nothing of the person before stays: a new form each time, also after the browser's Back, and an email is shown half hidden.
+const endScreen = (key, title, text, btn = null, done = false) => scene($("flStage"), key, (n) => { if (done) n.append(tick()); n.append(el("h1", "", title), ...(text ? [el("p", "sec mt3", text)] : []), ...(btn ? [foot(btn)] : [])); });
+const halfHidden = (mail) => { const [who, at] = mail.trim().split("@"); return `${who.slice(0, 1)}•••@${at || ""}`; };
+const gone = (e) => e.status === 404 || e.status === 410;
+function plainFlow() { $("flClinic").hidden = true; $("flBar").replaceChildren(); show("vFlow"); }
+window.addEventListener("pageshow", (e) => { if (e.persisted && /[#&](un)?permit=/.test(location.hash)) location.reload(); });
+async function permitForm(token) {
+  const stage = $("flStage"), fresh = () => { delete stage.dataset.key; stage.replaceChildren(); permitForm(token); }; plainFlow();
+  let o; try { o = await payCall({ action: "permission_open", token }); }
+  catch (e) { return endScreen("ended", gone(e) ? "This link has ended." : "We couldn’t open the form.", e.message, gone(e) ? null : solidBtn("Try again", fresh)); }
+  scene(stage, "permit", (n) => {
+    const err = lineErr(), key = crypto.randomUUID(), words = el("div", "doc mt4");
+    n.append(el("p", "sec", `${o.business} · ${longDate(o.shoot_date)}`), el("h1", "", "Filming permission"),
+      el("p", "mt3", "This form is for staff and adult models. If you’re receiving treatment or are unsure, please stop here and speak with the shoot coordinator."));
+    renderMd(words, o.body); n.append(words);
+    const field = (id, label, type) => { const l = el("label", "", label), i = el("input"); l.htmlFor = i.id = id; l.style.marginTop = "var(--s5)"; i.type = type; i.maxLength = type === "email" ? 200 : 80; i.autocomplete = "off"; i.oninput = () => { err.textContent = ""; ready(); }; n.append(l, i); return i; };
+    const nameIn = field("pmName", "Full name", "text"), mailIn = field("pmEmail", "Email for your copy", "email"), l = el("label", "check"), ok = el("input"); mailIn.autocapitalize = "none";
+    ok.type = "checkbox"; ok.id = "pmAdult"; ok.required = true; ok.onchange = () => { err.textContent = ""; ready(); }; l.append(ok, el("span", "", o.eligible)); n.append(l);
+    const sign = solidBtn("Sign release", async () => {
+      if (sign.disabled) return; busy(sign, true); err.textContent = ""; const mail = mailIn.value;
+      try {
+        const r = await payCall({ action: "permission_sign", token, template_id: o.id, shoot_date: o.shoot_date, request_key: key, name: nameIn.value, email: mail, eligible: true, agreed: true });
+        nameIn.value = mailIn.value = ""; ok.checked = false; signed(r, halfHidden(mail));
+      } catch (e) { if (e.reload || gone(e)) { fresh(); toast(e.message, { error: true }); return; } busy(sign, false); ready(); err.textContent = e.message; }
+    }); sign.id = "pmGo";
+    const no = linkBtn("I don’t want to participate", () => endScreen("declined", "That’s okay.", "You won’t be filmed. Please tell the shoot coordinator. Nothing was saved.", solidBtn("Done", fresh))); no.id = "pmNo";
+    const ready = () => { sign.disabled = !(nameIn.value.trim().length >= 2 && mailIn.value.includes("@") && ok.checked); };
+    n.append(err, foot(sign, no, lineSay("Typing your name and selecting Sign release is your electronic signature."))); ready();
+  });
+  const signed = (r, mail) => scene(stage, "signed", (n) => {
+    const view = linkBtn("View copy", () => readOne({ title: "Filming permission", body: r.copy })), done = solidBtn("Done", fresh); done.id = "pmDone"; view.id = "pmCopy";
+    n.append(tick(), el("h1", "", "Permission recorded"), el("p", "sec mt3", `${o.business} may use videos with you on its website and social media. Not in paid ads.`),
+      el("p", "sec mt2", `${r.sent ? `We sent a copy to ${mail}.` : `We’ll email a copy to ${mail}.`} Its link lets you withdraw any time, or write to ${CONTACT}.`), foot(done, view));
+  });
+}
+/** From the signer's own copy (#unpermit=<token>). Opening it changes nothing: mail programs open links by themselves. */
+async function permitStop(token) {
+  const stage = $("flStage"), again = () => { delete stage.dataset.key; permitStop(token); }; plainFlow();
+  const stopped = () => endScreen("stopped", "Permission withdrawn", `Genosis has been told. New uses stop, and posts we control come down. Copies others have shared may remain. Questions? Write to ${CONTACT}.`, null, true);
+  let o; try { o = await payCall({ action: "permission_stop_open", token }); }
+  catch (e) { return endScreen("ended", gone(e) ? "This link doesn’t work." : "We couldn’t open this page.", e.message.replace(/^This link doesn’t work\. /, ""), gone(e) ? null : solidBtn("Try again", again)); }
+  if (o.stopped) return stopped();
+  scene(stage, "stop", (n) => {
+    const err = lineErr(), stop = el("button", "danger", "Withdraw permission"), keep = solidBtn("Keep permission", () => endScreen("kept", "Nothing changed", "Your permission stays as it was. You can use the same link any time.")), view = linkBtn("View your copy", () => readOne({ title: "Filming permission", body: o.copy }));
+    stop.type = "button"; stop.id = "stopGo"; keep.id = "stopKeep"; view.className = "quiet link mt2";
+    stop.onclick = async () => { busy(stop, true); keep.disabled = true; err.textContent = ""; try { await payCall({ action: "permission_stop", token, confirm: true }); stopped(); } catch (e) { busy(stop, false); keep.disabled = false; err.textContent = e.message; } };
+    n.append(el("p", "sec", [o.business, o.shoot_date ? longDate(o.shoot_date) : ""].filter(Boolean).join(" · ")), el("h1", "", "Withdraw filming permission?"),
+      el("p", "sec mt3", `${o.who ? `This is the permission for ${o.who}. ` : ""}New uses stop, and posts we control come down. Copies others have shared may remain.`), view, err, foot(keep, stop));
+  });
+}
+/** Shoots: the form for each coming shoot, and who has signed for it. Nothing is shown until Genosis has opened it. */
+let PERMITS = null, permitsGen = -1;
+async function loadPermits() {
+  if (MODE === "demo" || !H) return; const gen = clinicGen; permitsGen = gen;
+  try { const r = await call({ action: "permissions" }); if (oldClinic(gen)) return; PERMITS = r; } catch (_) { if (oldClinic(gen)) return; PERMITS = null; }
+  drawPermits();
+}
+function drawPermits() {
+  const box = $("sPermits"), P = permitsGen === clinicGen ? PERMITS : null; box.replaceChildren(); box.hidden = !P || !(P.shoots.length || P.earlier.length); if (box.hidden) return;
+  box.append(el("h2", "", "Filming permissions")); if (P.open) box.append(el("p", "sec mt1", "Share this form with staff and adult models. It doesn’t cover patients."));
+  const people = (list) => { const ul = el("div", "list"); for (const p of list) {
+    const it = el("div", "item stack"), left = el("div", "grow"); left.append(el("div", "", p.name), el("div", "small sec", `${p.status} · ${short(p.stopped_on || p.signed_on)}${p.by ? ` · Signed by ${p.by}` : ""}`));
+    for (const t of p.take_down || []) { const b = el("div", "banner mt2", `Take down: ${t.title} `); for (const [k, u] of t.urls.entries()) { if (!/^https:\/\//.test(u)) continue; const a = el("a", "", `link ${k + 1}`); a.href = u; a.target = "_blank"; a.rel = "noopener"; b.append(a, " "); } left.append(b); }
+    it.append(left); ul.append(it); } return ul; };
+  for (const x of P.shoots) {
+    const c = el("div", "card mt3"), head = el("div", "row between"); head.append(el("b", "", longDate(x.date))); if (x.status) head.append(el("span", "chip warn", x.status)); c.append(head);
+    if (x.people.length) c.append(people(x.people), el("p", "small sec mt2", "Each person signs for themselves. Film only the people listed as signed."));
+    if (x.can_share && !READ_ONLY) {
+      const b = el("button", "sm mt3", "Share adult release"); b.type = "button"; b.dataset.share = x.booking_id;
+      b.onclick = async () => {
+        b.disabled = true; const gen = clinicGen;
+        try {
+          const { link } = await call({ action: "permission_share", booking_id: x.booking_id }); if (oldClinic(gen)) return;
+          if (navigator.share) await navigator.share({ title: "Filming permission", url: link }).catch((e) => { if (e.name !== "AbortError") throw e; });
+          else { await navigator.clipboard.writeText(link); toast("Link copied"); }
+        } catch (e) { toast(e.message || "Couldn’t share the link. Try again.", { error: true }); } finally { b.disabled = false; }
+      };
+      c.append(b);
+    }
+    box.append(c);
+  }
+  if (P.earlier.length) box.append(el("h3", "mt4", "Earlier"), people(P.earlier));
+}
+/** Studio, on a video of a shoot that has the form: who is in it. Asked for every version; without it, or with somebody who withdrew, the server shares nothing. */
+async function drawPeople(d) {
+  const box = $("vPeople"), gen = clinicGen; if (!isStudio() || !d.video) { box.hidden = true; box.dataset.for = ""; return; }
+  const key = `${d.id}|${d.video.render_no}`; if (box.dataset.for === key) return; box.dataset.for = key; box.hidden = true;
+  let r; try { r = await call({ action: "permission_video", job_id: d.id }); } catch (_) { return; } if (oldClinic(gen) || box.dataset.for !== key) return;
+  const draw = () => {
+    box.hidden = !r.needed && !r.people.length; if (box.hidden) return; box.replaceChildren(el("h2", "", "People in this video"));
+    box.append(el("p", "small sec mt1", r.held ? "Somebody in it withdrew. Don’t use this version: cut them out and make a new one." : r.checked ? "Checked for this version." : "Watch it, then say who is in it. It can’t be shared before."));
+    if (r.held) box.lastChild.className = "banner mt2";
+    const set = el("button", "sm mt3", r.checked ? "Change" : "Say who is in it"); set.type = "button"; set.id = "peopleGo";
+    for (const p of r.people.filter((x) => x.in_video)) box.append(el("div", "mt2", `${p.name}${p.stopped ? " · Withdrawn" : ""}`));
+    set.onclick = async () => {
+      const got = await ask({ title: "Who is in this video?", body: r.people.length ? "Tick everyone you can see or hear. Someone who isn’t on the list hasn’t signed: cut them out first." : "Nobody has signed for this shoot. Go on only if nobody can be recognized.", ok: "Save",
+        ...(r.people.length ? { checks: r.people.map((p) => ({ value: p.id, label: `${p.name}${p.stopped ? " · Withdrawn" : ""}`, on: p.in_video })) } : {}) }); if (!got) return;
+      try { r = await call({ action: "permission_video", job_id: d.id, people: Array.isArray(got) ? got : [], render_no: r.render_no }); draw(); toast("Saved"); } catch (e) { toast(e.message, { error: true }); }
+    };
+    box.append(set);
+  };
+  draw();
 }
 
 // ---------- journey: Details -> Sign -> Pay (Home, before the first dates) ----------
@@ -4720,7 +4930,7 @@ const MSG = { autopay_notice: "Automatic payment coming up", next_date: "Pick yo
   payment_refunded: "Refund", payment_disputed: "Dispute opened", payment_overpaid: "Paid twice: refund the extra",
   shot_plan_ready: "Shot plan ready to approve" };
 const NEXT = { edit_complete: "Charged to your saved payment method when your edit is complete", before_download: "Due before you download your videos",
-  before_shoot: "Due by 5:00 p.m. ET the day before your shoot", before_shoot_auto: "Charged automatically the day before your shoot",
+  before_shoot: "Due by 5 PM ET the day before your shoot", before_shoot_auto: "Charged automatically the day before your shoot",
   now: "Due now", processing: "Bank payment processing" };
 function nextLabel(n) {
   const k = n.when === "before_shoot" && n.auto ? "before_shoot_auto" : n.when;
@@ -4758,7 +4968,7 @@ function renderJourney() {
     return;
   }
   const first = paidFirst(J);   // paid already: Paid, Sign, Dates
-  stepBar(steps, first ? ["Pay", "Sign", "Pick a day"] : ["Details", "Sign", "Payment", "Dates"], step);
+  stepBar(steps, first ? oneSteps() : UX2() ? ["Details", "Review & sign", "Payment", "Date"] : ["Details", "Sign", "Payment", "Dates"], step);
   const card = $("jCard"); card.replaceChildren();
   if (isStudio() && (staffWait || b.stage === "agreement" || b.stage === "payment")) {
     const box = el("div", "banner");
@@ -4891,6 +5101,7 @@ function renderMd(box, text) {
 }
 
 function drawSign(card, J) {
+  if (UX2()) return reviewSingle(card, J, "sig");   // the card on Home: its own ids, the signing screen of who paid first may stand over it
   const a = J.agreement, first = paidFirst(J);
   if (!a) { card.append(el("h2", "", "Your agreement"), el("p", "small sec", "Genosis is finishing your agreement. We'll let you know when it's ready.")); return; }
   card.append(el("h2", "", a.title));
@@ -4930,11 +5141,12 @@ function drawSign(card, J) {
     try { takeJourney(await call({ action: "sign", booking_id: J.booking.id, template_id: a.id, shown, typed_name: n.value.trim(), agreed: true })); renderAll(); toast("Signed. Next: payment"); window.scrollTo(0, 0); }
     catch (e) { toast(e.message); if (e.body?.bundle_ready) refreshHome(); else ready(); }
   };
-  card.append(l, n, ...(box ? [chk] : []), note, go_);
+  card.append(l, n, ...(box ? [chk] : []), note, ...(box ? [] : [signLine([a, J.policy, J.before_pay].filter(Boolean))]), go_);
 }
 
 function drawPay(card, J) {
   const P = J.pay, b = J.booking;
+  if (UX2() && J.agreement?.signed) card.append(doneState(signedState()));
   card.append(el("h2", "", `${b.package.name} · ${money(b.price_cents)}`));
   if (b.deposit && b.deposit.status === "processing") {
     card.append(el("p", "small sec", "Your bank payment is processing (usually a few business days). You can choose your dates meanwhile."));
@@ -5018,7 +5230,7 @@ function drawCancelMoney(card, J, title) {
   drawMoney(card, J, { next: false, rest: true });
 }
 const balanceWhen = (m) => m.balance_rule !== "before_shoot" ? "due before final delivery"
-  : m.balance_deadline ? `due ${fmtDay(m.balance_deadline.day)} by ${m.balance_deadline.time}` : "due by 5:00 p.m. ET the day before your confirmed shoot";
+  : m.balance_deadline ? `due ${fmtDay(m.balance_deadline.day)} by ${m.balance_deadline.time}` : "due by 5 PM ET the day before your confirmed shoot";
 /** What Home may fold (Design System 1.0). "calm" only when the server says nothing is due, the deadline is still ahead, no money
  *  is on its way, nobody asked to cancel and the recipient is in place (the demo takes no money at all). Anything else, a state
  *  this page doesn't know included, stays fully open. */
@@ -5062,7 +5274,7 @@ function drawZelle(card, J) {
   const m = J.money || {}, rule = (J.booking.package || {}).balance_due;
   drawMoney(card, J);
   if (J.zelle?.ready && m.full_cents !== null && m.full_cents !== undefined) {
-    card.append(el("p", "small mt2", `Send ${m.confirmed_cents > 0 ? "the rest of the deposit" : "the deposit"} of ${money(m.due_now_cents)} now and the rest ${rule === "before_shoot" ? "by 5:00 p.m. ET the day before your confirmed shoot" : "before final delivery"}, or send the full ${money(m.full_cents)} now. Payment doesn’t reserve a date. Once we record your deposit, request a date here. We’ll confirm your booking.`));
+    card.append(el("p", "small mt2", `Send ${m.confirmed_cents > 0 ? "the rest of the deposit" : "the deposit"} of ${money(m.due_now_cents)} now and the rest ${rule === "before_shoot" ? "by 5 PM ET the day before your confirmed shoot" : "before final delivery"}, or send the full ${money(m.full_cents)} now. Payment doesn’t reserve a date. Once we record your deposit, request a date here. We’ll confirm your booking.`));
   }
   drawZelleTo(card, J);
   // A signed agreement can be cancelled even before the first transfer.
@@ -5474,7 +5686,7 @@ function wkCard(c, section) {
   cover.append(el("div", "kind", PLAT[v.platform] || ""));
   if (ref) cover.append(el("span", "ref", "Market reference"));
   const mid = el("div", "mid"); mid.append(el("div", "hook", off ? "No longer available" : f.hook)); cover.append(mid);
-  if (!off && v.outlier) { const u = el("span", "usual", usualPill(v.outlier)); u.style.background = usualColor(v.outlier); cover.append(u); }
+  if (!off && v.outlier) { cover.append(el("span", "usual", usualPill(v.outlier))); }
   if (!off) wkPicture(cover, v);
   cover.onclick = () => wkOpen(c, section, cover);
   const save = el("button", "wk-save"); save.type = "button"; save.dataset.v = c.video_id;
@@ -6276,6 +6488,7 @@ async function renderWeeklyOps() {
 
 function renderStudio() {
   const S = STUDIO, name = (id) => S.clients.find((c) => c.id === id)?.name || "Clinic";
+  if (!$("bizAdd").children.length) bizStart(); loadBizReview();
   const pending=$("stPending");
   pending.replaceChildren();
   partnerOption();
@@ -6599,25 +6812,23 @@ async function loadStudioBundles() {
   const box = $("stBundles");
   try {
     const r = await call({ action: "bundles" }); bundlesKey = JSON.stringify(r); const clinics = STUDIO.clients, name = (id) => clinics.find((c) => c.id === id)?.name || "Clinic";
-    const ready = r.open && (r.text_ready || r.general_ready), gen = $("bunGeneral"); $("stBundleOffer").hidden = !ready;
-    $("bunGeneralRow").hidden = !r.general_ready; if (!r.general_ready) gen.checked = false;
+    const ready = r.open && (r.text_ready || r.general_ready), types = new Map(clinics.map((c) => [c.id, c.business_type])); $("stBundleOffer").hidden = !ready;
     $("stBundleNote").textContent = ready && !r.text_ready ? "Open only for a customer that isn't a clinic: the clinics' bundle agreement isn't published."
-      : ready ? "Offer it in person. The customer reads, picks the first day and signs in its portal."
+      : ready ? "Offer it in person. The customer reads, picks the first day and signs in its portal. A business isn't on the list? Review its type under Businesses."
       : "Sign-up is closed: no customer can see or sign a bundle. It opens once the agreement is published.";
     // Only who can be offered one: not a customer with an open offer or a bundle still running.
     const running = new Set(r.bundles.filter((B) => ["offered", "stopping"].includes(B.status) || (B.status === "signed" && B.shoots.some((s) => !s.filmed && !s.cancelled))).map((B) => B.client_id));
-    const free = clinics.filter((c) => !running.has(c.id)), sel = $("bunClinic"), was = sel.value; sel.replaceChildren(new Option("Choose a customer", ""), ...free.map((c) => { const o = el("option", "", c.name); o.value = c.id; return o; })); sel.value = free.some((c) => c.id === was) ? was : "";
-    // Nobody is chosen beforehand, and "isn't a clinic" is said again for every customer.
-    const can = () => { $("bunOffer").disabled = !sel.value || !(gen.checked ? r.general_ready : r.text_ready); }; can();
-    if (!sel.value) gen.checked = false; sel.onchange = () => { gen.checked = false; can(); }; gen.onchange = can;
+    const free = clinics.filter((c) => !running.has(c.id) && ["medical_spa", "other"].includes(types.get(c.id))), sel = $("bunClinic"), was = sel.value; sel.replaceChildren(new Option("Choose a customer", ""), ...free.map((c) => { const o = el("option", "", c.name); o.value = c.id; return o; })); sel.value = free.some((c) => c.id === was) ? was : "";
+    // Nobody is chosen beforehand. Which agreement it is follows from the saved kind of business; one that isn't approved is refused by the server.
+    const can = () => { $("bunOffer").disabled = !sel.value || !(types.get(sel.value) === "other" ? r.general_ready : r.text_ready); }; can(); sel.onchange = can;
     const run = async (body, msg) => { try { const x = await call(body); toast(msg); STUDIO = await call({ action: "studio_home" }); renderStudio(); refreshHome(); return x; } catch (e) { toast(e.message); loadStudioBundles(); return null; } };
     $("bunOffer").onclick = async () => {
       // Checked before it is asked: a refusal comes now, and a Content Day that stays is named.
-      const who = { client_id: sel.value, text_set: gen.checked ? "general" : "clinic" }; $("bunOffer").disabled = true;
+      const who = { client_id: sel.value }, general = types.get(sel.value) === "other"; $("bunOffer").disabled = true;
       let q; try { q = await call({ action: "bundle_offer", ...who, check: true }); } catch (e) { toast(e.message); can(); return; } can();
-      if (!(await ask({ title: `Offer ${name(who.client_id)} the bundle?`, body: [`Three Content Days at $1,500 each, with the ${gen.checked ? "general" : "clinics'"} agreement.`,
+      if (!(await ask({ title: `Offer ${name(who.client_id)} the bundle?`, body: [`Three Content Days at $1,500 each, with the ${general ? "general" : "clinics'"} agreement.`,
         q.replaces ? "It replaces the booking from the invite, which isn't signed or paid." : "", ...(q.beside || []).map((x) => besideLine(x, "Their")), "Nothing is charged now."].filter(Boolean).join("\n\n"), ok: "Offer it" }))) return;
-      $("bunOffer").disabled = true; try { await run({ action: "bundle_offer", ...who }, "Offered. It's on their Home now.") && (sel.value = "", gen.checked = false); } finally { can(); }
+      $("bunOffer").disabled = true; try { await run({ action: "bundle_offer", ...who }, "Offered. It's on their Home now.") && (sel.value = ""); } finally { can(); }
     };
     box.replaceChildren();
     for (const B of r.bundles) box.append(studioBundle(B, name(B.client_id), run));
@@ -6686,8 +6897,84 @@ async function settleBundle(B, run) {
     await run({ ...base, losses, note: note.trim(), refund_cents: q.refund_max_cents, owe_cents: q.owe_max_cents }, "Settled");
   } catch (e) { toast(e.message); }
 }
+// ---------- Add business (2026-12-26): one question with no answer picked beforehand, then a way of its own for each kind. Saving makes a lead and
+// nothing else. What was typed for one kind goes when another is chosen, except the name and the contact. The type that counts is the one the server saved.
+const BIZ_KINDS = [["medical_spa", "Medical spa"], ["academy", "Sports & martial arts academy"], ["other", "Other business"]];
+const BIZ_FORM = {
+  medical_spa: { title: "Add medical spa", save: "Save clinic", fields: [["name", "Business name"], ["contact_name", "Contact name"], ["contact_email", "Email", "email"]] },
+  academy: { title: "Add academy", save: "Save lead", fields: [["name", "Business name"], ["contact_name", "Contact name (optional)"], ["contact_email", "Email (optional)", "email"], ["contact_phone", "Phone (optional)", "tel"]] },
+  other: { title: "Add business", save: "Save for review", fields: [["name", "Business name"], ["category", "Kind of business", "text", "For example, bakery"], ["contact_name", "Contact name"], ["contact_email", "Email", "email"], ["contact_phone", "Phone", "tel"]] },
+};
+function bizStep(build) { const box = $("bizAdd"); box.replaceChildren(); build(box); const h = box.querySelector("h3"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+function bizStart(focus = false) {
+  const b = el("button", "mt3", "Add business"); b.type = "button"; b.id = "bizNew"; b.onclick = () => { $("invBox").hidden = true; bizKind({}); }; $("bizAdd").replaceChildren(b); if (focus) b.focus();
+}
+/** The question. Also asked again about a business nobody has typed (pick). */
+function kindButtons(pick) {
+  const list = el("div", "list ruled mt3"); for (const [k, name] of BIZ_KINDS) { const b = el("button", "item"); b.type = "button"; b.dataset.kind = k; b.append(el("span", "grow", name), chev()); b.onclick = () => pick(k); list.append(b); } return list;
+}
+function bizKind(kept) { bizStep((box) => box.append(el("h3", "mt3", "What type of business is this?"), kindButtons((k) => bizForm(k, kept)), linkBtn("Cancel", () => bizStart(true)))); }
+function bizForm(type, kept, F = BIZ_FORM[type]) {
+  bizStep((box) => {
+    const f = el("form"), err = lineErr(), key = crypto.randomUUID(), ins = {}; f.noValidate = true; box.append(el("h3", "mt3", F.title), f);
+    for (const [k, label, kind = "text", hint] of F.fields) { const l = el("label", "", label), i = el("input"); l.htmlFor = i.id = `biz_${k}`; i.type = kind; i.maxLength = k === "name" ? 80 : 120; i.autocomplete = "off"; if (kind === "email") i.autocapitalize = "none"; if (hint) i.placeholder = hint; i.value = kept[k] || ""; ins[k] = i; f.append(l, i); }
+    const common = () => Object.fromEntries(["name", "contact_name", "contact_email", "contact_phone"].map((k) => [k, ins[k] ? ins[k].value : kept[k] || ""]));
+    const save = el("button", "primary mt4", F.save), back = linkBtn("Change type", () => bizKind(common())); save.id = "bizSave"; back.id = "bizBack";
+    const row = el("div", "row"); row.append(save, back); f.append(err, row);
+    const send = async (sure) => {
+      busy(save, true); err.textContent = "";
+      try {
+        const r = await call({ action: "business_add", type, request_key: key, ...Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, i.value.trim()])), ...(sure ? { not_the_same: true } : {}) });
+        if (r.needs_confirm) { busy(save, false); if (await sameAcademy(r)) return send(true); return; }
+        bizSaved(type, r.business); loadBizReview();
+      } catch (e) { busy(save, false); err.textContent = e.message; }
+    };
+    f.onsubmit = (e) => { e.preventDefault(); if (!save.disabled) send(false); };
+  });
+}
+const sameAcademy = (r) => ask({ title: "Is this another business?", body: `${r.academies.map((x) => [x.name, x.city].filter(Boolean).join(", ")).join("; ")} is saved as a sports academy with the same name.`, ok: "Yes, another business", cancel: "No" });
+/** Saved. An academy ends here. A medical spa's invitation is a step of its own, reviewed before anything is made. */
+function bizSaved(type, b) {
+  bizStep((box) => {
+    const done = el("button", type === "medical_spa" ? "" : "primary", "Done"), row = el("div", "row mt3"); done.type = "button"; done.id = "bizDone"; done.onclick = () => bizStart(true);
+    if (type === "academy") { box.append(el("h3", "mt3", "Saved to Leads"), el("p", "sec mt1", "Lead saved. No invitation was sent.")); row.append(done); }
+    else if (type === "other") { box.append(...(b.state === "open" ? [el("h3", "mt3", "Business saved"), el("p", "sec mt1", "This kind is approved. Nothing was sent.")] : [el("h3", "mt3", "Saved for review"), el("p", "sec mt1", "Nothing was sent.")])); row.append(done); }
+    else { const go_ = el("button", "primary", "Review invitation"); go_.type = "button"; go_.id = "bizInvite"; go_.onclick = () => { bizStart(); openInvite(b); }; box.append(el("h3", "mt3", "Clinic saved"), el("p", "sec mt1", "Nothing was sent.")); row.append(go_, done); }
+    box.append(row);
+  });
+}
+/** Businesses nobody has typed, others that wait, and academies with something signed or paid. */
+async function loadBizReview() {
+  const box = $("bizReview"); let r; try { r = await call({ action: "business_review" }); } catch (e) { if (!e.stale) box.replaceChildren(el("div", "small error", e.message)); return; }
+  box.replaceChildren(); if (!r.businesses.length) return; const list = el("div", "list");
+  box.append(el("h3", "", "Review business type"), list);
+  for (const x of r.businesses) {
+    const it = el("div", "item stack"), left = el("div", "grow"), say = x.state === "unset" ? "Not set. No new invitation or agreement until it is." : x.state === "review" ? `Waiting for review · ${x.category}` : "Lead only. Something is signed or paid: settle it by hand.";
+    left.append(el("div", "", [x.name, x.city].filter(Boolean).join(", ")), el("div", "small sec", say)); it.append(left);
+    if (x.state !== "academy") { const b = el("button", "sm", x.state === "unset" ? "Choose type" : "Change type"); b.type = "button"; b.onclick = () => typeSheet(x); it.append(b); }
+    list.append(it);
+  }
+}
+const typeSheet = (x) => sheetUp("What type of business is this?", (box, close) => {
+  const err = lineErr(), body = el("div");
+  const send = async (type, category, sure) => {
+    try {
+      const r = await call({ action: "business_set", ...(x.client_id ? { client_id: x.client_id } : { lead_id: x.lead_id }), type, ...(type === "other" ? { category } : {}), ...(sure ? { not_the_same: true } : {}) });
+      if (r.needs_confirm) { await close(); if (await sameAcademy(r)) return send(type, category, true); return; }
+      await close(); toast(type === "medical_spa" ? "Saved as a medical spa" : type === "academy" ? "Saved as an academy. Lead only." : "Saved for review"); STUDIO = await call({ action: "studio_home" }); renderStudio();
+    } catch (e) { if (err.isConnected) err.textContent = e.message; else toast(e.message, { error: true }); }
+  };
+  body.append(kindButtons((k) => {
+    if (k === "medical_spa") return send(k);
+    const l = el("label", "", "Kind of business"), i = el("input"), ok = solidBtn(k === "academy" ? "Save as academy" : "Save for review", () => send(k, i.value.trim())); l.htmlFor = i.id = "typeKind"; i.maxLength = 60; i.placeholder = "For example, bakery"; ok.className = "primary block mt4"; ok.id = "typeSave";
+    body.replaceChildren(...(k === "academy" ? [el("p", "sec mt3", `${x.name} is kept as a lead only. New invitations, dates and payments stop. This can’t be changed back.`)] : [l, i]), ok); (k === "academy" ? ok : i).focus();
+  })); box.append(el("p", "sec mt1", x.name), body, err);
+});
 let draftQR;
-for (const f of ["invPkg","invName","invEmail"]) $(f).oninput = () => { draftQR = null; $("invOut").hidden = true; };
+/** The saved medical spa an invitation is being reviewed for. */
+let INV = null;
+function openInvite(b) { INV = b; draftQR = null; $("invOut").hidden = true; $("invEmail").value = b.contact_email || ""; $("invWho").textContent = `Invitation for ${b.name}`; $("invBox").hidden = false; $("invWho").tabIndex = -1; $("invWho").focus(); $("invBox").scrollIntoView({ block: "start" }); }
+for (const f of ["invPkg","invEmail"]) $(f).oninput = () => { draftQR = null; $("invOut").hidden = true; };
 /** The 3-Shoot Bundle can't be sold here yet (Brian, 2026-12-22: paid before each shoot; its agreement comes first). This option
  *  still belongs to the older monthly Content Partner flow, which stays closed: the server says if it opens. */
 function partnerOption() {
@@ -6696,10 +6983,10 @@ function partnerOption() {
   if (!open && o.selected) { $("invPkg").value = "content_day"; draftQR = null; }
 }
 $("invSend").onclick = async () => {
-  const generation = accountGen, clinic_name = $("invName").value.trim(), owner_email = $("invEmail").value.trim();
-  if (!clinic_name) return toast("Add the business name.");
+  if (!INV) return;
+  const generation = accountGen, clinic_name = INV.name, business_id = INV.id, owner_email = $("invEmail").value.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner_email)) return toast("Check the owner's email.");
-  $("invSend").disabled = $("invPkg").disabled = $("invName").disabled = $("invEmail").disabled = true;
+  $("invSend").disabled = $("invPkg").disabled = $("invEmail").disabled = true;
   $("invOut").hidden = true;
   try {
     if (!window.qrcode) await new Promise((resolve,reject) => {
@@ -6710,7 +6997,7 @@ $("invSend").onclick = async () => {
     if(generation !== accountGen) return;
     draftQR ||= btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
     const token=draftQR;
-    const r=await call({action:"qr_create",package_code:$("invPkg").value,token,clinic_name,owner_email});
+    const r=await call({action:"qr_create",package_code:$("invPkg").value,token,business_id,clinic_name,owner_email});
     const link=new URL(location.pathname,location.origin);
     link.hash="join="+token;
     const qr=window.qrcode(0,"M"); qr.addData(link.href); qr.make();
@@ -6721,9 +7008,9 @@ $("invSend").onclick = async () => {
     $("invOut").hidden = false; draftQR=null;
     STUDIO=await call({action:"studio_home"}); renderStudio();
   } catch(e) { toast(e.message); }
-  finally { $("invSend").disabled = $("invPkg").disabled = $("invName").disabled = $("invEmail").disabled = false; }
+  finally { $("invSend").disabled = $("invPkg").disabled = $("invEmail").disabled = false; }
 };
-window.addEventListener("hashchange", () => { if (/(^|[#&])(invite|reset|join|pay)=/.test(location.hash)) location.reload(); });
+window.addEventListener("hashchange", () => { if (/(^|[#&])(invite|reset|join|pay|permit|unpermit)=/.test(location.hash)) location.reload(); });
 // Another tab signed in as someone else: this tab starts over as that person instead of mixing the two.
 let uid = null;
 sb.auth.onAuthStateChange((event, session) => {
