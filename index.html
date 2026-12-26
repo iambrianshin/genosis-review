@@ -400,7 +400,6 @@
   .cal .d.asked { border:2px solid var(--accent); opacity:1; }
   .bshoot { display:flex; gap:var(--s3); align-items:flex-start; padding:14px 0; border-top:1px solid var(--line); }
   .bshoot:first-child { border-top:0; }
-  .bshoot .n { flex:none; width:28px; height:28px; border-radius:99px; background:var(--accentSoft); color:var(--accentInk); font-size:14px; line-height:28px; font-weight:600; text-align:center; }
   .bshoot .chip { flex:none; }
   #hBundle .card > button { margin-top:var(--s4); } .hero > .bpay { margin-top:var(--s5); }
   .bsum { display:grid; gap:var(--s2); margin:var(--s4) 0 0; padding:0; list-style:none; }
@@ -449,10 +448,78 @@
 
   /* journey (details, sign, pay) */
   /* Compact only the first setup form, never the agreement, payment copy or signature fields. */
-  #jWrap:has(#ob_owner_name) { margin-top:var(--s4); }
+  #jWrap:has(#ob_owner_name) { margin-top:var(--s2); }
+  #jWrap:has(#ob_owner_name) .sbar { margin-bottom:var(--s1); } #jWrap:has(#ob_owner_name) .sbar .say { font-size:13px; line-height:18px; margin-bottom:4px; } #jWrap:has(#ob_owner_name) .sbar i { margin-bottom:3px; }
   #jCard > label[for^="ob_"] { margin:var(--s3) 0 var(--s1); }
   #jCard > textarea[id^="ob_"] { min-height:72px; display:block; }
   #jCard:has(#ob_owner_name) > .row { margin-top:var(--s3); }
+  /* Where someone is in a few steps (Brian, 2026-12-26: "like the lead page"): the same bar as app/lib/features/sales/stage_bar.dart. */
+  .sbar { margin:0 0 var(--s5); }
+  .sbar .say { display:flex; justify-content:space-between; gap:var(--s3); font-size:15px; line-height:20px; margin-bottom:10px; } .sbar .say b { font-weight:600; } .sbar .say span { color:var(--sec); }
+  .sbar .segs { display:flex; gap:6px; }
+  .sbar .segs > div { flex:1; min-width:0; font-size:12px; line-height:16px; font-weight:500; color:var(--sec); text-align:center; }
+  .sbar .segs > .on { color:var(--ink); font-weight:700; }
+  .sbar .segs i { display:block; height:6px; border-radius:99px; background:var(--line); margin-bottom:6px; overflow:hidden; }
+  .sbar .segs i b { display:block; height:100%; border-radius:99px; background:var(--accent); transform:translateX(-101%); }
+  .sbar .segs i b.full { transform:none; }
+  /* Paying, signing and picking a day, one thing on the screen at a time (2026-12-26). The button stands at the bottom, by the thumb. */
+  .fl { max-width:440px; min-height:100svh; margin:0 auto; padding:calc(20px + var(--safeT)) var(--pad) calc(20px + var(--safeB)); display:flex; flex-direction:column; }
+  .flTop { display:flex; justify-content:space-between; align-items:center; min-height:44px; margin-bottom:var(--s2); }
+  .fl, main:has(#bunBody .stage) { overflow-x:clip; }   /* what slides in from the side never makes the page wider than the phone */
+  .stage { position:relative; flex:1; display:flex; flex-direction:column; }
+  .scene { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .scene h1:focus { outline:none; }
+  .nextdate .ask { position:sticky; bottom:calc(var(--nav) + var(--safeB)); z-index:2; margin-top:var(--s4); padding:var(--s2) 0; background:var(--bg); } .card .nextdate .ask { background:var(--surface); } .nextdate .ask button { width:100%; }
+  .nextideas .counts { display:none; }
+  .nextideas:not(:empty) { margin-top:var(--s5); } .nextideas .ideas { margin-top:var(--s3); }
+  .scene .points { display:grid; gap:var(--s3); margin:var(--s4) 0 0; padding:0; list-style:none; }
+  .scene .foot { margin-top:auto; padding-top:var(--s5); text-align:center; }
+  .scene .foot.stick { position:sticky; bottom:0; z-index:2; padding:var(--s3) 0 calc(var(--s2) + var(--safeB)); margin-top:auto; background:var(--bg); }   /* a calendar is taller than a phone: its button stays in sight */
+  .scene button, dialog.up button { -webkit-tap-highlight-color:transparent; }
+  .scene .foot > button { width:100%; } .scene .foot .small { margin-top:var(--s3); }
+  .scene .link { align-self:flex-start; padding-left:0; padding-right:0; }
+  .scene .price { font-family:var(--disp); font-size:21px; line-height:28px; font-weight:600; letter-spacing:-.015em; color:var(--sec); }
+  .scene .check { font-size:17px; line-height:24px; }
+  .scene .shots { display:grid; margin:var(--s4) 0 0; padding:0 var(--s4); list-style:none; border:1px solid var(--line2); border-radius:var(--rs); }
+  .scene .shots li { display:flex; justify-content:space-between; gap:var(--s4); padding:12px 0; border-top:1px solid var(--line); } .scene .shots li:first-child { border-top:0; }
+  .scene .shots b { font-weight:600; } .scene .shots .none { color:var(--sec); font-weight:400; }
+  .tick { width:64px; height:64px; border-radius:50%; background:var(--okSoft); color:var(--ok); display:grid; place-content:center; margin-bottom:var(--s5); }
+  .tick path { fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:26; }
+  button.busy::before { content:""; width:18px; height:18px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; }
+  dialog.up { width:100%; max-width:560px; max-height:88svh; margin:auto auto 0; padding:0; border:0; border-radius:24px 24px 0 0; background:var(--surface); color:var(--ink); overflow:auto; overscroll-behavior:contain; }
+  dialog.up::backdrop { background:rgba(0,0,0,.38); }
+  dialog.up .in { padding:10px var(--pad) calc(16px + var(--safeB)); } dialog.up h2 { font-size:28px; margin:0; } dialog.up h2:focus { outline:none; }
+  dialog.up .grab { width:36px; height:5px; border-radius:99px; background:var(--line2); margin:0 auto 18px; }
+  dialog.up .in > button { width:100%; margin-top:var(--s3); }
+  dialog.up .kv { border:1px solid var(--line2); border-radius:var(--rs); padding:14px var(--s4); margin-top:var(--s4); grid-template-columns:auto 1fr; } dialog.up .kv div:last-child { text-align:right; font-weight:600; }
+  dialog.up .bottom { position:sticky; bottom:0; margin:var(--s4) calc(-1 * var(--pad)) calc(-16px - var(--safeB)); padding:12px var(--pad) calc(12px + var(--safeB)); background:var(--surface); border-top:1px solid var(--line); } dialog.up .bottom button { width:100%; }
+  @media (min-width:640px) { dialog.up { margin:auto; border-radius:24px; } dialog.up .grab { display:none; } dialog.up .in { padding-top:24px; } }
+  /* Motion: what comes next slides in from the right in the order it is read, Back comes from the left. Reduce Motion: everything is simply there. */
+  @media (prefers-reduced-motion:no-preference) {
+    .sbar .segs i b { transition:transform .52s cubic-bezier(.22,1,.36,1); }
+    .sbar .segs > div { transition:color .3s; }
+    .scene > * { animation:sceneIn .5s cubic-bezier(.22,1,.36,1) both; animation-delay:calc(110ms + var(--i, 0) * 35ms); }   /* the old one is gone before the new one is read */
+    .scene.back > * { --from:-28px; } .scene.still > * { animation:none; }
+    .scene.first > * { --from:0; --up:10px; animation-delay:calc(var(--i, 0) * 35ms); }
+    .scene.out { position:absolute; inset:0; pointer-events:none; animation:sceneOut .15s ease-in both; } .scene.out > * { animation:none; } .scene.out.back { --to:24px; }
+    .scene button, dialog.up button { transition:transform .16s cubic-bezier(.22,1,.36,1), opacity .2s, background-color .2s; } .scene button:active:not(:disabled), dialog.up button:active { transform:scale(.975); }
+    .tick { --po:0; animation:pop .5s .1s cubic-bezier(.3,1.5,.5,1) both; } .tick path { animation:draw .42s .34s cubic-bezier(.22,1,.36,1) both; }
+    .cal.next .d, .cal.prev .d { animation:monthIn .34s cubic-bezier(.22,1,.36,1) both; } .cal.prev { --from:-18px; }
+    .cal .d.now { animation:pop .32s cubic-bezier(.3,1.5,.5,1); }
+    .shots b.now, .fade { animation:rise .34s cubic-bezier(.22,1,.36,1) both; }
+    button.busy::before { animation:turn .8s linear infinite; }
+    dialog.up[open] { animation:up .42s cubic-bezier(.22,1,.36,1); } dialog.up[open]::backdrop { animation:dim .3s ease; }
+    dialog.up.bye { animation:down .24s ease-in both; } dialog.up.bye::backdrop { animation:dim .24s ease reverse both; }
+    #vApp.arrive main { animation:rise .5s cubic-bezier(.22,1,.36,1); }
+  }
+  @keyframes sceneIn { from { opacity:0; transform:translate3d(var(--from, 28px), var(--up, 0), 0); } }
+  @keyframes sceneOut { to { opacity:0; transform:translate3d(var(--to, -24px), 0, 0); } }
+  @keyframes monthIn { from { opacity:0; transform:translateX(var(--from, 18px)); } }
+  @keyframes pop { from { opacity:var(--po, .4); transform:scale(.7); } }
+  @keyframes draw { from { stroke-dashoffset:26; } }
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+  @keyframes turn { to { transform:rotate(1turn); } }
+  @keyframes up { from { transform:translateY(100%); } } @keyframes down { to { transform:translateY(100%); } } @keyframes dim { from { opacity:0; } }
   .steps { display:flex; gap:var(--s2); margin:var(--s4) 0; }
   .steps > div { flex:1; font-size:13px; line-height:18px; font-weight:500; color:var(--sec); }
   .steps > div i { display:block; height:6px; border-radius:99px; background:var(--line); margin-bottom:var(--s2); }
@@ -922,6 +989,15 @@
   </div>
 </main>
 
+<!-- Paying, signing, picking a day: before and after the sign-in, so it goes on without a break -->
+<main id="vFlow" hidden>
+  <div class="fl">
+    <div class="flTop"><div class="wordmark">Genosis</div><button type="button" class="quiet sm" id="flClinic" hidden></button></div>
+    <div id="flBar"></div>
+    <div class="stage" id="flStage"></div>
+  </div>
+</main>
+
 <!-- Signed in -->
 <div id="vApp" hidden>
   <header class="top" id="hdr">
@@ -954,9 +1030,10 @@
       <div class="hmain" id="hMain">
         <p class="nextup" id="hNextUp" hidden>Next step</p>
         <div class="group hero" id="hHero"></div>
+        <div class="group" id="hDetails" hidden></div>
         <div class="group" id="hPlan" hidden></div>
         <div class="group" id="jWrap" hidden>
-          <div class="steps" id="jSteps" role="list" aria-label="Your steps"></div>
+          <div id="jSteps"></div>
           <div id="jCard"></div>
         </div>
         <div class="group" id="hBundle" hidden></div>
@@ -1319,7 +1396,7 @@
     <div class="group"><h2>Content Day requests</h2><div class="small sec">With or without saved ideas. A request is not a booking until you book it.</div><div class="list" id="stContent"></div></div>
     <div class="group"><h2>Shoot days</h2><div class="list" id="stShoots"></div></div>
     <div class="group"><h2>3-Shoot Bundles</h2><div class="small sec" id="stBundleNote"></div>
-      <div id="stBundleOffer" hidden><label for="bunClinic">Customer</label><select id="bunClinic"></select><label class="check mt3" id="bunGeneralRow"><input type="checkbox" id="bunGeneral"><span>This customer isn't a clinic and has no patients: use the general agreement and start with the bundle</span></label><button class="mt3" id="bunOffer" type="button">Offer the bundle</button></div>
+      <div id="stBundleOffer" hidden><label for="bunClinic">Customer</label><select id="bunClinic"></select><label class="check mt3" id="bunGeneralRow"><input type="checkbox" id="bunGeneral"><span>This customer isn't a clinic and has no patients: use the general agreement</span></label><button class="mt3" id="bunOffer" type="button">Offer the bundle</button></div>
       <div class="list" id="stBundles"></div></div>
     <div class="group"><h2>Change requests</h2><div class="list" id="stRevs"></div></div>
     <div class="group"><h2>Package</h2><div class="list" id="stPkgs"></div></div>
@@ -1424,7 +1501,7 @@ const isStudio = () => !!(ME && ME.studio);
 let pressed = null;
 document.addEventListener("pointerdown", (e) => { pressed = e.target.closest?.("button, a, summary") || null; }, true);
 const focusNow = () => (document.activeElement && document.activeElement !== document.body ? document.activeElement : pressed);
-function ask({ title, body = "", ok = "OK", cancel = "Cancel", danger = false, input = null, value = "", checks = null }) {   // checks: [{ value, label, on }], answers the ticked values
+function ask({ title, body = "", ok = "OK", cancel = "Cancel", danger = false, input = null, value = "", checks = null, choices = null }) {   // checks: [{ value, label, on }], answers the ticked values; choices: [{ value, label }], answers the one picked (the first to begin with)
   return new Promise((resolve) => {
     const sh = $("sheet"), field = $("sheetField"), prev = focusNow();
     $("sheetTitle").textContent = title; $("sheetBody").textContent = body;
@@ -1434,12 +1511,13 @@ function ask({ title, body = "", ok = "OK", cancel = "Cancel", danger = false, i
     let ta = null;
     if (input !== null) { ta = el(input === "line" ? "input" : "textarea"); ta.id = "sheetInput"; ta.value = value; ta.className = "mt4"; ta.maxLength = 1000; ta.setAttribute("aria-label", title); field.append(ta); }
     const boxes = (checks || []).map((c) => { const l = el("label", "check mt3"), b = el("input"); b.type = "checkbox"; b.checked = !!c.on; l.append(b, el("span", "", c.label)); field.append(l); return b; });
-    const none = input !== null || checks ? null : false;
+    const picks = (choices || []).map((c, i) => { const l = el("label", "check mt3"), b = el("input"); b.type = "radio"; b.name = "sheetPick"; b.checked = i === 0; l.append(b, el("span", "", c.label)); field.append(l); return b; });
+    const none = input !== null || checks || choices ? null : false;
     sh.hidden = false; $("vApp").inert = true; (ta || $("sheetOk")).focus();   // the page behind takes no Tab while it asks
     const done = (v) => { sh.hidden = true; $("vApp").inert = false; $("sheetOk").onclick = $("sheetCancel").onclick = sh.onclick = null; document.removeEventListener("keydown", esc); if (prev && prev.isConnected && prev.focus) prev.focus(); resolve(v); };
     const esc = (e) => { if (e.key === "Escape") done(none); };
     document.addEventListener("keydown", esc);
-    $("sheetOk").onclick = () => done(input !== null ? ta.value : checks ? checks.filter((_, i) => boxes[i].checked).map((c) => c.value) : true);
+    $("sheetOk").onclick = () => done(input !== null ? ta.value : checks ? checks.filter((_, i) => boxes[i].checked).map((c) => c.value) : choices ? choices[picks.findIndex((b) => b.checked)].value : true);
     $("sheetCancel").onclick = () => done(none);
     sh.onclick = (e) => { if (e.target === sh) done(none); };
   });
@@ -1538,7 +1616,7 @@ function hm(t) { if (!t) return ""; const [h, m] = t.split(":").map(Number); ret
 function money(c) { return `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
 function show(id) {
   if (id !== "vApp") dismissWeekly();
-  for (const m of ["vSignin", "vSetpw", "vApp", "vJoin"]) $(m).hidden = m !== id;
+  for (const m of ["vSignin", "vSetpw", "vApp", "vJoin", "vFlow"]) $(m).hidden = m !== id;
 }
 
 /** One answer, for the clinic that is on screen. An answer that arrives after a switch, a sign-out or another sign-in is
@@ -1900,6 +1978,7 @@ async function boot() {
   // Sales demo: pick a sample clinic first (all offline), then the owner portal as that clinic's owner sees it.
   if (MODE === "demo") { if (!DEMO_PICKED) return demoPicker(); await start(); return; }
   const hash = new URLSearchParams(location.hash.slice(1));
+  if (MODE === "live" && PAY_TOKEN.test(hash.get("pay") || "")) return payLink(hash.get("pay"), hash);
   if (MODE === "live" && await joinRoute(hash)) return;
   // "I want a video like this" from GENOSIS Weekly: remember which video (this browser only) and open it after sign-in.
   // Opening never saves anything: saving is a button on that screen. The id was in the #fragment, which no server sees.
@@ -1928,9 +2007,9 @@ async function boot() {
     await start();
     return;
   }
-  if (hash.get("paid") || hash.get("pay")) {
+  if (hash.get("paid") || hash.get("pay") || hash.get("card")) {
     history.replaceState(null, "", location.pathname);
-    payReturn = hash.get("paid") ? "paid" : "cancelled";
+    payReturn = hash.get("paid") ? "paid" : hash.get("card") === "saved" ? "card" : hash.get("card") ? "nocard" : "cancelled";
   }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return show("vSignin");
@@ -2020,6 +2099,7 @@ let clinicGen = 0, accountGen = 0;
 function dropClinic() {
   clinicGen++; CHANGES = { n: 0, busy: new Set() };
   dismissWeekly();
+  FLOW.more = null; FLOW.picked = false; FLOW.name = ""; FLOW.dates = []; FLOW.month = null; Object.assign(NEXT_DAY, { booking: null, dates: [], month: null, ideas: new Set(), all: false });
   ideaQueue = Promise.resolve(); ideaWrites = 0; ideasLoad = null; ideasFailed = false; reviewedIds = null;
   syncPlanButton();
   SAVING.clear(); SAVED_AT.clear(); WK_SAVED_HERE.clear(); FLASH = null;
@@ -2043,7 +2123,7 @@ function dropAccount() {
 const oldClinic = (gen) => gen !== clinicGen;
 
 async function start() {
-  show("vApp");
+  if ($("vFlow").hidden) show("vApp");   // just paid: the next step follows on the same screen
   dropAccount(); renderAll();
   applyRoute();
   try {
@@ -2079,6 +2159,7 @@ $("hRetry").onclick = () => { H = null; HERR = null; renderAll(); start(); };
 // Switching clinic: drop everything of the old one first (no stale covers, counts or picked dates).
 async function switchClinic(id) {
   if (id === clinicId) return;
+  if (!$("vFlow").hidden) show("vApp");
   clinicId = id; localStorage.setItem("genosis_portal_clinic", id);
   dropClinic();
   renderAll();
@@ -2131,7 +2212,7 @@ function go(path, { replace = false } = {}) {
 }
 let lastHash = location.hash;
 window.addEventListener("popstate", () => {
-  if (!$("vJoin").hidden) return;
+  if (!$("vJoin").hidden || !$("vFlow").hidden) return;
   if (DLG.ignorePop) { DLG.ignorePop = false; return; }   // the details closing took back their own history step
   // Back while the Weekly details are open: close them and stay on the page under them.
   if ($("wkDlg").open) { DLG.pushed = false; $("wkDlg").close(); if (location.hash === lastHash) return; }
@@ -2183,6 +2264,7 @@ function applyRoute(restore) {
   $("reqBar").hidden = sec !== "tReq";
   document.body.classList.toggle("picking", sec === "tPick" || sec === "tReq");
   if (sec === "tBundle") renderBundle();
+  syncFlow();
   if (["tHome", "tShoots", "tPick", "tReq", "tBundle"].includes(sec)) freshenHome();
   if (sec === "tReq") renderRequestReview();
   if (sec === "tIdeas") loadIdeas();
@@ -2207,7 +2289,7 @@ $("studioBtn").onclick = () => go("studio");
 window.addEventListener("scroll", () => $("hdr").classList.toggle("scrolled", window.scrollY > 4), { passive: true });
 
 function renderAll() {
-  renderHeader(); renderHome();
+  renderHeader(); renderHome(); syncFlow();
   if (!H) return;
   renderVideos(); renderShoots(); renderAccount();
   // A video opened straight from a link is drawn before Home's booking arrives: its lock gets View balance now, not at the
@@ -2266,7 +2348,10 @@ function cancelOpen(J = journeyOf()) { return !!J && (!!J.money?.cancel_asked ||
 const bundleOf = (J = null) => (J || H?.journey)?.bundle || null;   // also when no booking stands any more
 /** A customer that starts with the bundle (its agreement isn't the clinics'): the booking its invite made is never signed. */
 const generalBundle = (J = journeyOf()) => !!J?.general || bundleOf(J)?.text_set === "general";   // stays true after the bundle is over
-const bundleInstead = (J = journeyOf()) => generalBundle(J) && bundleOf(J)?.status === "offered" && !!J?.onboarding?.completed_at;
+const bundleInstead = (J = journeyOf()) => !!bundleOf(J)?.replaces && bundleOf(J)?.status === "offered" && !!J?.onboarding?.completed_at;
+/** Paid in person before signing (2026-12-26): signing comes next, and the details form after the dates. */
+const paidFirst = (J = journeyOf()) => J?.pay_first?.status === "paid" && !J.pay_first.bundle ? J.pay_first : null;
+const detailsLater = (J = journeyOf()) => !!J?.onboarding?.details_later && !J.onboarding.completed_at;
 const inBundle = (bookingId, J = journeyOf()) => !!bookingId && !!bundleOf(J)?.shoots.some((s) => s.booking_id === bookingId);
 const heldByCancel = (r, J = journeyOf()) => !!(r && r.booking_id) &&
   (J && r.booking_id === J.booking.id ? cancelOpen(J) : (H?.cancel_open || []).includes(r.booking_id));
@@ -2433,11 +2518,13 @@ function renderHome() {
     $("hToday").textContent = `Shoot today${next.start ? ` · ${hm(next.start)}` : ""}${h.clinic.city ? ` · ${h.clinic.city}` : ""}`;
   }
   renderJourney();
-  if (h.cancelled && !J) hero.append(el("div", "banner", `Your booking was cancelled on ${fmtDay(h.cancelled.day)}. Questions? Email ${CONTACT}.`));
+  const early = J ? null : H.journey?.pay_first, back = early && early.status !== "paid" ? early : null;   // paid, no booking: a bundle to sign, or money given back
+  if (h.cancelled && !J && !back) hero.append(el("div", "banner", `Your booking was cancelled on ${fmtDay(h.cancelled.day)}. Questions? Email ${CONTACT}.`));
   const bundle = bundleOf(J), ours = !!bundle && !!J && inBundle(J.booking.id);   // ours: the page is about one of the bundle's shoots
   const setup = !!(J && PRE_PAY.includes(J.booking.stage));
   // This booking's approved videos no one has downloaded yet, once its balance leaves them open (the server decides each download).
-  const ready = J && !(J.balance?.lock && J.balance.cents > 0)
+  // A bundle's page moves on to the next shoot once its day is asked for: the last shoot's files still come first (next_date.to_download).
+  const took = new Set(nextDate(bundle)?.to_download || []), ready = took.size ? h.videos.filter((v) => downloadReady(v) && v.stage !== "posted" && took.has(v.id)) : J && !(J.balance?.lock && J.balance.cents > 0)
     ? h.videos.filter((v) => downloadReady(v) && v.stage !== "posted" && (J.videos || []).some((x) => x.id === v.id && !x.downloaded)) : [];
 
   // Approved videos of an earlier shoot that aren't posted yet (this booking's own have their download and link steps).
@@ -2481,7 +2568,12 @@ function renderHome() {
     }
   };
 
-  if (bundle?.status === "stopping") {
+  if (back) {
+    hero.append(heroText(back.status === "refunded" ? "Payment refunded" : "Your refund is on its way", back.status === "refunded"
+      ? `Your ${money(back.amount_cents)} is back on your card in 5 to 10 business days. Questions? Email ${CONTACT}.` : `${money(back.amount_cents)} goes back to your card. Questions? Email ${CONTACT}.`));
+  } else if (early && bundle?.status === "offered") {
+    hero.append(heroText("Pick your first day and sign", `You paid ${money(early.amount_cents)} for the first of three shoots. Until you sign, you can get a full refund: email ${CONTACT}.`), heroBtn("Continue", () => go("bundle")));
+  } else if (bundle?.status === "stopping") {
     hero.append(heroText(bundle.stopping.channel === "genosis" ? "Your bundle is ending" : "You asked to stop your bundle", stopNote(bundle)));
     if (review.length) reviewFirst("h2");
     if (next) sideNext = nextLine(next);
@@ -2496,7 +2588,7 @@ function renderHome() {
     if (next) sideNext = nextLine(next);
     else if (pend) sideNext = nextLine(null, pend);
   } else if (bundleInstead(J)) {
-    hero.append(heroText("Your 3-Shoot Bundle is ready", "Read the terms, pick three dates and sign."));
+    hero.append(heroText("Your 3-Shoot Bundle is ready", "Read the terms, pick your first day and sign."));
   } else if (setup) {
     hero.append(heroText(J.booking.stage === "payment" ? "Pay your deposit" : J.booking.stage === "agreement" ? "Review and sign" : "Welcome to Genosis"));
     if (!DEMO && !isStudio() && !["agreement", "payment"].includes(J.booking.stage)) hero.append(introCard([["Set up", "details, sign, pay"], ["We film", generalBundle(J) ? "at your place" : "at your clinic"], ["Review", "approve, then post"]], true));
@@ -2538,7 +2630,7 @@ function renderHome() {
     else if (post.length) { step = "post"; postFirst(); }
     else {
       const near = daysUntil(next.date) <= 7;
-      hero.append(heroText(near ? "Get ready for your shoot" : "Your next shoot", when), ...(near ? [readyList()] : []), heroBtn("View shoot", () => go("shoots")));
+      hero.append(heroText(near ? "Get ready for your shoot" : bundle?.beside?.some((x) => x.booking_id !== J?.booking.id && x.shoot_date >= today && x.shoot_date < next.date) ? "Your next bundle shoot" : "Your next shoot", when), ...(near ? [readyList()] : []), heroBtn("View shoot", () => go("shoots")));
       if (near) step = "ready";
     }
     if (heroAsks || (step && step !== "ready")) sideNext = nextLine(next);
@@ -2553,6 +2645,8 @@ function renderHome() {
   } else if (asks.length) {
     // A finished video that can't be shared until they answer: their move, so Home doesn't say it is still being edited (2026-12-24).
     askFirst();
+  } else if (nextDate(bundle)) {
+    askNextDate(hero, bundle, (t, x) => { const d = el("div"); d.append(heroText(t, x)); return d; });
   } else if (J && J.booking.stage === "editing") {
     hero.append(heroText("We're editing your videos", "We'll add them here when they're ready."));
     if (J.shoot) hero.append(heroBtn("View shoot", () => go("shoots"), ""));
@@ -2578,6 +2672,15 @@ function renderHome() {
     hero.append(heroText("Your videos will live here", "Save ideas for your next shoot."), heroBtn("Explore ideas", () => go("ideas")));
   }
 
+  // Paid first: the address and what to film are asked for once a date is, so they hold up neither the signature nor the date.
+  const late = $("hDetails"), ask_ = detailsLater(J) && !setup && !cancelOpen(J) && !isStudio() && !READ_ONLY && !!(pend || next);
+  if (!ask_) { late.hidden = true; late.replaceChildren(); }
+  else {
+    for (const b of hero.querySelectorAll("button.primary")) b.classList.remove("primary");   // one solid button: this form's
+    if (late.hidden) { const box = el("div", "card"); late.replaceChildren(el("h2", "", "Two quick things before we film"), box); late.hidden = false; twoThings(box, J, (go_) => box.append(go_)); }   // once: what is being typed stays
+  }
+  // Something else leads: the next day waits in one line under it, and opens the calendar on the bundle's page.
+  if (!hero.querySelector("[data-next-date]") && nextDate(bundle) && !sideNext && !cancelOpen(J)) sideNext = dayLine(bundle);
   $("hNextUp").hidden = !(step || heroAsks || (heroIsVideos && (review.length || ready.length)));
   if (next && next.held && !sideNext) sideNext = nextLine(next);   // an older booking's date, on hold: kept in sight, never the lead
   // Another booking still stands: after what it needs, and named apart, so it isn't read as the cancelled one (review A F1).
@@ -2605,8 +2708,8 @@ function renderHome() {
   // beside it (desktop) or right under it (phone) and a one-tap way to Weekly. Nothing of the kind: GENOSIS Weekly moves up.
   const B = J && J.balance;
   HOME_TASK = asks.length > 0 || setup || cancelOpen(J) || review.length > 0 || !!next || !!pend || !!(B && B.cents > 0) || !!bundle || ready.length > 0 || !!nextShootAsk(J);
-  const bc = $("hBundle"); bc.replaceChildren(); const later = generalBundle(J) && bundle?.status === "offered" && !bundleInstead(J);   // its details come first: signing needs them
-  if (bundle && !later) drawBundleCard(bc, bundle); bc.hidden = !bundle || later;
+  const bc = $("hBundle"); bc.replaceChildren(); const later = bundle?.status === "offered" && ((!!bundle.replaces && !bundleInstead(J)) || !!early);   // its details come first: signing needs them
+  if (bundle && !later) { drawBeside(bc, J); drawBundleCard(bc, bundle); } bc.hidden = !bundle || later;
   $("hNext").replaceChildren(...(asks.length && !heroAsks ? [consentLine(asks)] : []), ...(sideNext ? [sideNext] : []), ...(unlinked(J).length && canAnswer() ? [linkLine(unlinked(J))] : []), ...(earlierHeld(next, J) ? [el("div", "banner", EARLIER)] : []));
   renderHomeSide();
   if ($("hWeekly").hidden === weeklyOnHome()) renderHomeWeekly();   // the first video just arrived (or this is another clinic)
@@ -2683,6 +2786,10 @@ function linkLine(vs) {
   const b = el("button", "nextline"); b.type = "button"; b.id = "hLinks";
   const t = el("span", "grow"); t.append(el("span", "lbl", vs.length === 1 ? "Posted your video?" : "Posted your videos?"), el("b", "", "Add the link and we’ll track the views"));
   b.append(iconTile("play", "blue"), t, chev()); b.onclick = () => { if (vs.length === 1) toPostLinks = vs[0].id; go(vs.length === 1 ? `videos/${vs[0].id}` : "videos"); }; return b;
+}
+function dayLine(B) {
+  const N = B.next_date, b = el("button", "nextline"), t = el("span", "grow"); b.type = "button";
+  t.append(el("span", "lbl", `Shoot ${N.seq} of ${B.count}`), el("b", "", nextDateTitle(N))); b.append(iconTile("calendar", "blue"), t, chev()); b.onclick = () => go("bundle"); return b;
 }
 function nextLine(next, pend) {
   const b = el("button", "nextline"); b.type = "button";
@@ -3066,6 +3173,7 @@ const cameBack = () => { const wait = 5_000 - (Date.now() - homeAt); clearTimeou
 async function freshenHome(every = 30_000) {
   const J = journeyOf(), newDay = homeDay !== localToday();
   const typing = J && PRE_PAY.includes(J.booking.stage) && J.booking.stage !== "payment";   // the payment step must hear of a cancellation
+  if (!$("vFlow").hidden) return;   // a name or a day being picked stays as it is
   if (!H || !["home", "shoots", ...(route.view === "bundle" && J?.bundle?.status !== "offered" ? ["bundle"] : []), ...(route.view === "videos" && !route.arg ? ["videos"] : [])].includes(route.view) || typing || !$("sheet").hidden || $("wkDlg").open) return;
   if (newDay) renderHome();   // another day already: nothing stays folded on yesterday's word, whatever the read does
   if ((!newDay && Date.now() - homeAt < every) || (freshening && Math.abs(Date.now() - freshening) < 20_000)) return;
@@ -3084,7 +3192,7 @@ window.addEventListener("online", () => freshenHome());
 // Also from the shoot until its videos are done: Genosis shares one, sends a new version, books the next day, or the clinic downloads
 // on another screen (second review, 2026-12-24: Home kept "Your video is ready" and never offered the next shoot).
 const answerDue = () => { const J = journeyOf(); return !route.arg && (!!pendingRequest() || cancelOpen(J) || !!(J && J.balance?.processing_cents)
-  || bundleOf(J)?.status === "stopping" || ["editing", "review", "approved"].includes(J?.booking.stage) || !!H.next_day_asked
+  || bundleOf(J)?.status === "stopping" || !!bundleOf(J)?.shoots.some((s) => s.filmed && s.stage !== "complete") || ["editing", "review", "approved"].includes(J?.booking.stage) || !!H.next_day_asked
   || H.videos.some((v) => ["editing", "needs_review", "changes_requested", "updating"].includes(v.stage)) || !!J?.videos?.some((x) => !x.downloaded)); };
 /** Genosis offers the bundle in person while the owner is still on the details or on the first booking's agreement: the page finds
  *  out by itself. Words being typed stay; saving them opens the bundle anyway. */
@@ -3093,7 +3201,7 @@ async function lookForBundle() {
   if (document.visibilityState !== "visible" || !H || DEMO || READ_ONLY || isStudio() || route.view !== "home" || !$("sheet").hidden || !J || was || !["invited", "onboarding", "agreement"].includes(J.booking.stage)) return;
   const gen = clinicGen;
   try {
-    const j = await call({ action: "journey" }); if (oldClinic(gen) || j.bundle?.text_set !== "general" || journeyOf()?.booking.id !== J.booking.id || bundleOf()) return;
+    const j = await call({ action: "journey" }); if (oldClinic(gen) || !j.bundle?.replaces || journeyOf()?.booking.id !== J.booking.id || bundleOf()) return;
     const o = J.onboarding || {}, typed = [...document.querySelectorAll("#jCard [id^=ob_]")].some((i) => i.value.trim() !== String(o[i.id.slice(3)] || "").trim());
     takeJourney(j); if (!typed && $("sheet").hidden) { renderAll(); toast("Your 3-Shoot Bundle is here"); }
   } catch (_) { /* asked again next time */ }
@@ -3102,6 +3210,8 @@ setInterval(lookForBundle, 20_000);
 /** A download link was just used: Home's next step can be another one. A moment later, so the download itself starts first. */
 const tookFile = () => setTimeout(refreshHome, 1_000);
 const HOME_TICK = setInterval(() => { if (document.visibilityState === "visible" && H && (homeDay !== localToday() || answerDue())) freshenHome(); }, 60_000);
+// The Videos list is where the clinic waits for one to be shared: every 20 s there (Duet's bundle review, 2026-12-26).
+setInterval(() => { if (document.visibilityState === "visible" && H && route.view === "videos" && !route.arg && answerDue()) freshenHome(15_000); }, 20_000);
 async function refreshHome() {
   const gen = clinicGen;
   try { const h = await call({ action: "home" }); if (oldClinic(gen)) return; H = h; renderAll(); } catch (_) {}
@@ -3742,7 +3852,7 @@ function renderPicker() {
   for (const r of s.requests) if (r.status === "requested") { asked.add(r.preferred_date); if (r.alt_date) asked.add(r.alt_date); }
   const first = open.window.first, last = lateMax && lateMax < open.window.last ? lateMax : open.window.last;
   const firstMonth = (first > today ? first : today).slice(0, 7), lastMonth = last.slice(0, 7);
-  if (!calMonth || calMonth < firstMonth || calMonth > lastMonth) calMonth = (pick1 || first).slice(0, 7);
+  if (!calMonth || calMonth < firstMonth || calMonth > lastMonth) calMonth = pick1?.slice(0, 7) || openMonth(first > today ? first : today, last, new Set([...taken, ...mine, ...asked]));
   if (calMonth < firstMonth) calMonth = firstMonth;
   const [y, m] = calMonth.split("-").map(Number);
   const shift = (k) => { const d = new Date(Date.UTC(y, m - 1 + k, 15)); calMonth = d.toISOString().slice(0, 7); renderPicker(); };
@@ -3898,18 +4008,23 @@ function stopResult(q) {
 }
 function stopNote(B) {
   const t = B.stopping, q = t.quote, genosis = t.channel === "genosis";
-  return `${genosis ? "" : `Received ${etTime(t.received_at)}. `}Genosis is working out the final amount and will contact you${q.refund_max_cents > 0 ? `. Any refund starts by ${refundDay(q.start_refund_by)}` : ""}. ` +
+  return `${genosis ? "" : `Received ${etTime(t.received_at)}. `}${B.shoots.some((s) => !s.filmed && !s.cancelled) ? `Your remaining shoots are on hold${genosis ? "" : ", so we won’t come to film them"}. ` : ""}Genosis is working out the final amount and will contact you${q.refund_max_cents > 0 ? `. Any refund starts by ${refundDay(q.start_refund_by)}` : ""}. ` +
     `Please don't ${B.rail === "card" ? "pay anything more" : "send more money"} meanwhile. ${genosis ? "Questions?" : "Want to keep your bundle?"} Email ${CONTACT}.`;
 }
 /** What to send now, and where. Only what the server says is due. */
 function drawBundlePay(box, B) {
   const p = B.pay_now; if (!p) return;
   const s = B.shoots.find((x) => x.seq === p.seq), c = el("div", "bpay");
-  const why = B.status === "ended" ? "The regular price for the shoots we filmed" : `Shoot ${p.seq} of ${B.count}${s.date ? ` · ${fmtDay(s.date)}` : ""}${s.due ? ` · by ${s.due.time} on ${fmtDay(s.due.day)}` : ""}`;
-  c.append(el("h2", "", `${usd(p.amount_cents)} due now`), el("div", "sec", why));
+  const why = B.status === "ended" ? "The regular price for the shoots we filmed" : `Shoot ${p.seq} of ${B.count}${s.date ? ` · ${fmtDay(s.date)}` : ""}${s.due && !s.due.passed ? ` · by ${s.due.time} on ${fmtDay(s.due.day)}` : ""}`, late = B.status === "signed" && !!s.due?.passed;
+  const no = s.declined && B.status === "signed";
+  if (p.seq === 1 && B.status === "signed" && !(s.paid_cents > 0)) { const bar = el("div"); c.append(bar); stepBar(bar, ["Pick a day", "Sign", "Pay"], 2); }
+  if (no) c.append(el("h2", "", "Your card was declined."), el("p", "sec", `Pay ${usd(p.amount_cents)}${s.due && !late ? ` by 5 PM on ${fmtDay(s.due.day)}` : ""} to keep your ${s.date ? short(s.date) : ""} shoot. We won’t try the card again.`));
+  else c.append(el("h2", "", `${usd(p.amount_cents)} due now`), el("div", "sec", why));
+  // Confirmed or moved after its deadline: the agreement says the time to pay is agreed in writing (Duet review, 2026-12-26).
+  if (late) c.append(el("p", "mt2", `The usual deadline, 5 PM on ${fmtDay(s.due.day)}, has passed. Pay now, or email ${CONTACT} to agree on a time in writing. We film once your payment is in.`));
   if (s.paid_cents > 0 && B.status !== "ended") c.append(el("p", "small sec mt1", `${usd(s.paid_cents)} of ${usd(s.price_cents)} received.`));
   if (p.pay_by !== "card") { drawZelleTo(c, { zelle: p.zelle }); box.append(c); return; }
-  // Card: one payment on Stripe's page. No method is saved and nothing is charged later by itself.
+  // Card: one payment on Stripe's page. The card is saved only with the first payment of an owner who chose automatic payments.
   if (isStudio()) c.append(el("p", "small sec mt2", "The clinic owner pays in their own account."));
   else {
     const g = el("button", "primary mt3", `Pay ${usd(p.amount_cents)}`); g.type = "button";
@@ -3918,22 +4033,44 @@ function drawBundlePay(box, B) {
       try { const r = await call({ action: "checkout", booking_id: p.booking_id, kind: p.kind, ...(p.kind === "deposit" ? { option: "full" } : {}) }); location.href = r.url; }
       catch (e) { toast(e.message); g.disabled = false; }
     };
-    c.append(g, el("div", "small sec mt2", "Card, Apple Pay or US bank account, on Stripe. Nothing is charged automatically later."));
+    c.append(g, el("div", "small sec mt2", p.saves_card ? "Card or Apple Pay, on Stripe. It saves this card for shoots 2 and 3, as you agreed."
+      : B.autopay?.on ? "Card, Apple Pay or US bank account, on Stripe." : "Card, Apple Pay or US bank account, on Stripe. Nothing is charged automatically later."));
   }
   box.append(c);
 }
-const SHOOT_CHIP = (s) => s.cancelled ? ["Cancelled", ""] : s.filmed ? ["Filmed", "ok"] : s.date ? ["Confirmed", "ok"] : s.asked_date ? ["Requested", "warn"] : ["No date yet", ""];
+const SHOOT_CHIP = (s, B) => s.cancelled ? ["Cancelled", ""] : s.filmed ? ["Filmed", "ok"] : B.status === "stopping" ? ["On hold", "warn"] : s.date ? ["Confirmed", "ok"] : s.asked_date ? ["Requested", "warn"] : ["No date yet", ""];
 function drawBundleShoots(box, B, acts = null) {
+  const nextUp = B.shoots.find((s) => s.auto && s.balance_cents > 0 && !s.cancelled)?.seq;
   for (const s of B.shoots) {
-    const row = el("div", "bshoot"), t = el("div", "grow"), [label, cls] = SHOOT_CHIP(s), day = s.date || s.asked_date;
-    const when = day ? fmtDay(day, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : `Shoot ${s.seq}`;
+    const row = el("div", "bshoot"), t = el("div", "grow"), [label, cls] = SHOOT_CHIP(s, B), day = s.date || s.asked_date;
+    const when = day ? fmtDay(day, { weekday: "short", month: "long", day: "numeric" }) : `Shoot ${s.seq}`, charge = s.auto && (s.auto.charge_day || (s.asked_date && chargeDay(s.asked_date)));
     const pay = s.cancelled ? "" : s.processing_cents > 0 && s.processing_cents >= s.balance_cents ? `${usd(s.processing_cents)} processing` : s.balance_cents <= 0 ? `${usd(s.paid_cents)} paid`
       : B.status === "stopping" ? (s.paid_cents ? `${usd(s.paid_cents)} paid` : "")
-      : s.extra_cents ? `${usd(s.balance_cents)} due now` : s.due ? `${usd(s.balance_cents)} due ${fmtDay(s.due.day)} by ${s.due.time}`
+      : s.extra_cents ? `${usd(s.balance_cents)} due now` : s.auto ? charge ? `${s.seq === nextUp ? "Next: " : ""}${usd(s.balance_cents)} on ${short(charge)}` : `${usd(s.balance_cents)}, 3 days before this shoot` : s.due ? s.due.passed ? `${usd(s.balance_cents)} due now` : `${usd(s.balance_cents)} by 5 PM on ${fmtDay(s.due.day)}`
       : `${usd(s.balance_cents)} due ${s.seq === 1 ? "now" : "the day before this shoot"}`;
     t.append(el("b", "", when), el("div", "small sec", [s.date && s.start && !s.filmed ? hm(s.start) : "", pay].filter(Boolean).join(" · ")));
+    if (s.date && s.asked_date && !s.filmed && !s.cancelled && B.status === "signed") t.append(el("div", "small mt1", `New date asked: ${fmtDay(s.asked_date, { weekday: "short", month: "long", day: "numeric" })}. ${short(s.date)} stands until Genosis confirms it.`));
     if (acts) { const a = acts(s); if (a) t.append(a); }
-    row.append(el("span", "n", String(s.seq)), t, el("span", `chip ${cls}`.trim(), label)); box.append(row);
+    row.append(t, el("span", `chip ${cls}`.trim(), label)); box.append(row);
+  }
+}
+/** A Content Day booked before the bundle goes on under its own agreement: said wherever the bundle is offered, signed or shown. */
+const besideLine = (x, whose = "Your") => `${whose} ${x.name}${x.shoot_date ? ` on ${fmtDay(x.shoot_date)}` : ""} is separate from this bundle. It keeps its own agreement${x.balance_cents > 0 ? ` and its own balance of ${usd(x.balance_cents)}${x.due_day ? `, due by 5 PM on ${fmtDay(x.due_day)}` : ""}` : " and is paid"}.`;
+function drawBeside(box, J) {
+  for (const x of bundleOf(J)?.beside || []) {
+    if (J && x.booking_id === J.booking.id) continue;   // the page is about that one already
+    const c = el("div", "card"), owe = x.balance_cents > 0; c.dataset.beside = x.booking_id;
+    c.append(el("h2", "", x.name), el("p", "sec mt1", x.shoot_date ? fmtDay(x.shoot_date, { weekday: "short", month: "long", day: "numeric" }) : "No date yet"),
+      el("p", "mt1", owe ? `Balance ${usd(x.balance_cents)}${x.due_day ? ` by 5 PM on ${fmtDay(x.due_day)}` : ""}` : "Paid"), el("p", "small sec mt1", "Separate from your 3-Shoot Bundle."));
+    if (owe && !isStudio() && !READ_ONLY) {
+      const b = el("button", "sm mt3", x.can_pay ? `Pay ${usd(x.balance_cents)}` : "See Billing"); b.type = "button";
+      b.onclick = async () => {
+        if (!x.can_pay) return go("account/billing"); b.disabled = true;
+        try { location.href = (await call({ action: "checkout", booking_id: x.booking_id, kind: "balance" })).url; } catch (e) { toast(e.message); b.disabled = false; }
+      };
+      c.append(b);
+    }
+    box.append(c);
   }
 }
 /** Home: the offer in two lines, or how far the bundle is. Everything else is one tap away. */
@@ -3941,11 +4078,16 @@ function drawBundleCard(box, B) {
   const filmed = B.shoots.filter((s) => s.filmed).length, c = el("div", "card");
   c.append(el("h2", "", B.name));
   if (B.status === "offered") {
-    c.append(el("p", "sec mt1", `Three Content Days at ${usd(B.price_cents)} each instead of ${usd(B.regular_price_cents)}. Choose three dates now and pay before each shoot.`), heroBtn("See the offer", () => go("bundle")));
+    c.append(el("p", "sec mt1", `Three shoots at ${usd(B.price_cents)} each instead of ${usd(B.regular_price_cents)}. Pick your first day, sign, then pay one shoot at a time.`), heroBtn("See the offer", () => go("bundle")));
   } else {
     c.append(el("p", "sec mt1", B.status === "ended" ? `Ended · ${plural(filmed, "shoot")} filmed` : `${filmed} of ${B.count} filmed · all three by ${short(B.window_ends)}`));
     if (B.status === "ended") c.append(el("p", "mt2", endedLine(B)));
-    c.append(heroBtn("View bundle", () => go("bundle"), ""));
+    const view = heroBtn("View bundle", () => go("bundle"), "");
+    if (needsCard(B)) {
+      const acts = el("div"); acts.style.cssText = "display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px";
+      acts.append(cardButton(B, "Add your card", true), view);
+      c.append(el("p", "mt2", "Your payment is in. Add a card for shoots 2 and 3. Nothing is charged today."), acts);
+    } else c.append(view);
   }
   box.append(c);
 }
@@ -3955,26 +4097,109 @@ function endedLine(B) {
   return B.pay_now ? `You owe ${usd(B.pay_now.amount_cents)}.` : "Nothing left to pay.";
 }
 
-let BSIGN = null, bundleKey = "";
+/** Automatic payments chosen, the first shoot paid another way, and no card yet. Until there is one, the owner pays each shoot. */
+const needsCard = (B) => !!B.autopay?.on && !B.autopay.card && B.autopay.left > 0 && !(B.shoots.find((s) => s.seq === 1)?.balance_cents > 0) && !isStudio() && !READ_ONLY;
+function cardButton(B, label, solid = false) {
+  const b = el("button", solid ? "primary mt3" : "", label); b.type = "button";
+  b.onclick = async () => { b.disabled = true; try { location.href = (await call({ action: "bundle_card", bundle_id: B.id })).url; } catch (e) { toast(e.message); b.disabled = false; } };
+  return b;
+}
+/** The next charge, the card, changing it and turning it off. */
+function paymentSheet(B) {
+  const a = B.autopay, on = !!a?.on, owner = !isStudio() && !READ_ONLY;
+  const next = B.shoots.filter((s) => !s.cancelled && s.seq > 1 && s.balance_cents > 0 && (s.date || s.asked_date)).sort((x, y) => x.seq - y.seq)[0];
+  sheetUp("Payment", (box, close) => {
+    const off = el("button", "", "Turn off automatic payments"); off.type = "button";
+    off.onclick = async () => {
+      await close(); if (!(await ask({ title: "Turn off automatic payments?", body: "Your card is removed. You pay each shoot here by 5 PM the day before it.", ok: "Turn off", cancel: "Keep them on" }))) return;
+      const gen = clinicGen; try { const j = await call({ action: "bundle_autopay_off", bundle_id: B.id }); if (oldClinic(gen)) return; takeJourney(j); renderAll(); toast("Automatic payments are off"); } catch (e) { toast(e.message, { error: true }); }
+    };
+    if (!on) box.append(el("p", "sec mt2", `${a ? "Automatic payments are off. " : ""}You pay each shoot here by 5 PM the day before it.`));
+    else if (!a.card) box.append(el("p", "sec mt2", "Add your card for shoots 2 and 3. Without one, you pay each shoot here by 5 PM the day before it."), ...(needsCard(B) ? [cardButton(B, "Add your card", true)] : []));
+    else {
+      const day = next && !next.declined && (next.auto?.charge_day || (next.asked_date && chargeDay(next.asked_date)));
+      const kv = el("div", "kv"); kv.append(el("div", "k", "Card"), el("div", "", a.card_label || "Saved"));
+      box.append(el("p", "sec mt2", day ? `Next: ${usd(next.balance_cents)} on ${short(day)}, for ${short(next.date || next.asked_date)}. We email you first.` : `${usd(B.price_cents)} for each shoot, no earlier than 3 days before it. We email you first.`), kv, ...(owner ? [cardButton(B, "Change card")] : []));
+    }
+    if (on && owner) box.append(off);
+    box.append(linkBtn("Back", close));
+  });
+}
+const chargeDay = (day) => new Date(Date.parse(`${day}T00:00:00Z`) - 3 * 86400000).toISOString().slice(0, 10);
+
+/** The next shoot's day (Brian, 2026-12-26: "영상 4개 다 받고나서 genosis weekly에서 저장한 영상들 있으면 캘린더 띄워주면서"): the server says when
+ *  (next_date), the owner taps a day, and with it what they saved in GENOSIS Weekly, if anything. Without saved videos, or for a business
+ *  that has no Weekly, it is the calendar alone. The day and the ticks outlive a repaint. */
+const NEXT_DAY = { booking: null, dates: [], month: null, ideas: new Set(), all: false };
+const nextDate = (B) => (B?.status === "signed" && !isStudio() && !READ_ONLY ? B.next_date : null);
+const nextDateTitle = (N) => (N.seq > 2 ? "Pick your last shoot day" : "Pick your next shoot day");
+function askNextDate(box, B, head) {
+  const N = nextDate(B), S = NEXT_DAY; if (!N) return;
+  if (S.booking !== N.booking_id) Object.assign(S, { booking: N.booking_id, dates: [], month: null, ideas: new Set() });
+  const c = el("div", "nextdate"), of = `shoot ${N.seq} of ${B.count}`; c.dataset.nextDate = N.booking_id;
+  if (!N.window) {
+    c.append(head(nextDateTitle(N), `There’s no day left for ${of} by ${longDate(B.window_ends)}. Email ${CONTACT} and we’ll sort it out.`)); box.append(c); return;
+  }
+  const s = B.shoots.find((x) => x.booking_id === N.booking_id), auto = !!(B.autopay?.on && B.autopay.card), taken = new Set(N.taken);
+  c.append(head(nextDateTitle(N), `${N.why === "videos" ? `All your videos from shoot ${N.seq - 1} are in. ` : ""}Pick a day for ${of} by ${longDate(N.by)}${N.seq < B.count ? ", so there’s time for the last one" : ""}.`));
+  const cal = el("div", "mt3"), saved = el("div"), err = lineErr(), pay = s?.balance_cents > 0 ? auto ? `Nothing is charged today. Your card is charged ${usd(s.balance_cents)} no earlier than 3 days before the shoot.` : `Nothing is charged today. You pay ${usd(s.balance_cents)} by 5 PM the day before the shoot.` : "";
+  S.dates = S.dates.filter((d) => d >= N.window.first && d <= N.window.last && !taken.has(d));
+  const send = solidBtn("", async () => {
+    const day = S.dates[0], picks = [...S.ideas]; if (!day || send.disabled) return; busy(send, true); err.textContent = ""; const gen = clinicGen;
+    try {
+      const j = await call({ action: "request_shoot", booking_id: N.booking_id, preferred_date: day, alt_date: null, time_slot: "any", note: "" }); if (oldClinic(gen)) return;
+      S.dates = []; S.ideas = new Set();
+      // The day is asked for. The ideas go to the same shoot; if they can't, they are still saved and the day stands.
+      let sent = !picks.length;
+      if (picks.length) try { const r = await call({ action: "content_day_request", idea_ids: picks, booking_id: N.booking_id, shoot_date: null, time_slot: "any", note: "", request_key: crypto.randomUUID() }); if (oldClinic(gen)) return; ideaRevision++; setIdeas(r); sent = true; } catch (_) { if (oldClinic(gen)) return; }
+      (journeyOf()?.booking.id === N.booking_id ? takeRequests : addRequests)(j); toast(sent ? `${longDate(day)} is requested. We’ll email you to confirm it.` : `${longDate(day)} is requested. Your ideas weren’t sent; they’re still in Saved.`); renderAll(); await refreshHome();
+    } catch (e) { if (oldClinic(gen)) return; busy(send, false); draw(); err.textContent = e.message; await refreshHome(); }
+  }); send.id = "nextDateGo";
+  const draw = () => { drawDays(cal, { ...N.window, taken, mine: new Set(H.shoots.upcoming), S, changed: draw }); send.disabled = !S.dates.length; send.textContent = S.dates.length ? `Request ${longDate(S.dates[0])}` : "Pick a day"; };
+  const ask_ = el("div", "ask"); ask_.append(send); c.append(cal, saved, err, ask_, el("p", "small sec mt3", `We’ll email you to confirm the day and start time.${pay ? ` ${pay}` : ""}`)); draw(); drawNextIdeas(saved); box.append(c);
+}
+/** What they saved in GENOSIS Weekly, the newest first: a tick takes one along to this shoot. */
+function drawNextIdeas(box) {
+  box.className = "nextideas"; if (generalBundle()) return;
+  if (!IDEAS) { if (!ideasLoad && !ideasFailed) loadIdeas().then(() => { if (box.isConnected) drawNextIdeas(box); }); else if (ideasLoad) setTimeout(() => { if (box.isConnected) drawNextIdeas(box); }, 400); return; }
+  const all = IDEAS.ideas.filter((i) => i.video.available !== false); if (!all.length || IDEAS.open_request) return;
+  const have = new Set(all.map((i) => i.id)); for (const id of [...NEXT_DAY.ideas]) if (!have.has(id)) NEXT_DAY.ideas.delete(id);
+  box.replaceChildren(el("h3", "", "You saved these in GENOSIS Weekly"), el("p", "small sec", "Tick what you’d like in this shoot, or leave it to us."));
+  const list = el("div", "ideas"); for (const i of all.slice(0, NEXT_DAY.all ? 12 : 3)) {
+    const cb = el("input"), pick = el("label", "pick"); cb.type = "checkbox"; cb.checked = NEXT_DAY.ideas.has(i.id); cb.setAttribute("aria-label", `For this shoot: ${TYPE_LABELS[i.video.content_type] || "video"} by ${who(i.video)}`);
+    cb.onchange = () => { if (cb.checked) NEXT_DAY.ideas.add(i.id); else NEXT_DAY.ideas.delete(i.id); }; pick.append(cb); list.append(ideaCard(i.video, { check: pick, thumb: true }));
+  }
+  box.append(list); if (all.length > 3 && !NEXT_DAY.all) box.append(linkBtn(`Show all ${Math.min(all.length, 12)}`, () => { NEXT_DAY.all = true; drawNextIdeas(box); }));
+}
+
+let bundleKey = "";
 function renderBundle() {
   const box = $("bunBody"); if (!H) return;
   const B = bundleOf();
   if (!B) { bundleKey = ""; if (route.view === "bundle") go("home", { replace: true }); return; }
   const key = `${JSON.stringify(B)}|${isStudio()}|${localToday()}`;
   if (key === bundleKey && box.dataset.ready) return;       // the same answer: a name being typed stays as it is
-  bundleKey = key; box.dataset.ready = "1"; box.replaceChildren();
+  bundleKey = key; box.dataset.ready = "1";
   if (B.status === "offered") return drawBundleOffer(box, B);
-  BSIGN = null;
+  box.replaceChildren();
   const filmed = B.shoots.filter((s) => s.filmed).length;
   box.append(el("h1", "", B.name), el("p", "sec mt1", B.status === "ended" ? `Ended ${short(dayOf(B.ended.at))}` : `${filmed} of ${B.count} filmed · all three shoots by ${fmtDay(B.window_ends, { month: "long", day: "numeric", year: "numeric" })}`));
   if (B.status === "stopping") {
     const n = el("div", "banner"); n.append(el("b", "", B.stopping.channel === "genosis" ? "Your bundle is ending. " : "You asked to stop your bundle. "), document.createTextNode(stopNote(B))); box.append(n);
   }
   if (B.pay_now) { const c = el("div", "card mt4"); drawBundlePay(c, B); box.append(c); }
+  if (B.status !== "ended") for (const x of B.beside || []) box.append(el("p", "small sec mt3", besideLine(x)));
   if (B.status === "ended") drawBundleEnd(box, B);
-  const list = el("div", "card mt4"); drawBundleShoots(list, B, (s) => shootActs(s, B)); box.append(list);
-  const l = el("button", "quiet sm mt4", "Read what you signed"); l.type = "button"; l.onclick = () => go("account/agreements"); box.append(l);
-  if (B.stop && !isStudio()) { const x = el("button", "quiet danger sm mt4", "Stop bundle"); x.type = "button"; x.onclick = () => stopBundle(B); box.append(x); }
+  if (needsCard(B)) { const c = el("div", "card mt4"); c.append(el("h2", "", "Add your card"), el("p", "sec mt1", `Shoots 2 and 3 are charged to it, no earlier than 3 days before each one. Nothing is charged today.`), cardButton(B, "Add your card", true)); box.append(c); }
+  const N = nextDate(B);
+  if (N) { const c = el("div", "card mt4"); askNextDate(c, B, (t, x) => { const d = el("div"); d.append(el("h2", "", t), el("p", "sec mt1", x)); return d; }); box.append(c); }
+  const list = el("div", "mt4"); drawBundleShoots(list, B, (s) => (s.booking_id === N?.booking_id ? null : shootActs(s, B))); box.append(list);
+  if (!N && B.status === "signed" && B.shoots.some((s) => s.seq > 1 && !s.filmed && !s.cancelled && !s.date && !s.asked_date)) box.append(el("p", "small sec mt3", "We ask you for the next day once your videos are in. You can pick it earlier."));
+  const acts = el("div", "scene still mt5"), f = foot();   // the look of a step's buttons, on a page that isn't a step: nothing slides
+  f.style.paddingTop = 0;
+  if (B.status === "signed" && B.shoots.some((s) => s.seq > 1 && !s.cancelled && s.balance_cents > 0)) { const p = el("button", "", "Payment"); p.type = "button"; p.onclick = () => paymentSheet(B); f.append(p); }
+  if (B.stop && !isStudio()) { const x = linkBtn("Stop the bundle", () => stopBundle(B)); f.append(x); }
+  if (f.childElementCount) { acts.append(f); box.append(acts); }
 }
 function drawBundleEnd(box, B) {
   const e = B.ended, c = el("div", "card mt4"), ul = el("ul", "bsum"), li = (k, v) => { const r = el("li"); r.append(el("span", "", k), el("b", "", v)); ul.append(r); };
@@ -3990,7 +4215,7 @@ function shootActs(s, B) {
   if (B.status !== "signed" || s.filmed || s.cancelled || isStudio() || READ_ONLY) return null;
   const first = B.shoots.find((x) => x.seq === 1); if (first.balance_cents > 0) return null;   // dates are confirmed once the first payment is in
   const r = H.shoots.requests.find((x) => x.booking_id === s.booking_id && x.status === "requested"), b = el("button", "quiet sm"); b.type = "button"; b.style.marginLeft = "-8px";
-  if (r) { b.textContent = "Withdraw date"; b.onclick = () => cancelReq(r); return b; }
+  if (r) { b.textContent = s.date ? "Withdraw new date" : "Withdraw date"; b.onclick = () => cancelReq(r); b.setAttribute("aria-label", `${b.textContent}, shoot ${s.seq}`); return b; }
   b.textContent = s.date ? "Change date" : "Choose a date";
   b.onclick = async () => {
     b.disabled = true; const gen = clinicGen;
@@ -4013,51 +4238,29 @@ async function stopBundle(B) {
   } catch (e) { toast(e.message); if (!oldClinic(gen)) refreshHome(); } finally { busyCancel = false; }
 }
 
-/** The offer: what it is, its terms in full, the other texts folded, three dates, one signature. */
+/** The offer. The owner picks and signs, one step at a time (bundleSteps); Genosis and a read-only view see the terms. */
 function drawBundleOffer(box, B) {
-  const o = B.offer, owner = !isStudio() && !READ_ONLY;
-  if (BSIGN?.id !== B.id) BSIGN = { id: B.id, dates: [], slot: "any", name: "", ok: false, text: o.template_id, month: null };
-  const S = BSIGN, open = new Set(o.taken);
-  S.dates = S.dates.filter((d) => d >= o.window.first && d <= o.window.last && !open.has(d));
-  if (S.text !== o.template_id) { S.text = o.template_id; S.ok = false; }   // new words: read and agree again
-  box.append(el("h1", "", B.name), el("p", "sec mt1", `${usd(B.price_cents)} per shoot instead of ${usd(B.regular_price_cents)}. ${usd(B.total_cents)} for all three, paid one shoot at a time.`));
+  if (!isStudio() && !READ_ONLY) {
+    if (!box.querySelector(".stage")) box.replaceChildren(el("div"), el("div", "stage"));
+    return bundleSteps(box.firstChild, box.lastChild, B, false);
+  }
+  const o = B.offer; box.replaceChildren(el("h1", "", B.name), el("p", "sec mt1", `${usd(B.price_cents)} per shoot instead of ${usd(B.regular_price_cents)}. ${usd(B.total_cents)} for all three, paid one shoot at a time.`));
   const [terms, ...rest] = o.documents, doc = el("div", "card doc mt4"); renderMd(doc, stripTitle(terms.body)); doc.setAttribute("aria-label", terms.title); doc.setAttribute("role", "region"); box.append(doc);
   for (const d of rest) { const x = el("details", "more"), t = el("div", "doc"); renderMd(t, stripTitle(d.body)); x.append(el("summary", "", d.title), t); box.append(x); }
-  if (!owner) { box.append(el("div", "banner mt4", "The clinic owner picks the dates and signs in their own account.")); return; }
-
-  const g = el("div", "group"); g.append(el("h2", "", "Choose three dates"), el("p", "sec mt1", `Any three open days through ${fmtDay(o.window.last, { month: "long", day: "numeric", year: "numeric" })}. Genosis confirms each one, and you can move a date later.`));
-  const cal = el("div", "mt3"), picked = el("p", "mt3"); picked.setAttribute("aria-live", "polite"); cal.id = "bunCal"; g.append(cal, picked, el("label", "", "Best time of day"));
-  const seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Best time of day");
-  for (const [k, label] of SLOTS) { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", String(S.slot === k)); b.onclick = () => { S.slot = k; for (const x of seg.children) x.setAttribute("aria-pressed", String(x === b)); }; seg.append(b); }
-  g.append(seg); box.append(g);
-
-  const f = el("div", "group"), l = el("label", "", "Type your full name"), n = el("input"), chk = el("label", "check"), cb = el("input"), err = el("div", "small error mt2"); l.htmlFor = n.id = "bunName"; n.maxLength = 80; n.autocomplete = "name"; n.value = S.name;
-  cb.type = "checkbox"; cb.id = "bunOk"; cb.checked = S.ok; const names = o.documents.map((d) => d.title);
-  chk.append(cb, el("span", "", `I have read and agree to the ${names.slice(0, -1).join(", the ")} and ${names.at(-1)}.`)); err.setAttribute("role", "alert");
-  const send = el("button", "primary block mt4", "Sign and continue to payment"); send.type = "button"; send.id = "bunSign";
-  const ready = () => { send.disabled = !(S.dates.length === B.count && S.name.trim().length >= 2 && S.ok); };
-  n.oninput = () => { S.name = n.value; ready(); }; cb.onchange = () => { S.ok = cb.checked; ready(); };
-  const days = () => { drawDays(cal, { ...o.window, taken: open, mine: new Set(H.shoots.upcoming), S, max: B.count, changed: days });
-    picked.textContent = S.dates.length ? `${S.dates.length} of ${B.count}: ${S.dates.map((d) => fmtDay(d)).join(", ")}` : "Tap three days."; ready(); };
-  days();
-  send.onclick = async () => {
-    send.disabled = true; err.textContent = ""; const gen = clinicGen;
-    try {
-      const j = await call({ action: "bundle_sign", bundle_id: B.id, template_id: o.template_id, typed_name: S.name.trim(), agreed: S.ok, dates: S.dates, time_slot: S.slot });
-      if (oldClinic(gen)) return; takeRequests(j); go("home", { replace: true }); renderAll(); toast("Signed. Next: payment"); window.scrollTo(0, 0); refreshHome();
-    } catch (e) {
-      if (oldClinic(gen)) return;
-      await refreshHome(); if (oldClinic(gen)) return;       // new days or new words: shown, with the name and the other dates kept
-      const now = $("bunBody").querySelector("[role=alert]"); if (now) now.textContent = e.message; else toast(e.message); const again = $("bunSign"); if (again === send) ready();
-    }
-  };
-  f.append(l, n, chk, el("div", "small sec mt3", `Typing your name and tapping the button is your electronic signature. You then pay ${usd(B.price_cents)} for the first shoot. A copy stays under Account › Agreements.`), send, err); box.append(f);
+  box.append(el("div", "banner mt4", "The owner picks the days and signs in their own account."));
 }
-/** A month of days to pick several from (the bundle's three). The same look and words as the date picker for one shoot. */
-function drawDays(box, { first, last, taken, mine, S, max, changed }) {
-  const low = first.slice(0, 7), high = last.slice(0, 7); S.month = S.month && S.month >= low && S.month <= high ? S.month : (S.dates[0] || first).slice(0, 7);
-  const [y, m] = S.month.split("-").map(Number), wrap = el("div", "cal"), head = el("div", "calhead"), grid = el("div", "grid");
-  const step = (n) => { const d = new Date(Date.UTC(y, m - 1 + n, 1)); S.month = d.toISOString().slice(0, 7); changed(); box.querySelector(`[data-step="${n}"]:not(:disabled)`)?.focus(); };
+/** The month a calendar opens at: the first one with a week of days to pick from. The last days of a month are often only one or two
+ *  (Duet's sales check, 2026-12-26: it opened on December with everything but the 30th closed). Going back a month still works. */
+function openMonth(first, last, closed) {
+  const free = {}; for (let d = first; d <= last; d = nextDay(d)) if (!closed.has(d) && (free[d.slice(0, 7)] = (free[d.slice(0, 7)] || 0) + 1) >= 7) return d.slice(0, 7);
+  return Object.keys(free)[0] || first.slice(0, 7);
+}
+/** A month of days to pick from. The same look and words as the date picker for a request. */
+function drawDays(box, { first, last, taken, mine, S, changed }) {
+  const turn = S.turn, fresh = S.fresh; S.turn = S.fresh = null;   // the month slides once, a day just tapped lands once
+  const low = first.slice(0, 7), high = last.slice(0, 7); S.month = S.month && S.month >= low && S.month <= high ? S.month : S.dates[0]?.slice(0, 7) || openMonth(first, last, new Set([...taken, ...mine]));
+  const [y, m] = S.month.split("-").map(Number), wrap = el("div", `cal ${turn || ""}`.trim()), head = el("div", "calhead"), grid = el("div", "grid");
+  const step = (n) => { const d = new Date(Date.UTC(y, m - 1 + n, 1)); S.month = d.toISOString().slice(0, 7); S.turn = n > 0 ? "next" : "prev"; changed(); box.querySelector(`[data-step="${n}"]:not(:disabled)`)?.focus(); };
   const arrow = (n, sign, label, off) => { const b = el("button", "", sign); b.type = "button"; b.dataset.step = n; b.setAttribute("aria-label", label); b.disabled = off; b.onclick = () => step(n); return b; };
   const title = el("div", "mname", new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })); title.setAttribute("aria-live", "polite");
   head.append(arrow(-1, "‹", "Previous month", S.month <= low), title, arrow(1, "›", "Next month", S.month >= high));
@@ -4067,11 +4270,11 @@ function drawDays(box, { first, last, taken, mine, S, max, changed }) {
     const day = `${S.month}-${String(d).padStart(2, "0")}`, b = el("button", "d", String(d)), at = S.dates.indexOf(day), inside = day >= first && day <= last;
     const no = mine.has(day) ? ["mine", ", your confirmed shoot"] : taken.has(day) && inside ? ["taken", ", not available"] : !inside ? ["off", ""] : null;
     b.type = "button"; b.dataset.day = day; if (no) b.classList.add(no[0]);
-    if (at >= 0) { b.classList.add("pick1"); b.append(el("small", "", `Shoot ${at + 1}`)); b.setAttribute("aria-pressed", "true"); }
-    b.setAttribute("aria-label", fmtDay(day, { weekday: "long", month: "long", day: "numeric" }) + (no ? no[1] : at >= 0 ? `, shoot ${at + 1}. Tap to remove` : "")); b.disabled = !!no;
+    if (at >= 0) { b.classList.add("pick1"); if (day === fresh) b.classList.add("now"); b.setAttribute("aria-pressed", "true"); }
+    b.setAttribute("aria-label", fmtDay(day, { weekday: "long", month: "long", day: "numeric" }) + (no ? no[1] : at >= 0 ? ", picked. Tap to remove" : "")); b.disabled = !!no;
     if (!no) b.onclick = () => {
-      if (at < 0 && S.dates.length >= max) { toast("You have three dates. Tap one to remove it first."); return; }
-      S.dates = at >= 0 ? S.dates.filter((x) => x !== day) : [...S.dates, day].sort(); changed(); box.querySelector(`[data-day="${day}"]`)?.focus();
+      if (at < 0) S.fresh = day;
+      S.dates = at < 0 ? [day] : []; changed(); box.querySelector(`[data-day="${day}"]`)?.focus();
     };
     grid.append(b);
   }
@@ -4217,10 +4420,10 @@ async function loadAgreements() {
     for (const sg of r.signatures) {
       const it = el("button", "item"); it.type = "button";
       const plan=sg.choice==="monthly"?"$1,500 / month × 3 months":sg.choice==="upfront"?"$4,500 upfront":"";
-      const left = el("div", "grow"); left.append(el("div", "", sg.partner?"Content Partner Agreement":(String(sg.body_snapshot || "").match(/^# (.+)$/m) || [])[1] || "Agreement"),
+      const left = el("div", "grow"); left.append(el("div", "", sg.partner?"Content Partner Agreement":sg.name ? `${sg.name} agreement` : (String(sg.body_snapshot || "").match(/^# (.+)$/m) || [])[1] || "Agreement"),
         el("div", "small sec", [`Signed ${short(dayOf(sg.signed_at))}`, plan || edition(sg.template_version)].filter(Boolean).join(" · ")));
       it.append(left, chev());
-      it.onclick = () => { $("agrView").hidden = false; $("agrMeta").textContent = [`Signed by ${sg.typed_name} · ${new Date(sg.signed_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}`, sg.clinic, plan, edition(sg.template_version)].filter(Boolean).join(" · "); renderMd($("agrDoc"), sg.body_snapshot); $("agrView").scrollIntoView({ block: "start" }); };
+      it.onclick = () => { $("agrView").hidden = false; $("agrMeta").textContent = [sg.name || "", `Signed by ${sg.typed_name} · ${new Date(sg.signed_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}`, sg.clinic, plan, edition(sg.template_version)].filter(Boolean).join(" · "); renderMd($("agrDoc"), sg.body_snapshot); $("agrView").scrollIntoView({ block: "start" }); };
       list.append(it);
     }
   } catch (e) { if (!e.stale) list.replaceChildren(el("div", "small error", e.message)); }
@@ -4235,13 +4438,285 @@ $("pwForm").onsubmit = async (e) => {
 $("editDetails").onclick = () => {
   const J = journeyOf();
   if (!J) return toast(`Email ${CONTACT} to update your clinic details.`);
+  if (!$("hDetails").hidden) return go("home");   // the same form is open there
   const box = $("detailsBox"); box.hidden = false; $("editDetails").hidden = true;
   drawDetails(box, J, () => { box.hidden = true; box.replaceChildren(); $("editDetails").hidden = false; });
   $("ob_owner_name").focus();
 };
 
+// ---------- pay, sign, pick a day: one thing on the screen at a time (Brian, 2026-12-26; docs/BUSINESS_RULES.md 3-4) ----------
+const STILL = window.matchMedia("(prefers-reduced-motion: reduce)");
+/** Which step of how many, and how many are left. The bars fill one after the other, and only the new ones when it moves on. */
+function stepBar(host, names, at) {
+  const same = host.dataset.names === names.join("|"), was = same ? +host.dataset.at : -1, left = names.length - 1 - at; if (same && was === at) return;
+  host.dataset.names = names.join("|"); host.dataset.at = at; host.className = "sbar"; host.setAttribute("role", "group"); host.setAttribute("aria-label", "Your steps");
+  if (!same) {
+    const segs = el("div", "segs"); segs.setAttribute("role", "list");
+    for (const n of names) { const d = el("div"), i = el("i"); d.setAttribute("role", "listitem"); i.append(el("b")); d.append(i, document.createTextNode(n)); segs.append(d); }
+    host.replaceChildren(el("div", "say"), segs); void host.offsetWidth;
+  }
+  const say = host.firstChild; say.replaceChildren(el("b", "", left < 0 ? "All done" : `Step ${at + 1} of ${names.length}`), el("span", "", left < 0 ? "" : left ? `${left} more after this` : "Last step"));
+  [...host.lastChild.children].forEach((d, i) => {
+    const b = d.querySelector("b"), turn = i > was ? i - was - 1 : 0;
+    d.className = i === at ? "on" : ""; if (i === at) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current");
+    b.style.transitionDelay = `${(same ? 0 : 260) + turn * 130}ms`; b.classList.toggle("full", i <= at);
+  });
+}
+/** Puts the next screen in place of this one. The same key is the same screen: what is being typed on it stays. */
+function scene(stage, key, build, { back = false } = {}) {
+  if (stage.dataset.key === key && stage.querySelector(".scene:not(.out)")) return;
+  const old = stage.querySelector(".scene:not(.out)"), now = el("div", `scene${back ? " back" : ""}${old ? "" : " first"}`);
+  stage.dataset.key = key; build(now); [...now.children].forEach((x, i) => x.style.setProperty("--i", i));
+  if (old && !STILL.matches) {
+    old.className = `scene out${back ? " back" : ""}`; old.inert = true; old.setAttribute("aria-hidden", "true"); for (const x of [old, ...old.querySelectorAll("[id]")]) x.removeAttribute("id");
+    old.before(now); setTimeout(() => old.remove(), 260);
+  } else stage.replaceChildren(now);
+  const h = now.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  window.scrollTo(0, 0);
+}
+const foot = (...parts) => { const f = el("div", "foot"); f.append(...parts); return f; };
+const stick = (...parts) => { const f = foot(...parts); f.classList.add("stick"); return f; };
+const linkBtn = (label, fn) => { const b = el("button", "quiet", label); b.type = "button"; b.onclick = fn; return b; };
+const solidBtn = (label, fn) => { const b = el("button", "primary", label); b.type = "button"; b.onclick = fn; return b; };
+const lineErr = () => { const e = el("div", "small error mt3"); e.setAttribute("role", "alert"); return e; };
+const lineSay = (text) => el("div", "small sec", text);
+const busy = (b, on) => { b.disabled = on; b.classList.toggle("busy", on); };
+function tick() {
+  const t = el("div", "tick"); t.setAttribute("aria-hidden", "true"); t.innerHTML = '<svg width="30" height="30" viewBox="0 0 30 30"><path d="M7 15.500l5.500 5.500L23.500 10"/></svg>'; return t;
+}
+/** A sheet that comes up from the bottom. build(box, close); a tap beside it, Escape or Back to it closes it. */
+function sheetUp(title, build) {
+  const d = el("dialog", "up"), box = el("div", "in"), h = el("h2", "", title), from = focusNow(); h.id = "upTitle"; h.tabIndex = -1; d.setAttribute("aria-labelledby", "upTitle");
+  const close = () => new Promise((done) => {
+    const end = () => { d.close(); d.remove(); from?.focus?.({ preventScroll: true }); done(); };
+    if (STILL.matches) return end(); d.classList.add("bye"); setTimeout(end, 230);
+  });
+  box.append(el("div", "grab"), h); build(box, close); d.append(box); document.body.append(d);
+  d.oncancel = (e) => { e.preventDefault(); close(); }; d.onclick = (e) => { if (e.target === d) close(); };
+  d.showModal(); h.focus({ preventScroll: true }); return close;
+}
+/** The words that are signed, in full. */
+const readAll = (docs) => sheetUp(docs[0].title, (box, close) => {
+  for (const [i, x] of docs.entries()) { const t = el("div", "doc mt4"); renderMd(t, stripTitle(x.body)); if (i) t.prepend(el("h2", "", x.title)); box.append(t); }
+  const b = el("div", "bottom"); b.append(solidBtn("Done", close)); box.append(b);
+});
+const points = (lines) => { const ul = el("ul", "points"); for (const t of lines) ul.append(el("li", "", t)); return ul; };
+/** An agreement published before 2026-12-26 calls the ticked box part of the signature. It keeps its box. */
+const TICKED = (body) => /ticking the box/i.test(String(body || ""));
+
+const CONFIRM = "We’ll email you to confirm the day and start time. You can move it later.";
+const FLOW = { more: null, dates: [], month: null, picked: false };
+const ONE = ["Pay", "Sign", "Pick a day"], THREE = ["Pay", "Pick a day", "Sign"];
+/** What someone who paid first does next, or null: the portal as it always is. */
+function flowNow() {
+  if (!H || isStudio() || MODE !== "live" || !["home", "shoots", "bundle"].includes(route.view)) return null;
+  if (FLOW.more) return "more";
+  const J = H.journey, p = J?.pay_first, B = J?.bundle; if (p?.status !== "paid") return null;
+  if (p.bundle) return B?.status !== "offered" ? null : FLOW.picked && FLOW.dates.length ? "sign3" : "days3";
+  if (!J.booking || cancelOpen(J)) return null;
+  if (J.booking.stage === "agreement") return "sign";
+  return J.booking.stage === "scheduling" && detailsLater(J) && J.calendar?.can_request && !J.requests?.length && !J.shoot ? "day" : null;
+}
+function syncFlow() {
+  const step = flowNow(), open = !$("vFlow").hidden;
+  if (!step) {
+    if (!open || (!H && !HERR)) return;
+    show("vApp"); $("vApp").classList.add("arrive"); setTimeout(() => $("vApp").classList.remove("arrive"), 700); window.scrollTo(0, 0); delete $("flStage").dataset.key; $("flStage").replaceChildren(); return;
+  }
+  if (!open) show("vFlow");
+  const J = H.journey, stage = $("flStage"), sw = $("flClinic"), many = clinicChoices().length > 1; sw.hidden = !many; sw.textContent = H.clinic.name; sw.setAttribute("aria-label", `${H.clinic.name}. Switch clinic`); sw.onclick = () => $("clinicBtn").onclick();
+  if (step === "more") { stepBar($("flBar"), FLOW.more.names, FLOW.more.names.length); return scene(stage, "more", (n) => drawMore(n, J)); }
+  if (step === "days3" || step === "sign3") return bundleSteps($("flBar"), stage, J.bundle, true);
+  stepBar($("flBar"), ONE, step === "sign" ? 1 : 2);
+  if (step === "sign") scene(stage, `sign ${J.agreement?.id} ${J.agreement?.ready}`, (n) => drawAgree(n, J));
+  else scene(stage, `day ${JSON.stringify(J.calendar)}`, (n) => drawOneDay(n, J));
+}
+const WHAT = { content_day: "2 hours of filming. 2 edited reels. 1 round of changes each.", content_day_repeat: "Up to 4 hours of filming. 4 edited reels. 1 round of changes each." };
+/** What owners ask before they sign: when the videos come, and whose they are. The agreement says the same (section "Rights"). */
+const YOURS = "Use them in your own marketing, paid ads too. Genosis keeps the copyright.";
+const LATER_REFUND = (cap) => `Later: we may keep documented costs and lost booking income, up to ${usd(cap)}.`;
+/** One shoot, paid: the terms that matter in a few lines, the whole text one tap away, a name and one button. */
+function drawAgree(n, J) {
+  const a = J.agreement, b = J.booking, p = J.pay_first; n.append(el("h1", "", "Paid. Now sign."));
+  if (!a || a.ready === false) { n.append(el("p", "sec mt3", a?.problem || "Genosis is finishing your agreement. We’ll email you when it’s ready.")); return; }
+  const docs = [a, J.policy, J.before_pay].filter(Boolean), what = WHAT[b.package.code], terms = mdSection(stripTitle(a.body), /key terms/i);
+  if (b.balance_cents > 0) n.append(el("p", "sec mt3", `You paid ${usd(p.amount_cents)}. The other ${usd(b.balance_cents)} is due by 5 PM the day before your shoot.`));
+  if (what) n.append(points([what, "First edits within 5 business days after the shoot.", YOURS, `Cancel 7 or more days ahead: full refund. ${LATER_REFUND(b.deposit_cents)}`, "You get your patients’ written permission before we film them."]));
+  else { const t = el("div", "doc mt4"); renderMd(t, terms || stripTitle(a.body)); n.append(t); }
+  signHere(n, { docs, name: J.onboarding?.owner_name || "", note: "Not ready? Until you sign, you can get a full refund." }, async (name) => {
+    takeJourney(await call({ action: "sign", booking_id: b.id, template_id: a.id, shown: ["service", ...(J.policy ? ["policy"] : []), ...(J.before_pay ? ["payment"] : [])], typed_name: name, agreed: true }));
+  });
+}
+const the = (title) => (/^before/i.test(title) ? title : `the ${title}`);
+/** The full text, the name and "Agree and sign". extra: one more question of its own, which holds nothing up. */
+function signHere(n, { docs, name, note, typed = null, extra = null }, sign) {
+  const box = TICKED(docs[0].body), l = el("label", "", "Your full name"), i = el("input"), err = lineErr(), chk = el("label", "check"), cb = el("input");
+  l.htmlFor = i.id = "signName"; l.style.marginTop = "var(--s5)"; i.maxLength = 80; i.autocomplete = "name"; i.value = name; i.enterKeyHint = "done"; cb.type = "checkbox"; cb.id = "signOk";
+  chk.append(cb, el("span", "", `I have read and agree to ${docs.slice(0, -1).map((d) => the(d.title)).join(", ")} and ${the(docs.at(-1).title)}.`));
+  const go_ = solidBtn("Agree and sign", async () => {
+    if (go_.disabled) return; busy(go_, true); err.textContent = ""; const gen = clinicGen;
+    try { await sign(i.value.trim()); if (oldClinic(gen)) return; renderAll(); }
+    catch (e) { if (oldClinic(gen)) return; busy(go_, false); ready(); err.textContent = e.message; if (e.status === 409) refreshHome(); }
+  });
+  go_.id = "signGo"; const ready = () => { go_.disabled = !(i.value.trim().length >= 2 && (cb.checked || !box)); };
+  i.oninput = () => { typed?.(i.value); ready(); }; i.onkeydown = (e) => { if (e.key === "Enter") i.blur(); }; cb.onchange = ready;
+  const read = linkBtn("Read the full agreement", () => readAll(docs)); read.className = "quiet link mt2";
+  n.append(read, ...(extra ? [extra.node] : []), l, i, ...(box ? [chk] : []), err, foot(go_, lineSay(note))); ready();
+}
+const longDate = (d) => fmtDay(d, { month: "long", day: "numeric" });
+function drawOneDay(n, J) {
+  const cal = el("div"), err = lineErr(), S = FLOW, open = { ...J.calendar.window, taken: new Set(J.calendar.taken), mine: new Set(H.shoots.upcoming) };
+  S.dates = S.dates.filter((d) => d >= open.first && d <= open.last && !open.taken.has(d)).slice(0, 1); cal.id = "flCal";
+  const send = solidBtn("", async () => {
+    const day = S.dates[0]; if (!day || send.disabled) return; busy(send, true); err.textContent = ""; const gen = clinicGen;
+    try {
+      const j = await call({ action: "request_shoot", booking_id: J.booking.id, preferred_date: day, alt_date: null, time_slot: "any", note: "" }); if (oldClinic(gen)) return;
+      S.more = { title: `${longDate(day)} is requested.`, names: ONE, to: "home" }; S.dates = []; takeRequests(j); renderAll(); refreshHome();
+    } catch (e) {
+      if (oldClinic(gen)) return; busy(send, false); draw(); toast(e.message, { error: true }); await refreshHome();   // a day taken meanwhile: the calendar comes back with it closed
+    }
+  }); send.id = "dayGo";
+  const draw = () => { drawDays(cal, { ...open, S, changed: draw }); send.disabled = !S.dates.length; send.textContent = S.dates.length ? `Request ${longDate(S.dates[0])}` : "Pick a day"; };
+  n.append(el("h1", "", "Pick your day."), cal, err, stick(send, lineSay(CONFIRM))); draw();
+}
+/** The date is asked for. What is left is short, and may wait. */
+function drawMore(n, J) {
+  const m = FLOW.more, out = () => { FLOW.more = null; go(m.to, { replace: true }); renderAll(); };
+  n.append(tick(), el("h1", "", m.title));
+  if (!detailsLater(J)) { n.append(foot(solidBtn("Done", out))); return; }
+  n.append(el("p", "sec mt2", "Two quick things before we film.")); twoThings(n, J, (save) => n.append(foot(save, linkBtn("Later", out))), out);
+}
+/** Where, and what: all Genosis needs before filming. Everything else is optional, under Account. */
+function twoThings(box, J, place, then = null) {
+  const o = J.onboarding || {}, field = (id, label, tag, max, value, ph) => {
+    const l = el("label", "", label), i = el(tag); l.htmlFor = i.id = id; i.maxLength = max; i.value = value || ""; if (ph) i.placeholder = ph; box.append(l, i); return i;
+  };
+  const at = field("tw_where", "Where do we film?", "input", 300, o.shoot_address, "Street, city"), what = field("tw_what", "What should we film?", "textarea", 500, o.services_to_film, generalBundle(J) ? "The 2 or 3 things you most want to show" : "Your top 2 or 3 treatments");
+  at.autocomplete = "street-address"; what.rows = 3; const err = lineErr(); box.append(err);
+  const save = solidBtn("Save", async () => {
+    const empty = [at, what].find((x) => !x.value.trim()); if (empty) { err.textContent = empty === at ? "Add the address." : "Add what you’d like us to film."; empty.focus(); return; }
+    busy(save, true); err.textContent = ""; const gen = clinicGen, f = what.value.trim();
+    try {
+      const j = await call({ action: "onboarding_save", complete: true, shoot_address: at.value.trim(), services_to_film: f, treatments: o.treatments || f, owner_name: o.owner_name || J.agreement?.signed?.name || FLOW.name || H.clinic.name.slice(0, 60) });
+      if (oldClinic(gen)) return; takeJourney(j); if (then) then(); else { renderAll(); toast("Saved"); }
+    } catch (e) { if (!oldClinic(gen)) { busy(save, false); err.textContent = e.message; } }
+  }); save.id = "tw_save"; if (!then) save.className = "primary block mt5"; place(save);
+}
+
+/** The bundle: the first day, then one signature (Brian, 2026-12-26: "첫 촬영 날짜만"). early: its first shoot is paid already; otherwise
+ *  paying comes last, on Home. The other two days are asked for one at a time (askNextDate). */
+function bundleSteps(bar, stage, B, early) {
+  const o = B.offer, S = FLOW, names = early ? THREE : ["Pick a day", "Sign", "Pay"], taken = new Set(o.taken), had = S.dates[0];
+  S.dates = S.dates.filter((d) => d >= o.window.first && d <= o.window.last && !taken.has(d)).slice(0, 1); if (!S.dates.length) { if (S.picked && had) toast("That day was just taken. Pick another."); S.picked = false; }
+  const at = S.picked ? 1 : 0; stepBar(bar, names, early ? at + 1 : at); const redo = () => bundleSteps(bar, stage, B, early);
+  if (!at) return scene(stage, `days ${JSON.stringify([B.id, o.window, o.taken])}`, (n) => {
+    const cal = el("div"), next = solidBtn("", () => { S.picked = true; redo(); }); cal.id = "bunCal"; next.id = "bunNext";
+    const draw = () => { drawDays(cal, { ...o.window, taken, mine: new Set(H.shoots.upcoming), S, changed: draw }); next.disabled = !S.dates.length; next.textContent = S.dates.length ? `Continue with ${longDate(S.dates[0])}` : "Pick a day"; };
+    n.append(el("h1", "", "Pick your first day."), ...(early ? [] : [el("p", "sec mt2", `${usd(B.price_cents)} per shoot instead of ${usd(B.regular_price_cents)}. ${usd(B.total_cents)} in all, one payment for each shoot.`)]),
+      el("p", "sec mt2", "You pick the next one after your videos are in."), ...(B.beside || []).map((x) => el("p", "small sec mt2", besideLine(x))), cal, stick(next, lineSay(CONFIRM))); draw();
+  }, { back: stage.dataset.key?.startsWith("bsign") });
+  scene(stage, `bsign ${B.id} ${o.template_id} ${o.autopay?.id}`, (n) => {
+    n.append(el("h1", "", "Now sign.")); const change = linkBtn("Change", () => { S.picked = false; redo(); }), days = el("p", "sec mt2", `First shoot: ${longDate(S.dates[0])} `); change.className = "linkbtn"; change.setAttribute("aria-label", "Change your day"); days.append(change); n.append(days);
+    n.append(points([`3 shoots within ${B.months} months, ${usd(B.price_cents)} each. 4 edited reels per shoot, first edits within 5 business days.`, YOURS,
+      `Stop any time. Each shoot already filmed then costs ${usd(B.regular_price_cents)}, so you’d owe ${usd(B.regular_price_cents - B.price_cents)} more for each.`,
+      `You can move a day, but not cancel one on its own. Stop 7 or more days before a day: full refund for that shoot. ${LATER_REFUND(B.late_cap_cents)}`,
+      B.text_set === "general" ? "You get written permission from everyone on camera before we film them." : "You get your patients’ written permission before we film them.", ...(B.beside || []).map((x) => besideLine(x))]));
+    const P = o.autopay ? payBox(B, o.autopay.body) : null, docs = [...o.documents.slice(1), o.documents[0]];
+    signHere(n, { docs, name: S.name || H.journey?.onboarding?.owner_name || "", typed: (v) => { S.name = v; }, extra: P, note: early ? "Not ready? Until you sign, you can get a full refund." : `Next: ${usd(B.price_cents)} for shoot 1.` }, async (name) => {
+      const day = S.dates[0], j = await call({ action: "bundle_sign", bundle_id: B.id, template_id: o.template_id, typed_name: name, agreed: true, dates: [day], time_slot: "any",
+        ...(P ? P.ticked ? { pay_choice: "auto", autopay_agreed: true, autopay_template_id: o.autopay.id } : { pay_choice: "each" } : {}) });
+      S.name = name; S.dates = []; S.month = null; S.picked = false; if (early) S.more = { title: `${longDate(day)} is requested.`, names, to: "bundle" }; takeRequests(j); if (!early) go("home", { replace: true }); refreshHome();
+    });
+  });
+}
+/** Automatic payments: a box of its own under its own words, never ticked beforehand. It holds nothing up (Duet's sales check, 2026-12-26):
+ *  left empty, nothing is ever charged by itself, and the line under it says so. */
+function consentBox(text, unticked, changed) {
+  const box = el("div"), l = el("label", "check"), cb = el("input"), say = el("p", "small sec mt2", unticked); cb.type = "checkbox"; cb.id = "payAuto"; say.id = "payEach"; cb.setAttribute("aria-describedby", say.id);
+  cb.onchange = () => changed(cb.checked); l.append(cb, el("span", "", stripTitle(text).trim())); box.append(l, say); return box;
+}
+function payBox(B, text) {
+  const node = el("div", "group"), P = { node, ticked: false }; node.id = "bunPay";
+  node.append(el("h2", "", "Shoots 2 and 3"), consentBox(text, `Leave it empty to pay each time yourself: ${usd(B.price_cents)} in your portal by 5 PM the day before each shoot.`, (on) => { P.ticked = on; })); return P;
+}
+
+// The link in the QR (portal/pay_first.ts, #pay=<token>). Stripe takes the money on its own page and sends the customer back here.
+// Only this browser has the secret made below, so only this browser is signed in after paying; any other gets the email.
+const PAY_TOKEN = /^[A-Za-z0-9_-]{32,64}$/;
+const paySecret = (token) => {
+  const k = `genosis-pay-${token.slice(0, 16)}`; let v = null; try { v = localStorage.getItem(k); } catch (_) { /* private window: kept for this page only */ }
+  if (!PAY_TOKEN.test(v || "")) { v = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, ""); try { localStorage.setItem(k, v); } catch (_) { /* the email follows */ } }
+  return v;
+};
+const forgetSecret = (token) => { try { localStorage.removeItem(`genosis-pay-${token.slice(0, 16)}`); } catch (_) { /* nothing kept */ } };
+async function payCall(body) {
+  let r; try { r = await fetch(FUNCTION_URL, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY }, body: JSON.stringify(body) }); }
+  catch (_) { throw Object.assign(new Error("You’re offline. Check your connection, then try again."), { status: 0 }); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "That didn’t work. Try again."), { status: r.status, reload: j.reload === true }); return j;
+}
+async function payLink(token, hash) {
+  const stage = $("flStage"), secret = paySecret(token), names = (b) => (b ? THREE : ONE); $("flClinic").hidden = true; show("vFlow");
+  const say = (key, title, text, btn = null, done = false) => scene(stage, key, (n) => { if (done) n.append(tick()); n.append(el("h1", "", title), ...(text ? [el("p", "sec mt3", text)] : []), ...(btn ? [foot(btn)] : [])); });
+  const again = () => solidBtn("Try again", () => { delete stage.dataset.key; payLink(token, new URLSearchParams(location.hash.slice(1))); });
+  /** Paid: in, signed in, at the next step. Stripe tells the server a moment later than this page sometimes. */
+  const come = async () => {
+    let bundle = false; say("paid", "Paid.", "One moment…", null, true);
+    for (let i = 0; i < 24; i++) {
+      let r; try { r = await payCall({ action: "pay_claim", token, claim: secret }); } catch (e) { if (e.status && e.status !== 409 && e.status < 500) return say("ended", "This link has ended.", e.message.replace(/^This payment link has ended\. /, "")); r = { state: "waiting" }; }
+      if ("bundle" in r) { bundle = r.bundle; stepBar($("flBar"), names(bundle), 0); }
+      if (r.state === "refunded") return say("refunded", "Payment refunded.", "Your money is back on your card in 5 to 10 business days.");
+      if (r.state === "email") return say("mail", "Paid. Check your email.", `We sent ${r.email || "you"} a link to sign and pick your ${bundle ? "first day" : "day"}.`, null, true);
+      if (r.state === "in") {
+        const { error } = await sb.auth.verifyOtp({ token_hash: r.token_hash, type: r.type });
+        if (!error) { forgetSecret(token); history.replaceState(null, "", `${location.pathname}${location.search}`); await start(); return; }
+      }
+      await new Promise((ok) => setTimeout(ok, Math.min(4000, 900 + i * 300)));
+    }
+    say("slow", "Your payment is on its way.", `We’ll email you a link to sign and pick your ${bundle ? "first day" : "day"}.`);
+  };
+  if (hash.get("paid")) return come();
+  let o; const back = hash.has("back");
+  try { o = await payCall({ action: "pay_open", token }); }
+  catch (e) { return say("ended", e.status === 404 || e.status === 410 ? "This link has ended." : "We couldn’t open your payment.", e.message.replace(/^This payment link has ended\. /, ""), e.status === 404 || e.status === 410 ? null : again()); }
+  if (o.state === "paid") return come();
+  if (o.state === "refunded") return say("refunded", "Payment refunded.", "Your money is back on your card in 5 to 10 business days.");
+  stepBar($("flBar"), names(o.bundle), 0);
+  const err = lineErr(), pay = async (btn, auto) => {
+    busy(btn, true); err.textContent = "";
+    try {
+      const r = await payCall({ action: "pay_start", token, claim: secret, ...(auto ? { auto: true, consent_id: o.consent.id } : {}) }); if (r.state === "paid") return come();
+      history.replaceState(null, "", `#pay=${token}&back=1`);   // the browser's own Back stands here, not on the way to Stripe again
+      location.href = r.url;
+    } catch (e) { busy(btn, false); if (e.reload) { delete stage.dataset.key; await payLink(token, new URLSearchParams("back=1")); toast(e.message, { error: true }); return; } err.textContent = e.message; }
+  };
+  /** Not now: the same link, to their own mailbox. */
+  const later = () => {
+    if (!o.can_mail) return []; const b = linkBtn("Email me this", async () => {
+      busy(b, true); err.textContent = "";
+      try { const r = await payCall({ action: "pay_mail", token }); if (r.state === "paid") return come(); const said = lineSay(`Sent to ${r.email}. Open it when you’re ready.`); said.setAttribute("role", "status"); said.id = "payMailed"; b.replaceWith(said); }
+      catch (e) { busy(b, false); err.textContent = e.message; }
+    }); b.id = "payMail"; return [b];
+  };
+  const what = o.what ? [el("p", "sec mt2", o.what)] : [];
+  const refund = "Full refund any time before you sign.", test = o.test ? [el("p", "small sec mt3", "Test mode. No real money moves.")] : [];
+  if (!o.bundle) {
+    const btn = solidBtn("Continue to payment", () => pay(btn, false)); btn.id = "payGo";
+    scene(stage, "pay", (n) => n.append(el("p", "sec", o.name), el("h1", "", money(o.amount_cents)), ...what, ...test, err, foot(btn, ...later(), lineSay(back ? `Nothing was charged. ${refund}` : refund))));
+    window.onpageshow = (e) => { if (e.persisted) busy(btn, false); };
+    if (!back) await pay(btn, false);   // straight on to Stripe: one tap less
+    return;
+  }
+  scene(stage, "pay", (n) => {
+    const each = usd(o.price_cents), btn = solidBtn("Continue to payment", () => pay(btn, ticked)); let ticked = false; btn.id = "payGo";
+    n.append(el("p", "sec", o.name), el("h1", "", `${usd(o.amount_cents)} today.`), el("p", "price", `Then ${each} before shoot 2 and ${each} before shoot 3. ${usd(o.price_cents * o.shoots)} in all.`), ...what, ...test);
+    if (o.consent) { const c = consentBox(o.consent.body, "Leave it empty to pay each time yourself.", (on) => { ticked = on; }); c.className = "mt5"; n.append(c); }
+    n.append(err, foot(btn, ...later(), lineSay(back ? `Nothing was charged. ${refund}` : refund)));
+    window.onpageshow = (e) => { if (e.persisted) busy(btn, false); };
+  });
+}
+
 // ---------- journey: Details -> Sign -> Pay (Home, before the first dates) ----------
-const MSG = { balance_due: "Balance due (portal link)", balance_failed: "Balance charge failed", payment_failed: "Payment failed",
+const MSG = { autopay_notice: "Automatic payment coming up", next_date: "Pick your next shoot day", balance_due: "Balance due (portal link)", balance_failed: "Balance charge failed", payment_failed: "Payment failed",
   payment_refunded: "Refund", payment_disputed: "Dispute opened", payment_overpaid: "Paid twice: refund the extra",
   shot_plan_ready: "Shot plan ready to approve" };
 const NEXT = { edit_complete: "Charged to your saved payment method when your edit is complete", before_download: "Due before you download your videos",
@@ -4267,13 +4742,13 @@ function renderJourney() {
   const setup = !!(b && PRE_PAY.includes(b.stage));
   const instead = bundleInstead(J);   // the bundle takes this booking's place once the details are in
   $("jWrap").hidden = !setup || instead || inBundle(b.id, J);
-  if (payReturn && H) { toast(payReturn === "paid" ? "Payment received. It can take a moment to show here." : "Payment cancelled. Nothing was charged."); payReturn = null; }
+  if (payReturn && H) { toast({ paid: "Payment received. It can take a moment to show here.", card: "Card saved. Nothing was charged. It can take a moment to show here.", nocard: "No card was saved. Nothing was charged." }[payReturn] || "Payment cancelled. Nothing was charged."); payReturn = null; }
   if (!setup || instead || inBundle(b.id, J)) return;   // a bundle was signed as a whole: its own card says what is next
   // Genosis staff looking at a clinic: the server keeps the booking at "invited" until the owner opens the portal
   // themselves, and only the owner may sign and pay. Saved details then show as done, with the owner's next step.
-  const staffWait = isStudio() && (b.stage === "invited" || b.stage === "onboarding") && !!(J.onboarding && J.onboarding.completed_at);
+  const staffWait = isStudio() && (b.stage === "invited" || b.stage === "onboarding") && (!!(J.onboarding && J.onboarding.completed_at) || detailsLater(J));
   const step = staffWait ? 1 : b.step;
-  const steps = $("jSteps"); steps.replaceChildren(); steps.hidden = cancelOpen(J);
+  const steps = $("jSteps"); steps.hidden = cancelOpen(J);
   if (cancelOpen(J)) {   // no steps to continue, nothing to pay: what was booked, what was received, and the texts
     const card = $("jCard"); card.replaceChildren();
     drawCancelMoney(card, J, `${b.package.name} · ${money(b.price_cents)}`);
@@ -4282,16 +4757,13 @@ function renderJourney() {
     }
     return;
   }
-  ["Details", "Sign", "Payment", "Dates"].forEach((t, i) => {
-    const d = el("div", i < step ? "done" : i === step ? "on" : ""); d.setAttribute("role", "listitem");
-    if (i === step) d.setAttribute("aria-current", "step");
-    d.append(el("i")); d.append(document.createTextNode(t)); steps.append(d);
-  });
+  const first = paidFirst(J);   // paid already: Paid, Sign, Dates
+  stepBar(steps, first ? ["Pay", "Sign", "Pick a day"] : ["Details", "Sign", "Payment", "Dates"], step);
   const card = $("jCard"); card.replaceChildren();
   if (isStudio() && (staffWait || b.stage === "agreement" || b.stage === "payment")) {
     const box = el("div", "banner");
-    box.append(el("b", "", staffWait ? "Details saved. " : ""), document.createTextNode(
-      (b.stage === "payment" ? "Next, the clinic owner pays" : "Next, the clinic owner signs the agreement and pays") +
+    box.append(el("b", "", first ? `Paid ${money(first.amount_cents)}. ` : staffWait ? "Details saved. " : ""), document.createTextNode(
+      (b.stage === "payment" ? "Next, the clinic owner pays" : first ? "Next, the clinic owner signs the agreement" : "Next, the clinic owner signs the agreement and pays") +
       " in their own account. Genosis view can't sign or pay for them" +
       (b.stage === "invited" ? ", and this clinic hasn't opened the portal yet." : ".") +
       " To try the owner's steps yourself, invite a test email of yours to a test clinic."));
@@ -4345,7 +4817,7 @@ function drawDetails(card, J, onDone) {
   const req = new Set(J.onboarding_required || []);
   const field = (k, label, max, ph, ac, box) => {
     const l = el("label", "", label); l.htmlFor = `ob_${k}`;
-    const i = ONE_LINE.has(k) || max <= 120 ? el("input") : el("textarea"); i.id = `ob_${k}`; i.maxLength = max; i.value = o[k] || "";
+    const i = ONE_LINE.has(k) || max <= 120 ? el("input") : el("textarea"); i.id = `ob_${k}`; i.maxLength = max; i.value = o[k] || (k === "owner_name" && J.agreement?.signed?.name) || "";
     if (ph) i.placeholder = ph; if (ac) i.autocomplete = ac;
     if (k === "instagram") { i.autocapitalize = "none"; i.spellcheck = false; }
     if (i.tagName === "TEXTAREA") i.rows = 2;
@@ -4372,7 +4844,8 @@ function drawDetails(card, J, onDone) {
   more.append(ms, mb); if (onDone || DETAILS.some((d) => !req.has(d[0]) && o[d[0]])) more.open = true;
   card.append(more);
   const row = el("div", "row mt5");
-  const save = el("button", "primary" + (onDone ? "" : " block"), onDone || isStudio() ? "Save details" : general ? "Continue" : "Review agreement");
+  const after = !PRE_PAY.includes(J.booking.stage);   // paid first: asked once the dates are in
+  const save = el("button", "primary" + (onDone ? "" : " block"), onDone || after || isStudio() ? "Save details" : general ? "Continue" : "Review agreement");
   save.onclick = async () => {
     const body = { action: "onboarding_save", complete: true };
     for (const [k] of DETAILS) body[k] = $(`ob_${k}`).value.trim();
@@ -4418,14 +4891,17 @@ function renderMd(box, text) {
 }
 
 function drawSign(card, J) {
-  const a = J.agreement;
+  const a = J.agreement, first = paidFirst(J);
   if (!a) { card.append(el("h2", "", "Your agreement"), el("p", "small sec", "Genosis is finishing your agreement. We'll let you know when it's ready.")); return; }
   card.append(el("h2", "", a.title));
   // What they sign for, before the text (third Duet review, 2026-12-24: asked for the $1,750 day, booked the $1,250 one, and the price
   // was only in a folded part). A shoot of the bundle has its own price screen.
   if (!inBundle(J.booking.id)) {
     const b = J.booking, what = el("div", "mt2"); what.id = "signPrice";
-    what.append(el("h3", "", `${b.package.name} · ${money(b.price_cents)}`), el("p", "small sec", `Deposit ${money(b.deposit_cents)}. Nothing is charged until you pay on the next screen.`));
+    what.append(el("h3", "", `${b.package.name} · ${money(b.price_cents)}`), el("p", "small sec", first
+      ? `You paid ${money(first.amount_cents)}. ${b.balance_cents > 0 ? `The other ${money(b.balance_cents)} is due the day before your shoot.` : "Nothing more is due."}`
+      : `Deposit ${money(b.deposit_cents)}. Nothing is charged until you pay on the next screen.`));
+    if (first?.refundable) { const m = el("a", "", CONTACT); m.href = `mailto:${CONTACT}`; const q = el("p", "small sec mt1", "Changed your mind? Until you sign, you can get a full refund. Email "); q.append(m, "."); what.append(q); }
     card.append(what);
   }
   // 2026-12-17: the server only offers a signature when the agreement, the Booking Policy and "Before you pay" are all
@@ -4439,22 +4915,22 @@ function drawSign(card, J) {
     const pol = el("details", "more"); const s2 = el("summary", "", doc.title); const d2 = el("div", "doc"); renderMd(d2, stripTitle(doc.body));
     pol.append(s2, d2); card.append(pol);
   }
-  const l = el("label", "", "Type your full name"); l.htmlFor = "sigName"; const n = el("input"); n.id = "sigName"; n.maxLength = 80; n.autocomplete = "name";
+  const box = TICKED(a.body), l = el("label", "", "Type your full name"); l.htmlFor = "sigName"; const n = el("input"); n.id = "sigName"; n.maxLength = 80; n.autocomplete = "name";
   l.style.marginTop = "var(--s5)";
   const chk = el("label", "check"); const cb = el("input"); cb.type = "checkbox"; cb.id = "sigOk"; chk.append(cb, el("span", "", J.policy && J.before_pay ? `I have read and agree to the ${a.title}, the ${J.policy.title} and ${J.before_pay.title}.`
     : "I have read and agree to the agreement above."));
   const note = el("div", "small sec mt3", "Typing your name and tapping the button is your electronic signature. A copy stays under Account › Agreements.");
-  const go_ = el("button", "primary block mt4", "Sign and continue to payment");
-  const ready = () => { go_.disabled = !(n.value.trim().length >= 2 && cb.checked); };
+  const go_ = el("button", "primary block mt4", box ? "Sign and continue to payment" : "Agree and sign");
+  const ready = () => { go_.disabled = !(n.value.trim().length >= 2 && (cb.checked || !box)); };
   n.oninput = ready; cb.onchange = ready; ready();
   go_.onclick = async () => {
     go_.disabled = true;
     // `shown`: the texts this page put on screen (all three), so the server knows the owner saw what they sign (2026-12-17).
     const shown = ["service", ...(J.policy ? ["policy"] : []), ...(J.before_pay ? ["payment"] : [])];
-    try { takeJourney(await call({ action: "sign", booking_id: J.booking.id, template_id: a.id, shown, typed_name: n.value.trim(), agreed: cb.checked })); renderAll(); toast("Signed. Next: payment"); window.scrollTo(0, 0); }
+    try { takeJourney(await call({ action: "sign", booking_id: J.booking.id, template_id: a.id, shown, typed_name: n.value.trim(), agreed: true })); renderAll(); toast("Signed. Next: payment"); window.scrollTo(0, 0); }
     catch (e) { toast(e.message); if (e.body?.bundle_ready) refreshHome(); else ready(); }
   };
-  card.append(l, n, chk, note, go_);
+  card.append(l, n, ...(box ? [chk] : []), note, go_);
 }
 
 function drawPay(card, J) {
@@ -4699,7 +5175,7 @@ function ideaCard(v, o = {}) {
   const asOf = v.as_of ? `At publication (${short(dayOf(v.as_of))}): ` : "";
   const counts = [v.views !== null && v.views !== undefined ? `${num(v.views)} views` : "", v.outlier ? moreThanUsual(v.outlier).toLowerCase() : ""].filter(Boolean).join(" · ");
   b.append(el("div", "small sec", [o.slot ? SLOT_LABELS[o.slot] : "", `${who(v)} on ${PLAT[v.platform] || v.platform}`].filter(Boolean).join(" · ")));
-  if (counts) b.append(el("div", "small sec", asOf + counts));
+  if (counts) b.append(el("div", "small sec counts", asOf + counts));
   if (v.latest && (v.latest.views !== null || v.latest.outlier !== null)) {
     b.append(el("div", "small sec", `Latest available${v.latest.checked_at ? ` (${short(dayOf(v.latest.checked_at))})` : ""}: ` +
       [v.latest.views !== null ? `${num(v.latest.views)} views` : "", v.latest.outlier ? moreThanUsual(v.latest.outlier).toLowerCase() : ""].filter(Boolean).join(" · ")));
@@ -5926,11 +6402,14 @@ function renderStudio() {
     it.append(pv);
     return it;
   });
-  add($("stShoots"), S.shoot_requests, "No open shoot requests.", (r) => {
+  // A date that was moved isn't a cancellation: its new date is in the list (Duet review, 2026-12-26).
+  const MOVED = "Moved to a new date", byWhom = (r) => (r.studio_note === "Booking cancelled" ? "Cancelled with its booking" : "CANCELLED by the clinic");
+  add($("stShoots"), S.shoot_requests.filter((r) => !(r.status === "cancelled" && r.studio_note === MOVED)), "No open shoot requests.", (r) => {
     const it = el("div", "item stack"); const left = el("div", "grow");
-    left.append(el("div", "", `${name(r.client_id)} · ${r.status === "confirmed" ? `confirmed ${fmtDay(r.confirmed_date)}` : r.status === "cancelled" ? `CANCELLED by the clinic · ${fmtDay(r.preferred_date)}` : `${fmtDay(r.preferred_date)}${r.alt_date ? ` or ${fmtDay(r.alt_date)}` : ""}`}`),
-      el("div", "small sec", [r.replaces_id ? "New date for a booked shoot" : "", SLOTS.find((x) => x[0] === r.time_slot)?.[1],
+    left.append(el("div", "", `${name(r.client_id)} · ${r.status === "confirmed" ? `confirmed ${fmtDay(r.confirmed_date)}` : r.status === "cancelled" ? `${byWhom(r)} · ${fmtDay(r.preferred_date)}` : `${fmtDay(r.preferred_date)}${r.alt_date ? ` or ${fmtDay(r.alt_date)}` : ""}`}`),
+      el("div", "small sec", [r.bundle_seq ? `3-Shoot Bundle, shoot ${r.bundle_seq} of 3` : r.booking_id ? "Content Day" : "", r.replaces_id ? "New date for a booked shoot" : "", SLOTS.find((x) => x[0] === r.time_slot)?.[1],
         r.status === "confirmed" && r.confirmed_start ? `${hm(r.confirmed_start)}–${hm(r.confirmed_end)}` : "", r.note].filter(Boolean).join(" · ")));
+    if (r.bundle_stopping && r.status !== "cancelled") left.append(el("div", "banner mt2", "Bundle stopping: don’t film. Settle it under 3-Shoot Bundles."));
     it.append(left);
     if (r.status === "requested") {
       const b1 = el("button", "primary sm", `Confirm ${short(r.preferred_date)}`);
@@ -5943,10 +6422,11 @@ function renderStudio() {
         // A move granted as an exception doesn't count as one of the clinic's date changes (2026-12-17).
         let exception = "";
         if (r.replaces_id) {
-          const x = await ask({ title: "Is this move an exception?", body: "Type illness (24 hours' notice), weather, building or genosis (our own change) if it shouldn't count as one of the clinic's date changes. Leave empty for an ordinary change.", ok: "Confirm shoot", input: "line", value: "" });
+          const x = await ask({ title: "Why did this date move?", body: "An exception doesn't count as one of the customer's date changes.", ok: "Confirm shoot",
+            choices: [{ value: "", label: "Ordinary change" }, { value: "illness", label: "Exception: illness, told 24 hours ahead" }, { value: "weather", label: "Exception: weather" },
+              { value: "building", label: "Exception: building problem" }, { value: "genosis", label: "Exception: our own change" }] });
           if (x === null) return;
-          exception = x.trim().toLowerCase();
-          if (exception && !["illness", "weather", "building", "genosis"].includes(exception)) { toast("Type illness, weather, building or genosis, or leave it empty."); return; }
+          exception = x;
         }
         try {
           const res = await call({ action: "confirm_shoot", request_id: r.id, date, start: st.trim(), end: en.trim(), studio_note: "", ...(exception ? { exception } : {}) });
@@ -6043,9 +6523,9 @@ async function loadStudioBookings() {
         left.append(el("div", "banner", "This clinic's bundle is being stopped. Settle it under 3-Shoot Bundles.")); it.append(left);
       } else if (cr) {
         const at = new Date(cr.received_at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-        left.append(el("div", "banner", `Cancellation requested ${at} ET (${cr.days_before === null ? "no confirmed date" : `${cr.days_before} days before ${cr.shoot_date}`}). ` +
+        left.append(el("div", "banner", `Cancellation requested ${at} ET (${cr.days_before === null ? "no confirmed date" : `${cr.days_before} days before ${fmtDay(cr.shoot_date)}`}). ` +
           `Paid ${money(cr.paid_cents)}. Refund at least ${money(cr.refund_min_cents)}, at most ${money(cr.refund_max_cents)}` +
-          `${cr.kind === "full" ? "" : " (keep only documented net loss, up to the deposit)"}. Start the refund by ${cr.start_refund_by}.${cr.reason ? ` Reason: ${cr.reason}` : ""}` +
+          `${cr.kind === "full" ? "" : " (keep only documented net loss, up to the deposit)"}. Start the refund by ${fmtDay(cr.start_refund_by)}.${cr.reason ? ` Reason: ${cr.reason}` : ""}` +
           (cr.received_total_cents == null ? "" : cr.received_total_cents === cr.paid_cents ? (cr.refunded_cents > 0 ? ` Already refunded: ${money(cr.refunded_cents)}. Check before you send more.` : "")
             : cr.received_total_cents - cr.refunded_cents === cr.paid_cents ? ""   // refunded before they asked: already in these amounts
             : ` The money changed since they asked. Received in all: ${money(cr.received_total_cents)}. Already refunded: ${money(cr.refunded_cents)}. Check these before you send or record a refund.`)));
@@ -6121,17 +6601,23 @@ async function loadStudioBundles() {
     const r = await call({ action: "bundles" }); bundlesKey = JSON.stringify(r); const clinics = STUDIO.clients, name = (id) => clinics.find((c) => c.id === id)?.name || "Clinic";
     const ready = r.open && (r.text_ready || r.general_ready), gen = $("bunGeneral"); $("stBundleOffer").hidden = !ready;
     $("bunGeneralRow").hidden = !r.general_ready; if (!r.general_ready) gen.checked = false;
-    $("stBundleNote").textContent = ready && !r.text_ready ? "Open only for a customer that isn't a clinic. Clinics stay closed until an attorney has checked their terms."
-      : ready ? "Offer it in person once a clinic likes its first reels. The clinic reads, picks three dates and signs in its portal."
-      : "Sign-up is closed: no clinic can see or sign a bundle. It opens after an attorney has checked the terms and they are published.";
-    const sel = $("bunClinic"), was = sel.value; sel.replaceChildren(new Option("Choose a customer", ""), ...clinics.map((c) => { const o = el("option", "", c.name); o.value = c.id; return o; })); sel.value = clinics.some((c) => c.id === was) ? was : "";
+    $("stBundleNote").textContent = ready && !r.text_ready ? "Open only for a customer that isn't a clinic: the clinics' bundle agreement isn't published."
+      : ready ? "Offer it in person. The customer reads, picks the first day and signs in its portal."
+      : "Sign-up is closed: no customer can see or sign a bundle. It opens once the agreement is published.";
+    // Only who can be offered one: not a customer with an open offer or a bundle still running.
+    const running = new Set(r.bundles.filter((B) => ["offered", "stopping"].includes(B.status) || (B.status === "signed" && B.shoots.some((s) => !s.filmed && !s.cancelled))).map((B) => B.client_id));
+    const free = clinics.filter((c) => !running.has(c.id)), sel = $("bunClinic"), was = sel.value; sel.replaceChildren(new Option("Choose a customer", ""), ...free.map((c) => { const o = el("option", "", c.name); o.value = c.id; return o; })); sel.value = free.some((c) => c.id === was) ? was : "";
     // Nobody is chosen beforehand, and "isn't a clinic" is said again for every customer.
     const can = () => { $("bunOffer").disabled = !sel.value || !(gen.checked ? r.general_ready : r.text_ready); }; can();
     if (!sel.value) gen.checked = false; sel.onchange = () => { gen.checked = false; can(); }; gen.onchange = can;
     const run = async (body, msg) => { try { const x = await call(body); toast(msg); STUDIO = await call({ action: "studio_home" }); renderStudio(); refreshHome(); return x; } catch (e) { toast(e.message); loadStudioBundles(); return null; } };
     $("bunOffer").onclick = async () => {
-      if (!(await ask({ title: `Offer ${name(sel.value)} the bundle?`, body: gen.checked ? "Three Content Days at $1,500 each, with the general agreement. It replaces the first booking from the invite, if that isn't signed or paid. Nothing is charged now." : "Three Content Days at $1,500 each. The clinic sees it on its Home, picks three dates and signs. Nothing is charged now.", ok: "Offer it" }))) return;
-      $("bunOffer").disabled = true; try { await run({ action: "bundle_offer", client_id: sel.value, text_set: gen.checked ? "general" : "clinic" }, "Offered. It's on their Home now.") && (sel.value = "", gen.checked = false); } finally { can(); }
+      // Checked before it is asked: a refusal comes now, and a Content Day that stays is named.
+      const who = { client_id: sel.value, text_set: gen.checked ? "general" : "clinic" }; $("bunOffer").disabled = true;
+      let q; try { q = await call({ action: "bundle_offer", ...who, check: true }); } catch (e) { toast(e.message); can(); return; } can();
+      if (!(await ask({ title: `Offer ${name(who.client_id)} the bundle?`, body: [`Three Content Days at $1,500 each, with the ${gen.checked ? "general" : "clinics'"} agreement.`,
+        q.replaces ? "It replaces the booking from the invite, which isn't signed or paid." : "", ...(q.beside || []).map((x) => besideLine(x, "Their")), "Nothing is charged now."].filter(Boolean).join("\n\n"), ok: "Offer it" }))) return;
+      $("bunOffer").disabled = true; try { await run({ action: "bundle_offer", ...who }, "Offered. It's on their Home now.") && (sel.value = "", gen.checked = false); } finally { can(); }
     };
     box.replaceChildren();
     for (const B of r.bundles) box.append(studioBundle(B, name(B.client_id), run));
@@ -6143,16 +6629,23 @@ function studioBundle(B, clinic, run) {
   const state = { offered: "Offered, not signed", signed: `Signed · all three by ${short(B.window_ends || localToday())}`, stopping: "Stopping", ended: "Ended" }[B.status];
   left.append(el("div", "", `${clinic} · ${state}`));
   if (B.status !== "offered") drawBundleShoots(left, B);
+  // One day at a time: who still owes the next one, and since when it was asked for.
+  const N = B.next_date;
+  if (N) left.append(el("div", !N.window || N.overdue ? "banner" : "small sec", !N.window ? `Shoot ${N.seq} has no day, and none is left by ${short(B.window_ends)}. Extend dates first.`
+    : `Shoot ${N.seq} needs a day${N.asked_at ? `. Asked ${short(dayOf(N.asked_at))}${N.reminded_at ? `, reminded ${short(dayOf(N.reminded_at))}` : ""}` : ""}.${N.overdue ? " Ask them yourself." : ""}`));
+  if (B.status !== "ended") for (const x of B.beside || []) left.append(el("div", "small sec", besideLine(x, "Their")));
+  if (B.autopay && B.status === "signed") left.append(el("div", "small sec", !B.autopay.on ? "Automatic payments: off" : B.autopay.card ? "Automatic payments: on, card saved" : "Automatic payments: chosen, no card yet"));
   if (B.status === "stopping") {
     const t = B.stopping, q = t.quote, n = el("div", "banner");
-    n.textContent = `${t.channel === "genosis" ? "Genosis can't finish" : `Asked to stop ${etTime(t.received_at)}`}. The clinic was told: ${stopResult(q)}${q.refund_max_cents ? ` Start any refund by ${q.start_refund_by}.` : ""}${t.reason ? ` Reason: ${t.reason}` : ""}`; left.append(n);
+    n.textContent = `${t.channel === "genosis" ? "Genosis can't finish" : `Asked to stop ${etTime(t.received_at)}`}. The clinic was told: ${stopResult(q)}${q.refund_max_cents ? ` Start any refund by ${fmtDay(q.start_refund_by)}.` : ""}${t.reason ? ` Reason: ${t.reason}` : ""}`; left.append(n);
   }
   if (B.other_booking) left.append(el("div", "banner", "They signed or paid the first booking instead. Cancel it under Payments, then they can sign the bundle."));
   if (B.status === "ended") left.append(el("div", "small sec", [endedLine(B), B.ended.note].filter(Boolean).join(" · ")));
   it.append(left);
   if (B.status === "offered") btn("Withdraw offer", "quiet danger sm", async () => { if (await ask({ title: "Withdraw this offer?", body: "They no longer see it. Nothing was signed.", ok: "Withdraw", danger: true })) run({ action: "bundle_withdraw", bundle_id: B.id }, "Withdrawn"); });
   if (B.status === "signed") {
-    btn("Extend dates", "sm", async () => { const d = await ask({ title: "New last day", body: "For when Genosis has no date inside the four months. Like 2027-05-30.", ok: "Extend", input: "line", value: B.window_ends }); if (d) run({ action: "bundle_extend", bundle_id: B.id, until: d.trim() }, "Extended"); });
+    if (B.autopay?.on) btn("Turn off autopay", "quiet sm", async () => { if (await ask({ title: "Turn off automatic payments?", body: "Do this when the customer asked for it. The bundle goes on, the saved card is removed, and they pay each remaining shoot themselves. Only they can choose it, and not again on this bundle.", ok: "Turn off" })) run({ action: "bundle_autopay_stop", bundle_id: B.id }, "Turned off"); });
+    btn("Extend dates", "sm", async () => { const d = await ask({ title: "New last day", body: "When Genosis has no date inside the four months, when a shoot moved for illness, weather, a building problem or our own change, or once when the customer asks for more time (up to 60 days). Like 2027-05-30.", ok: "Extend", input: "line", value: B.window_ends }); if (d) run({ action: "bundle_extend", bundle_id: B.id, until: d.trim() }, "Extended"); });
     if (B.stop) {
       btn("Emailed stop", "quiet sm", async () => {
         const when = await ask({ title: "When did the email arrive?", body: "The time on the email, Eastern time, like 2026-12-16 23:30. It sets which terms apply (7 days in Eastern time).", ok: "Next", input: "line" }); if (!when) return;
@@ -6230,7 +6723,7 @@ $("invSend").onclick = async () => {
   } catch(e) { toast(e.message); }
   finally { $("invSend").disabled = $("invPkg").disabled = $("invName").disabled = $("invEmail").disabled = false; }
 };
-window.addEventListener("hashchange", () => { if (/(^|[#&])(invite|reset|join)=/.test(location.hash)) location.reload(); });
+window.addEventListener("hashchange", () => { if (/(^|[#&])(invite|reset|join|pay)=/.test(location.hash)) location.reload(); });
 // Another tab signed in as someone else: this tab starts over as that person instead of mixing the two.
 let uid = null;
 sb.auth.onAuthStateChange((event, session) => {
