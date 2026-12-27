@@ -486,7 +486,7 @@
   .donestate .linkbtn, .facts .linkbtn { min-height:44px; } .facts .linkbtn { margin:-11px 0; }
   .terms { margin:var(--s2) 0 0; } .terms > div { margin-top:var(--s2); text-wrap:pretty; } .terms dt, .terms dd { display:inline; margin:0; } .terms dt { font-weight:600; } .terms dt::after { content:". "; }
   .signline { margin:var(--s4) 0 0; line-height:26px; text-wrap:pretty; }
-  .signline .linkbtn { display:inline; min-height:0; font-size:inherit; line-height:inherit; text-align:left; white-space:normal; }
+  .signline .one { white-space:nowrap; } .signline .linkbtn { display:inline; min-height:0; font-size:inherit; line-height:inherit; text-align:left; white-space:normal; }
   .scene .link { align-self:flex-start; padding-left:0; padding-right:0; }
   .scene .price { font-family:var(--disp); font-size:21px; line-height:28px; font-weight:600; letter-spacing:-.015em; color:var(--ink); }
   .scene .check { font-size:17px; line-height:24px; }
@@ -2583,7 +2583,7 @@ function renderHome() {
     hero.append(heroText(back.status === "refunded" ? "Payment refunded" : "Your refund is on its way", back.status === "refunded"
       ? `Your ${money(back.amount_cents)} is back on your card in 5 to 10 business days. Questions? Email ${CONTACT}.` : `${money(back.amount_cents)} goes back to your card. Questions? Email ${CONTACT}.`));
   } else if (early && bundle?.status === "offered") {
-    hero.append(heroText("Pick your first day and sign", `You paid ${money(early.amount_cents)} for the first of three shoots. Until you sign, you can get a full refund: email ${CONTACT}.`), heroBtn("Continue", () => go("bundle")));
+    hero.append(heroText("Pick your first day and sign", `You paid ${money(early.amount_cents)} for the first of three shoots. Full refund until we confirm your first date: email ${CONTACT}.`), heroBtn("Continue", () => go("bundle")));
   } else if (bundle?.status === "stopping") {
     hero.append(heroText(bundle.stopping.channel === "genosis" ? "Your bundle is ending" : "You asked to stop your bundle", stopNote(bundle)));
     if (review.length) reviewFirst("h2");
@@ -4560,7 +4560,7 @@ function drawAgree(n, J) {
   if (b.balance_cents > 0) n.append(el("p", "sec mt3", `You paid ${usd(p.amount_cents)}. The other ${usd(b.balance_cents)} is due by 5 PM the day before your shoot.`));
   if (what) n.append(points([what, "First edits within 5 business days after the shoot.", YOURS, `Cancel 7 or more days ahead: full refund. ${LATER_REFUND(b.deposit_cents)}`, permitPoint(a.body)]));
   else { const t = el("div", "doc mt4"); renderMd(t, terms || stripTitle(a.body)); n.append(t); }
-  signHere(n, { docs, name: J.onboarding?.owner_name || "", note: "Not ready? Until you sign, you can get a full refund." }, async (name) => {
+  signHere(n, { docs, name: J.onboarding?.owner_name || "", note: "Not ready? Full refund until we confirm your first date." }, async (name) => {
     takeJourney(await call({ action: "sign", booking_id: b.id, template_id: a.id, shown: ["service", ...(J.policy ? ["policy"] : []), ...(J.before_pay ? ["payment"] : [])], typed_name: name, agreed: true }));
   });
 }
@@ -4621,7 +4621,7 @@ function terms(rows) {
 }
 const consentRow = (body, general = false) => ["Before we film", general ? "You get written permission from everyone on camera." : /written permission from everyone else/i.test(String(body || "")) ? "You get written marketing permission from your patients and everyone else on camera." : "You get written marketing permission from every patient on camera."];
 const TWO_REELS = { content_day: "2 edited reels, 1 round of changes each. 2 hours of filming. First edits within 5 business days.", content_day_repeat: "4 edited reels, 1 round of changes each. Up to 4 hours of filming. First edits within 5 business days." };
-const FULL_BACK = "Full refund until we confirm your first date.", USE_ROW = ["Use", "Your marketing and paid ads. Genosis keeps the copyright."], REFUND_ROW = ["Refund", "Everything back until we confirm your first date."], MOVE_ROW = ["Move it", "Free twice with 7 days’ notice, and once with 1 to 6 days’ notice."];
+const FULL_BACK = "Full refund until we confirm your first date.", USE_ROW = ["Use", "Your marketing and paid ads. Genosis keeps the copyright."], MOVE_ROW = ["Move it", "Free twice with 7 days’ notice, and once with 1 to 6 days’ notice."];
 /** groups: [heading, rows]. docs: every text that is accepted. sign(name) sends it; a text that changed meanwhile comes back as an error and the page is read again. */
 function reviewSign(n, { product, groups, plain = null, docs, note, extra = null, id = "sign" }, sign) {
   const clinic = H.clinic.name, box = el("div", "rsign"), l = el("label", "", "Your full name"), i = el("input"), err = lineErr();
@@ -4631,7 +4631,8 @@ function reviewSign(n, { product, groups, plain = null, docs, note, extra = null
   if (extra) box.append(extra.node);
   l.htmlFor = i.id = `${id}Name`; l.style.marginTop = "var(--s5)"; i.maxLength = 80; i.autocomplete = "off"; i.enterKeyHint = "done"; i.value = FLOW.typed || "";   // never filled in for them; what they typed comes back with the page
   const line = el("p", "small sec signline", "By selecting Agree and sign, I accept ");
-  for (const [k, d] of docs.entries()) { const b = linkBtn(d.title, () => readOne(d)); b.className = "linkbtn"; b.setAttribute("aria-label", `Read ${the(d.title)}`); b.setAttribute("aria-haspopup", "dialog"); line.append(k ? k === docs.length - 1 ? " and " : ", " : "", /^before/i.test(d.title) ? "" : "the ", b); }
+  for (const [k, d] of docs.entries()) { const b = linkBtn(d.title, () => readOne(d)); b.className = "linkbtn"; b.setAttribute("aria-label", `Read ${the(d.title)}`); b.setAttribute("aria-haspopup", "dialog");
+    const it = el("span", "one"); it.append(b, k < docs.length - 2 ? "," : ""); line.append(k ? k === docs.length - 1 ? " and " : " " : "", /^before/i.test(d.title) ? "" : "the ", it); }   // the comma stays with its name
   line.append(` for ${clinic} and confirm I’m authorized to sign on its behalf.`);
   const go_ = solidBtn("Agree and sign", async () => {
     if (go_.disabled) return; busy(go_, true); err.textContent = ""; const gen = clinicGen;
@@ -4648,11 +4649,11 @@ function reviewSingle(n, J, id) {
   if (first) n.append(doneState(b.balance_cents > 0 ? "Deposit paid" : "Paid in full"));
   if (!a || a.ready === false) { n.append(el("h1", "", "Your agreement"), el("p", "sec mt3", a?.problem || "Genosis is finishing your agreement. We’ll email you when it’s ready.")); return; }
   const docs = [a, J.policy, J.before_pay].filter(Boolean), when = b.package.balance_due === "before_shoot" ? "by 5 PM ET the day before your shoot" : "before final delivery", rest = b.price_cents - b.deposit_cents;
-  const money_ = first && !(b.balance_cents > 0) ? [["Total", usd(b.price_cents), true]] : [["Total", usd(b.price_cents), true], first ? ["Paid", `${usd(first.amount_cents)} deposit`] : ["Next", split ? `${usd(b.deposit_cents)} deposit, or ${usd(b.price_cents)} in full` : usd(b.price_cents)],
+  const money_ = first && !(b.balance_cents > 0) ? [["Total", `${usd(b.price_cents)}. Nothing more is due.`, true]] : [["Total", usd(b.price_cents), true], first ? ["Paid", `${usd(first.amount_cents)} deposit`] : ["Next", split ? `${usd(b.deposit_cents)} deposit, or ${usd(b.price_cents)} in full` : usd(b.price_cents)],
     first ? ["Balance", `${usd(b.balance_cents)} ${when}`] : split && ["Balance", `After a deposit, ${usd(rest)} ${when}`]];
   let plain = null; if (!two) { plain = el("div", "doc mt4"); renderMd(plain, mdSection(stripTitle(a.body), /key terms/i) || stripTitle(a.body)); }
   reviewSign(n, { product: b.package.name, plain, docs, id, note: first ? FULL_BACK : "Nothing is charged until you pay on the next screen.",
-    groups: two ? [["", money_], ["What you get", [["Content Day", two], USE_ROW]], ["Good to know", [!first && REFUND_ROW, MOVE_ROW, ["Cancel", `Full refund with 7 days’ notice. With less, or after a move with 1 to 6 days’ notice, we may keep documented costs and lost booking income, up to ${usd(b.deposit_cents)}.`], consentRow(a.body)]]] : [["", money_]] },
+    groups: two ? [["", money_], ["What you get", [["Content Day", two], USE_ROW]], ["Good to know", [MOVE_ROW, ["Cancel", `Full refund until we confirm your first date, then with 7 days’ notice. With less, or after a move with 1 to 6 days’ notice, we may keep documented costs and lost booking income, up to ${usd(b.deposit_cents)}.`], consentRow(a.body)]]] : [["", money_]] },
   async (name) => takeJourney(await call({ action: "sign", booking_id: b.id, template_id: a.id, shown: ["service", ...(J.policy ? ["policy"] : []), ...(J.before_pay ? ["payment"] : [])], typed_name: name, agreed: true })));
 }
 /** The bundle: one signature for three shoots. The day asked for stands on the page and can be changed. */
@@ -4660,9 +4661,9 @@ function reviewBundle(n, B, early, change, sign) {
   const o = B.offer, S = FLOW, each = usd(B.price_cents), day = el("span", "", `${longDate(S.dates[0])} `), b = linkBtn("Change", change), P = o.autopay ? payBox(B, o.autopay.body) : null; b.className = "linkbtn"; b.setAttribute("aria-label", "Change your first date");
   const general = B.text_set === "general", extra = usd(B.regular_price_cents - B.price_cents); if (early) n.append(doneState("Shoot 1 paid"));
   reviewSign(n, { product: B.name, docs: [...o.documents.slice(1), o.documents[0]], extra: P, note: early ? FULL_BACK : `Nothing is charged now. Next: ${each} for shoot 1.`,
-    groups: [["", [["Total", `${usd(B.total_cents)} for ${B.count || 3} shoots`, true], [early ? "Paid" : "Next", `${each} for shoot 1`], ["Next two", `${each} each, by 5 PM ET the day before`], ["First date", [day, b]]]],
+    groups: [["", [["Total", `${usd(B.total_cents)} for ${B.count || 3} shoots`, true], [early ? "Paid" : "Next", `${each} for shoot 1`], ["Next two", o.auto ? `${each} each, charged automatically, no earlier than 3 days before` : `${each} each, by 5 PM ET the day before`], ["First date", [day, b]]]],
       ["What you get", [["Each shoot", `4 edited reels, 1 round of changes each. Up to 4 hours of filming. First edits within 5 business days. All ${B.count || 3} shoots within ${B.months} months.`], USE_ROW]],
-      ["Good to know", [!early && REFUND_ROW, MOVE_ROW, ["Stop early", `Any time. You owe ${extra} more for each shoot already filmed. We refund paid shoots not filmed.`],
+      ["Good to know", [MOVE_ROW, ["Stop early", `Any time. Full refund until we confirm your first date. After that, you owe ${extra} more for each shoot already filmed, and we refund paid shoots not filmed.`],
         ["Stop late", `Under 7 days before a shoot, or after a move with 1 to 6 days’ notice, we may keep documented costs and lost booking income, up to ${usd(B.late_cap_cents)} of what you paid for it.`],
         consentRow(o.documents[1]?.body, general), ...(B.beside || []).map((x) => ["Also booked", besideLine(x)])]]] }, (name) => sign(name, P));
 }
@@ -4731,7 +4732,7 @@ function bundleSteps(bar, stage, B, early) {
       `You can move a day, but not cancel one on its own. Stop 7 or more days before a day: full refund for that shoot. ${LATER_REFUND(B.late_cap_cents)}`,
       B.text_set === "general" ? "You get written permission from everyone on camera before we film them." : permitPoint(o.documents[1]?.body), ...(B.beside || []).map((x) => besideLine(x))]));
     const P = o.autopay ? payBox(B, o.autopay.body) : null, docs = [...o.documents.slice(1), o.documents[0]];
-    signHere(n, { docs, name: S.name || H.journey?.onboarding?.owner_name || "", typed: (v) => { S.name = v; }, extra: P, note: early ? "Not ready? Until you sign, you can get a full refund." : `Next: ${usd(B.price_cents)} for shoot 1.` }, (name) => send(name, P));
+    signHere(n, { docs, name: S.name || H.journey?.onboarding?.owner_name || "", typed: (v) => { S.name = v; }, extra: P, note: early ? "Not ready? Full refund until we confirm your first date." : `Next: ${usd(B.price_cents)} for shoot 1.` }, (name) => send(name, P));
   });
 }
 /** Automatic payments: a box of its own under its own words, never ticked beforehand. It holds nothing up (Duet's sales check, 2026-12-26):
@@ -4804,7 +4805,7 @@ async function payLink(token, hash) {
     }); b.id = "payMail"; return [b];
   };
   const what = o.what ? [el("p", "sec mt2", o.what)] : [];
-  const refund = el("p", "mt3", "Full refund any time before you sign."), uncharged = back ? [lineSay("Nothing was charged.")] : [], test = o.test ? [el("p", "small sec mt3", "Test mode. No real money moves.")] : [];
+  const refund = el("p", "mt3", FULL_BACK), uncharged = back ? [lineSay("Nothing was charged.")] : [], test = o.test ? [el("p", "small sec mt3", "Test mode. No real money moves.")] : [];
   if (!o.bundle) {
     const btn = solidBtn(`Pay ${usd(o.amount_cents)}`, () => pay(btn, false)); btn.id = "payGo";
     scene(stage, "pay", (n) => n.append(el("p", "sec", o.name), el("h1", "", money(o.amount_cents)), ...what, refund, ...test, err, foot(...uncharged, btn, ...later())));
@@ -5114,7 +5115,7 @@ function drawSign(card, J) {
     what.append(el("h3", "", `${b.package.name} · ${money(b.price_cents)}`), el("p", "small sec", first
       ? `You paid ${money(first.amount_cents)}. ${b.balance_cents > 0 ? `The other ${money(b.balance_cents)} is due the day before your shoot.` : "Nothing more is due."}`
       : `Deposit ${money(b.deposit_cents)}. Nothing is charged until you pay on the next screen.`));
-    if (first?.refundable) { const m = el("a", "", CONTACT); m.href = `mailto:${CONTACT}`; const q = el("p", "small sec mt1", "Changed your mind? Until you sign, you can get a full refund. Email "); q.append(m, "."); what.append(q); }
+    if (first?.refundable) { const m = el("a", "", CONTACT); m.href = `mailto:${CONTACT}`; const q = el("p", "small sec mt1", "Changed your mind? Full refund until we confirm your first date. Email "); q.append(m, "."); what.append(q); }
     card.append(what);
   }
   // 2026-12-17: the server only offers a signature when the agreement, the Booking Policy and "Before you pay" are all
@@ -6923,18 +6924,16 @@ function bizForm(type, kept, F = BIZ_FORM[type]) {
     const common = () => Object.fromEntries(["name", "contact_name", "contact_email", "contact_phone"].map((k) => [k, ins[k] ? ins[k].value : kept[k] || ""]));
     const save = el("button", "primary mt4", F.save), back = linkBtn("Change type", () => bizKind(common())); save.id = "bizSave"; back.id = "bizBack";
     const row = el("div", "row"); row.append(save, back); f.append(err, row);
-    const send = async (sure) => {
+    const send = async () => {
       busy(save, true); err.textContent = "";
       try {
-        const r = await call({ action: "business_add", type, request_key: key, ...Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, i.value.trim()])), ...(sure ? { not_the_same: true } : {}) });
-        if (r.needs_confirm) { busy(save, false); if (await sameAcademy(r)) return send(true); return; }
+        const r = await call({ action: "business_add", type, request_key: key, ...Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, i.value.trim()])) });
         bizSaved(type, r.business); loadBizReview();
       } catch (e) { busy(save, false); err.textContent = e.message; }
     };
-    f.onsubmit = (e) => { e.preventDefault(); if (!save.disabled) send(false); };
+    f.onsubmit = (e) => { e.preventDefault(); if (!save.disabled) send(); };
   });
 }
-const sameAcademy = (r) => ask({ title: "Is this another business?", body: `${r.academies.map((x) => [x.name, x.city].filter(Boolean).join(", ")).join("; ")} is saved as a sports academy with the same name.`, ok: "Yes, another business", cancel: "No" });
 /** Saved. An academy ends here. A medical spa's invitation is a step of its own, reviewed before anything is made. */
 function bizSaved(type, b) {
   bizStep((box) => {
@@ -6959,10 +6958,9 @@ async function loadBizReview() {
 }
 const typeSheet = (x) => sheetUp("What type of business is this?", (box, close) => {
   const err = lineErr(), body = el("div");
-  const send = async (type, category, sure) => {
+  const send = async (type, category) => {
     try {
-      const r = await call({ action: "business_set", ...(x.client_id ? { client_id: x.client_id } : { lead_id: x.lead_id }), type, ...(type === "other" ? { category } : {}), ...(sure ? { not_the_same: true } : {}) });
-      if (r.needs_confirm) { await close(); if (await sameAcademy(r)) return send(type, category, true); return; }
+      await call({ action: "business_set", ...(x.client_id ? { client_id: x.client_id } : { lead_id: x.lead_id }), type, ...(type === "other" ? { category } : {}) });
       await close(); toast(type === "medical_spa" ? "Saved as a medical spa" : type === "academy" ? "Saved as an academy. Lead only." : "Saved for review"); STUDIO = await call({ action: "studio_home" }); renderStudio();
     } catch (e) { if (err.isConnected) err.textContent = e.message; else toast(e.message, { error: true }); }
   };
