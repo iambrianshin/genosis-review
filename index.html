@@ -2377,6 +2377,10 @@ const openRequest = (held) => {
 };
 /** The open (unconfirmed) shoot request, if any: the page never asks for the same shoot twice. */
 function pendingRequest() { return openRequest(false); }
+/** The confirmed day an open request would move: it stands until Genosis confirms the new one. */
+const movesFrom = (r) => (r?.replaces_id && H.shoots.requests.find((x) => x.id === r.replaces_id && x.status === "confirmed" && x.confirmed_date >= localToday())?.confirmed_date) || null;
+/** The open request to move this confirmed shoot, so no page shows its day as if nothing had been asked (Duet, 2026-12-27). */
+const moveOf = (next) => (next && !next.held && H.shoots.requests.find((r) => r.status === "requested" && !heldByCancel(r) && (r.alt_date || r.preferred_date) >= localToday() && movesFrom(r) === next.date)) || null;
 function confirmedNext() {
   const J = journeyOf(), today = localToday();
   if (J && J.shoot && J.shoot.date >= today) return { date: J.shoot.date, start: J.shoot.start, end: J.shoot.end, held: cancelOpen(J) };
@@ -2641,7 +2645,7 @@ function renderHome() {
     else if (post.length) { step = "post"; postFirst(); }
     else {
       const near = daysUntil(next.date) <= 7;
-      hero.append(heroText(near ? "Get ready for your shoot" : bundle?.beside?.some((x) => x.booking_id !== J?.booking.id && x.shoot_date >= today && x.shoot_date < next.date) ? "Your next bundle shoot" : "Your next shoot", when), ...(near ? [readyList()] : []), heroBtn("View shoot", () => go("shoots")));
+      hero.append(heroText(near ? "Get ready for your shoot" : bundle?.beside?.some((x) => x.booking_id !== J?.booking.id && x.shoot_date >= today && x.shoot_date < next.date) ? "Your next bundle shoot" : "Your next shoot", when), ...(moveOf(next) ? [el("p", "sec mt1", `Date change requested: ${short(moveOf(next).preferred_date)}. Waiting for Genosis to confirm.`)] : []), ...(near ? [readyList()] : []), heroBtn("View shoot", () => go("shoots")));
       if (near) step = "ready";
     }
     if (heroAsks || (step && step !== "ready")) sideNext = nextLine(next);
@@ -2650,7 +2654,7 @@ function renderHome() {
     step = "post"; postFirst();
     if (pend) sideNext = nextLine(null, pend);
   } else if (pend) {
-    hero.append(heroText("Shoot requested", `${short(pend.preferred_date)} · Waiting for Genosis to confirm.`));
+    hero.append(heroText(pend.replaces_id ? "Date change requested" : "Shoot requested", `${short(pend.preferred_date)} · Waiting for Genosis to confirm.`));
     if (pend.alt_date) hero.append(el("p", "small sec mt1", `Backup ${short(pend.alt_date)}`));
     hero.append(heroBtn("View request", () => go("shoots")));
   } else if (asks.length) {
@@ -2805,8 +2809,8 @@ function dayLine(B) {
 function nextLine(next, pend) {
   const b = el("button", "nextline"); b.type = "button";
   const t = el("span", "grow");
-  if (next) t.append(el("span", "lbl", next.held ? "Shoot date · cancellation under review" : "Next shoot"), el("b", "", `${fmtDay(next.date)}${next.start ? `, ${hm(next.start)}` : ""}`));
-  else t.append(el("span", "lbl", "Shoot requested · waiting to confirm"), el("b", "", short(pend.preferred_date)));
+  if (next) t.append(el("span", "lbl", next.held ? "Shoot date · cancellation under review" : moveOf(next) ? "Next shoot · date change requested" : "Next shoot"), el("b", "", `${fmtDay(next.date)}${next.start ? `, ${hm(next.start)}` : ""}`));
+  else t.append(el("span", "lbl", `${pend.replaces_id ? "Date change" : "Shoot"} requested · waiting to confirm`), el("b", "", short(pend.preferred_date)));
   const days = next && !next.held && daysChip(next.date);
   b.append(iconTile("calendar", "blue"), t, ...(days ? [days] : []), chev()); b.onclick = () => go("shoots"); return b;
 }
@@ -3692,10 +3696,10 @@ function renderShoots() {
   }
   // Request just sent (or still open): say so plainly, from the server's own record.
   if (pend) {
-    const rc = el("div", "received");
-    rc.append(el("h2", "", sentReq === pend.id ? "Request received" : "Shoot requested"),
+    const rc = el("div", "received"), stays = movesFrom(pend);
+    rc.append(el("h2", "", pend.replaces_id ? "Date change requested" : sentReq === pend.id ? "Request received" : "Shoot requested"),
       el("div", "", `${fmtDay(pend.preferred_date, { weekday: "short", month: "short", day: "numeric" })}${pend.alt_date ? ` · Backup ${short(pend.alt_date)}` : ""}`),
-      el("div", "sec mt1", [SLOTS.find((x) => x[0] === pend.time_slot)?.[1], "Genosis will confirm your shoot date."].filter(Boolean).join(" · ")));
+      el("div", "sec mt1", [SLOTS.find((x) => x[0] === pend.time_slot)?.[1], stays ? `Your shoot stays on ${short(stays)} until Genosis confirms the new date.` : "Genosis will confirm your shoot date."].filter(Boolean).join(" · ")));
     if (pend.note) rc.append(el("div", "small sec mt1", `Your note: ${pend.note}`));
     const c = el("button", "quiet danger sm mt2", "Withdraw request"); c.style.marginLeft = "-8px"; c.onclick = () => cancelReq(pend);
     rc.append(c); box.append(rc);
@@ -3709,11 +3713,12 @@ function renderShoots() {
       el("div", "sec", [next.start ? `${hm(next.start)}${next.end ? ` – ${hm(next.end)}` : ""}` : "Start time to be confirmed", H.clinic.city].filter(Boolean).join(" · ")));
     if (next.held && !asked) row.append(el("div", "banner", `Cancellation requested. Genosis is reviewing it and will contact you. Questions? Email ${CONTACT}.`));
     const acts = el("div", "row mt3");
-    const ct = J && J.change_terms, held = next.held;
+    const ct = J && J.change_terms, held = next.held, moving = moveOf(next);
     const facts = !held && shootFacts(J, next); if (facts) row.append(facts);
-    if (J && J.shoot && J.shoot.date === next.date && !held && ct) { const ch = el("button", "sm", "Change date"); ch.onclick = () => startPicking(J.shoot.request_id); acts.append(ch); }
+    if (J && J.shoot && J.shoot.date === next.date && !held && ct && !moving) { const ch = el("button", "sm", "Change date"); ch.onclick = () => startPicking(J.shoot.request_id); acts.append(ch); }
     if (acts.childElementCount) row.append(acts);
-    if (ct && !held) row.append(el("div", "small sec mt2", ct.kind === "free" ? `Free date changes left: ${ct.free_left} (7 or more days before, Eastern time).`
+    if (moving) row.append(el("div", "small sec mt2", "Want a different day? Withdraw the date request first, then choose again."));
+    else if (ct && !held) row.append(el("div", "small sec mt2", ct.kind === "free" ? `Free date changes left: ${ct.free_left} (7 or more days before, Eastern time).`
       : ct.kind === "needs_genosis" ? "You've used your 2 free date changes. Another change needs Genosis's OK in writing."
       : ct.kind === "late_once" ? `Less than 7 days to go: you can move it once, to a date on or before ${fmtDay(ct.latest_date, { month: "short", day: "numeric", year: "numeric" })}.`
       : `A change now needs Genosis's OK (same day, or your late change is used). For illness, weather or a building problem, send the request and contact ${CONTACT}.`));
