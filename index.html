@@ -479,12 +479,13 @@
   .scene .foot > button { width:100%; } .scene .foot .small { margin-top:var(--s3); }
   /* Review & sign (2026-12-26): one fact a row, the label beside it while there is room and above it when there isn't (a small phone, large text). */
   .facts { margin:var(--s3) 0 0; padding:0 var(--s4); border:1px solid var(--line2); border-radius:var(--rs); background:var(--surface); }
-  .facts > div { display:flex; flex-wrap:wrap; gap:2px var(--s4); padding:12px 0; border-top:1px solid var(--line); } .facts > div:first-child { border-top:0; }
-  .facts dt { flex:1 1 7.5em; color:var(--sec); } .facts dd { flex:999 1 11.5em; margin:0; min-width:0; overflow-wrap:break-word; } .facts .main dd { font-weight:600; }
+  .facts > div { display:flex; flex-wrap:wrap; gap:2px var(--s3); padding:10px 0; border-top:1px solid var(--line); } .facts > div:first-child { border-top:0; }
+  .facts dt { flex:0 1 5.2em; color:var(--sec); } .facts dd { flex:999 1 11.5em; margin:0; min-width:0; overflow-wrap:break-word; } .facts .main dd { font-weight:600; }
   .rsign h2 { margin-top:var(--s6); } .rsign .list { margin-top:var(--s2); } .rsign + .foot { margin-top:var(--s5); } .rsign + .foot > button { width:100%; } .rsign + .foot .small { margin-top:var(--s2); } .rsign .list > button.item, #bizAdd .list > button.item { justify-content:space-between; font-size:17px; }
   .donestate { display:flex; flex-wrap:wrap; align-items:center; gap:2px var(--s2); margin:0; font-size:15px; line-height:22px; color:var(--sec); } .donestate + h1 { margin-top:var(--s1); } p + .donestate { margin-top:var(--s3); } .donestate > span { flex:1 0 100%; display:flex; flex-wrap:wrap; align-items:center; gap:2px var(--s2); } .donestate b { color:var(--ok); font-weight:600; }
   .donestate .linkbtn, .facts .linkbtn { min-height:44px; } .facts .linkbtn { margin:-11px 0; }
-  .signline { margin:var(--s4) 0 0; text-wrap:pretty; }
+  .terms { margin:var(--s2) 0 0; } .terms > div { margin-top:var(--s2); text-wrap:pretty; } .terms dt, .terms dd { display:inline; margin:0; } .terms dt { font-weight:600; } .terms dt::after { content:". "; }
+  .signline { margin:var(--s4) 0 0; line-height:26px; text-wrap:pretty; }
   .signline .linkbtn { display:inline; min-height:0; font-size:inherit; line-height:inherit; text-align:left; white-space:normal; }
   .scene .link { align-self:flex-start; padding-left:0; padding-right:0; }
   .scene .price { font-family:var(--disp); font-size:21px; line-height:28px; font-weight:600; letter-spacing:-.015em; color:var(--ink); }
@@ -4614,20 +4615,23 @@ const viewCopy = () => { const b = linkBtn("View copy", async () => {
 function facts(rows) {
   const d = el("dl", "facts"); for (const [k, v, main] of rows.filter(Boolean)) { const r = el("div", main ? "main" : ""), dd = el("dd"); dd.append(...[v].flat()); r.append(el("dt", "", k), dd); d.append(r); } return d;
 }
-const consentRow = (body, general = false) => ["Before we film", general ? "You get written permission from everyone on camera." : /written permission from everyone else/i.test(String(body || "")) ? "You get written permission from your patients and everyone else on camera." : "You get your patients’ written permission."];
-const TWO_REELS = { content_day: ["2 hours", "2 edited reels, 1 round of changes each"], content_day_repeat: ["Up to 4 hours", "4 edited reels, 1 round of changes each"] };
+/** The terms in full-width sentences: a short lead, then what it says. Shorter on a phone than a label column. */
+function terms(rows) {
+  const d = el("dl", "terms"); for (const [k, v] of rows.filter(Boolean)) { const r = el("div"); r.append(el("dt", "", k), el("dd", "", v)); d.append(r); } return d;
+}
+const consentRow = (body, general = false) => ["Before we film", general ? "You get written permission from everyone on camera." : /written permission from everyone else/i.test(String(body || "")) ? "You get written marketing permission from your patients and everyone else on camera." : "You get written marketing permission from every patient on camera."];
+const TWO_REELS = { content_day: "2 edited reels, 1 round of changes each. 2 hours of filming. First edits within 5 business days.", content_day_repeat: "4 edited reels, 1 round of changes each. Up to 4 hours of filming. First edits within 5 business days." };
+const FULL_BACK = "Full refund until we confirm your first date.", USE_ROW = ["Use", "Your marketing and paid ads. Genosis keeps the copyright."], REFUND_ROW = ["Refund", "Everything back until we confirm your first date."], MOVE_ROW = ["Move it", "Free twice with 7 days’ notice, and once with 1 to 6 days’ notice."];
 /** groups: [heading, rows]. docs: every text that is accepted. sign(name) sends it; a text that changed meanwhile comes back as an error and the page is read again. */
 function reviewSign(n, { product, groups, plain = null, docs, note, extra = null, id = "sign" }, sign) {
-  const clinic = H.clinic.name, box = el("div", "rsign"), list = el("div", "list ruled"), l = el("label", "", "Your full name"), i = el("input"), err = lineErr();
+  const clinic = H.clinic.name, box = el("div", "rsign"), l = el("label", "", "Your full name"), i = el("input"), err = lineErr();
   box.append(...(id === "sig" ? [] : [el("h1", "", "Review & sign")]), el("p", "sec mt2", `${product} for ${clinic}`));   // Home says it above the card
   if (plain) box.append(plain);
-  for (const [title, rows] of groups) box.append(el("h2", "", title), facts(rows));
+  for (const [title, rows] of groups) box.append(...(title ? [el("h2", "", title), terms(rows)] : [facts(rows)]));
   if (extra) box.append(extra.node);
-  box.append(el("h2", "", "Review your agreement"), el("p", "small sec mt1", `${clinic} · ${product}`));
-  for (const d of docs) { const b = el("button", "item"); b.type = "button"; b.append(el("span", "", d.title), chev()); b.setAttribute("aria-haspopup", "dialog"); b.onclick = () => readOne(d); list.append(b); }
   l.htmlFor = i.id = `${id}Name`; l.style.marginTop = "var(--s5)"; i.maxLength = 80; i.autocomplete = "off"; i.enterKeyHint = "done"; i.value = FLOW.typed || "";   // never filled in for them; what they typed comes back with the page
   const line = el("p", "small sec signline", "By selecting Agree and sign, I accept ");
-  for (const [k, d] of docs.entries()) { const b = linkBtn(d.title, () => readOne(d)); b.className = "linkbtn"; b.setAttribute("aria-label", `Read ${the(d.title)}`); line.append(k ? k === docs.length - 1 ? " and " : ", " : "", /^before/i.test(d.title) ? "" : "the ", b); }
+  for (const [k, d] of docs.entries()) { const b = linkBtn(d.title, () => readOne(d)); b.className = "linkbtn"; b.setAttribute("aria-label", `Read ${the(d.title)}`); b.setAttribute("aria-haspopup", "dialog"); line.append(k ? k === docs.length - 1 ? " and " : ", " : "", /^before/i.test(d.title) ? "" : "the ", b); }
   line.append(` for ${clinic} and confirm I’m authorized to sign on its behalf.`);
   const go_ = solidBtn("Agree and sign", async () => {
     if (go_.disabled) return; busy(go_, true); err.textContent = ""; const gen = clinicGen;
@@ -4636,33 +4640,31 @@ function reviewSign(n, { product, groups, plain = null, docs, note, extra = null
   });
   go_.id = `${id}Go`; const ready = () => { go_.disabled = i.value.trim().length < 2; };
   i.oninput = () => { FLOW.typed = i.value; ready(); }; i.onkeydown = (e) => { if (e.key === "Enter") i.blur(); };
-  box.append(list, l, i, line, err); n.append(box, foot(go_, lineSay(note))); ready();
+  box.append(l, i, line, err); n.append(box, foot(go_, lineSay(note))); ready();
 }
 /** One shoot: paid already (the QR), or signed first and paid on the next screen. */
 function reviewSingle(n, J, id) {
   const a = J.agreement, b = J.booking, first = paidFirst(J), two = TWO_REELS[b.package.code], split = b.deposit_cents < b.price_cents;
-  if (first) n.append(doneState("Payment received"));
+  if (first) n.append(doneState(b.balance_cents > 0 ? "Deposit paid" : "Paid in full"));
   if (!a || a.ready === false) { n.append(el("h1", "", "Your agreement"), el("p", "sec mt3", a?.problem || "Genosis is finishing your agreement. We’ll email you when it’s ready.")); return; }
   const docs = [a, J.policy, J.before_pay].filter(Boolean), when = b.package.balance_due === "before_shoot" ? "by 5 PM ET the day before your shoot" : "before final delivery", rest = b.price_cents - b.deposit_cents;
-  const money_ = [["Total", usd(b.price_cents), true], first ? ["Paid", usd(first.amount_cents)] : ["Next", split ? `${usd(b.deposit_cents)} deposit, or ${usd(b.price_cents)} in full` : usd(b.price_cents)],
-    first ? b.balance_cents > 0 && ["Balance", `${usd(b.balance_cents)} ${when}`] : split && ["Balance", `After a deposit, ${usd(rest)} ${when}`]];
+  const money_ = first && !(b.balance_cents > 0) ? [["Total", usd(b.price_cents), true]] : [["Total", usd(b.price_cents), true], first ? ["Paid", `${usd(first.amount_cents)} deposit`] : ["Next", split ? `${usd(b.deposit_cents)} deposit, or ${usd(b.price_cents)} in full` : usd(b.price_cents)],
+    first ? ["Balance", `${usd(b.balance_cents)} ${when}`] : split && ["Balance", `After a deposit, ${usd(rest)} ${when}`]];
   let plain = null; if (!two) { plain = el("div", "doc mt4"); renderMd(plain, mdSection(stripTitle(a.body), /key terms/i) || stripTitle(a.body)); }
-  reviewSign(n, { product: b.package.name, plain, docs, id, note: first ? "Until you sign, you can get a full refund." : "Nothing is charged until you pay on the next screen.",
-    groups: [["Payment", money_], ...(two ? [["What you get", [["Filming", two[0]], ["Videos", two[1]], ["First edits", "Within 5 business days after the shoot"], ["Use", "Your own marketing, paid ads too. Genosis keeps the copyright."]]],
-      ["Good to know", [["Move your date", "Free up to 2 times, until 7 days before"], ["Cancel", `7 or more days before: full refund. Later: we may keep documented costs and lost booking income, up to ${usd(b.deposit_cents)}.`], consentRow(a.body)]]] : [])] },
+  reviewSign(n, { product: b.package.name, plain, docs, id, note: first ? FULL_BACK : "Nothing is charged until you pay on the next screen.",
+    groups: two ? [["", money_], ["What you get", [["Content Day", two], USE_ROW]], ["Good to know", [!first && REFUND_ROW, MOVE_ROW, ["Cancel", `Full refund with 7 days’ notice. With less, or after a move with 1 to 6 days’ notice, we may keep documented costs and lost booking income, up to ${usd(b.deposit_cents)}.`], consentRow(a.body)]]] : [["", money_]] },
   async (name) => takeJourney(await call({ action: "sign", booking_id: b.id, template_id: a.id, shown: ["service", ...(J.policy ? ["policy"] : []), ...(J.before_pay ? ["payment"] : [])], typed_name: name, agreed: true })));
 }
 /** The bundle: one signature for three shoots. The day asked for stands on the page and can be changed. */
 function reviewBundle(n, B, early, change, sign) {
   const o = B.offer, S = FLOW, each = usd(B.price_cents), day = el("span", "", `${longDate(S.dates[0])} `), b = linkBtn("Change", change), P = o.autopay ? payBox(B, o.autopay.body) : null; b.className = "linkbtn"; b.setAttribute("aria-label", "Change your first date");
-  const general = B.text_set === "general", extra = usd(B.regular_price_cents - B.price_cents); if (early) n.append(doneState("Payment received"));
-  reviewSign(n, { product: B.name, docs: [...o.documents.slice(1), o.documents[0]], extra: P, note: early ? "Until you sign, you can get a full refund." : `Nothing is charged now. Next: ${each} for shoot 1.`,
-    groups: [["Payment", [["Total", `${usd(B.total_cents)} for ${B.count || 3} shoots`, true], [early ? "Paid" : "Next", `${each} for shoot 1`], ["Shoots 2 and 3", `${each} each, by 5 PM ET the day before that shoot`]]],
-      ["What you get", [["First date", [day, b]], ["Each shoot", "Up to 4 hours of filming. 4 edited reels, 1 round of changes each."], ["First edits", "Within 5 business days after each shoot"],
-        ["Time", `All ${B.count || 3} within ${B.months} months of signing. If one is left for a reason on your side, you can ask once for up to 60 more days.`], ["Use", "Your own marketing, paid ads too. Genosis keeps the copyright."]]],
-      ["Good to know", [["Stop early", `You can stop any time. You then owe ${extra} more for each shoot already filmed, and nothing for shoots that aren’t booked.`],
-        ["Late stop", `Stop 7 or more days before a date: full refund for that shoot. Later: we may keep documented costs and lost booking income, up to ${usd(B.late_cap_cents)}, only from what you paid for that shoot.`],
-        ["Move a date", "Free up to 2 times, until 7 days before"], consentRow(o.documents[1]?.body, general), ...(B.beside || []).map((x) => ["Also booked", besideLine(x)])]]] }, (name) => sign(name, P));
+  const general = B.text_set === "general", extra = usd(B.regular_price_cents - B.price_cents); if (early) n.append(doneState("Shoot 1 paid"));
+  reviewSign(n, { product: B.name, docs: [...o.documents.slice(1), o.documents[0]], extra: P, note: early ? FULL_BACK : `Nothing is charged now. Next: ${each} for shoot 1.`,
+    groups: [["", [["Total", `${usd(B.total_cents)} for ${B.count || 3} shoots`, true], [early ? "Paid" : "Next", `${each} for shoot 1`], ["Next two", `${each} each, by 5 PM ET the day before`], ["First date", [day, b]]]],
+      ["What you get", [["Each shoot", `4 edited reels, 1 round of changes each. Up to 4 hours of filming. First edits within 5 business days. All ${B.count || 3} shoots within ${B.months} months.`], USE_ROW]],
+      ["Good to know", [!early && REFUND_ROW, MOVE_ROW, ["Stop early", `Any time. You owe ${extra} more for each shoot already filmed. We refund paid shoots not filmed.`],
+        ["Stop late", `Under 7 days before a shoot, or after a move with 1 to 6 days’ notice, we may keep documented costs and lost booking income, up to ${usd(B.late_cap_cents)} of what you paid for it.`],
+        consentRow(o.documents[1]?.body, general), ...(B.beside || []).map((x) => ["Also booked", besideLine(x)])]]] }, (name) => sign(name, P));
 }
 function drawOneDay(n, J) {
   const cal = el("div"), err = lineErr(), S = FLOW, open = { ...J.calendar.window, taken: new Set(J.calendar.taken), mine: new Set(H.shoots.upcoming) };
